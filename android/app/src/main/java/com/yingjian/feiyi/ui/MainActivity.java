@@ -1,6 +1,7 @@
 package com.yingjian.feiyi.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -15,11 +16,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.yingjian.feiyi.R;
+import com.yingjian.feiyi.ui.stage.TheatreActivity;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.databinding.*;
 import java.util.ArrayList;
@@ -28,7 +29,7 @@ import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private static final int CATALOG_SLOTS = 50;
-    private enum Experience { STAGE, GALLERY, CREATE }
+    private enum Experience { HOME, GALLERY, CREATE }
 
     private ActivityMainBinding shell;
     private FeiyiViewModel model;
@@ -41,14 +42,13 @@ public final class MainActivity extends AppCompatActivity {
     private CatalogCoverLoader catalogCovers;
     private WorksAdapter workCards;
     private boolean registering;
-    private boolean lit;
     private boolean updatingStage;
     private boolean catalogRequested;
     private int tab = R.id.tab_discover;
     private String catalogQuery = "";
     private Parcelable catalogPosition;
     private long detailId;
-    private Experience experience = Experience.STAGE;
+    private Experience experience = Experience.HOME;
     private final Work galleryFigure = new Work();
 
     @Override protected void onCreate(Bundle savedState) {
@@ -63,13 +63,14 @@ public final class MainActivity extends AppCompatActivity {
             catalogPosition = savedState.getParcelable("catalogPosition");
             detailId = savedState.getLong("detail");
             registering = savedState.getBoolean("register");
-            lit = savedState.getBoolean("lit");
-            experience = Experience.valueOf(savedState.getString("experience", Experience.STAGE.name()));
+            String savedExperience = savedState.getString("experience");
+            if ("GALLERY".equals(savedExperience)) experience = Experience.GALLERY;
+            if ("CREATE".equals(savedExperience)) experience = Experience.CREATE;
         }
         shell.navigation.setOnItemSelectedListener(item -> {
             detailId = 0;
             int selected = item.getItemId();
-            if (selected == R.id.tab_stage && tab != selected) experience = Experience.STAGE;
+            if (selected == R.id.tab_stage && tab != selected) experience = Experience.HOME;
             tab = selected;
             showTab();
             return true;
@@ -87,6 +88,8 @@ public final class MainActivity extends AppCompatActivity {
                     showTab();
                 } else if (auth != null && registering) {
                     setRegisterMode(false);
+                } else if (stage != null) {
+                    setExperience(Experience.HOME);
                 } else if (Boolean.TRUE.equals(model.signedIn.getValue()) && tab != R.id.tab_discover) {
                     shell.navigation.setSelectedItemId(R.id.tab_discover);
                 } else {
@@ -177,6 +180,7 @@ public final class MainActivity extends AppCompatActivity {
         visible(shell.toolbar, true);
         visible(shell.navigation, true);
         shell.toolbar.setNavigationIcon(null);
+        shell.toolbar.setNavigationOnClickListener(null);
         shell.toolbar.setTitle(R.string.app_name);
         if (tab == R.id.tab_stage) {
             shell.toolbar.setTitle(R.string.experience);
@@ -322,16 +326,18 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void showExperience() {
+        if (experience == Experience.HOME) {
+            PageExperienceHomeBinding home = PageExperienceHomeBinding.inflate(getLayoutInflater(), shell.content, false);
+            home.enterTheatre.setOnClickListener(view -> startActivity(new Intent(this, TheatreActivity.class)));
+            home.enterGallery.setOnClickListener(view -> setExperience(Experience.GALLERY));
+            home.enterCreate.setOnClickListener(view -> setExperience(Experience.CREATE));
+            replace(home.getRoot(), true);
+            return;
+        }
+        shell.toolbar.setNavigationIcon(R.drawable.ic_back);
+        shell.toolbar.setNavigationContentDescription(R.string.back);
+        shell.toolbar.setNavigationOnClickListener(view -> setExperience(Experience.HOME));
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
-        stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
-        stage.gallery.setOnClickListener(view -> setExperience(Experience.GALLERY));
-        stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
-        stage.light.setOnClickListener(view -> {
-            lit = !lit;
-            renderStage();
-            stage.stageView.setAlpha(.72f);
-            stage.stageView.animate().alpha(1f).setDuration(240).start();
-        });
         stage.shape.setOnCheckedStateChangeListener((group, checked) -> {
             if (updatingStage || checked.isEmpty()) return;
             int id = checked.get(0);
@@ -374,7 +380,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void setExperience(Experience next) {
         experience = next;
-        renderStage();
+        showTab();
     }
 
     private Work currentFigure() { return experience == Experience.CREATE ? model.draft : galleryFigure; }
@@ -387,24 +393,13 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderStage() {
         if (stage == null) return;
-        boolean playing = experience == Experience.STAGE;
         boolean editing = experience == Experience.CREATE;
-        stage.heading.setText(playing ? R.string.stage_title : editing ? R.string.create_title : R.string.gallery_title);
-        stage.description.setText(playing ? R.string.stage_copy : editing ? R.string.create_copy : R.string.gallery_copy);
-        select(stage.stage, playing);
-        select(stage.gallery, experience == Experience.GALLERY);
-        select(stage.create, editing);
-        visible(stage.light, playing);
-        visible(stage.characters, !playing);
-        visible(stage.galleryInfo, experience == Experience.GALLERY);
+        stage.heading.setText(editing ? R.string.create_title : R.string.gallery_title);
+        stage.description.setText(editing ? R.string.create_copy : R.string.gallery_copy);
+        visible(stage.galleryInfo, !editing);
         visible(stage.editor, editing);
         Work work = currentFigure();
-        if (playing) {
-            work = new Work();
-            work.name = "host";
-            work.x = .36f;
-        }
-        stage.stageView.showWork(work, !playing || lit, editing);
+        stage.stageView.showWork(work, true, editing);
         updatingStage = true;
         stage.shape.check("warrior".equals(work.shape) ? R.id.warrior : "lady".equals(work.shape) ? R.id.lady : R.id.scholar);
         stage.galleryInfo.setText(switch (work.shape) {
@@ -419,13 +414,6 @@ public final class MainActivity extends AppCompatActivity {
             stage.saveWork.setEnabled(!Boolean.TRUE.equals(model.busy.getValue()));
         }
         updatingStage = false;
-    }
-
-    private void select(MaterialButton button, boolean selected) {
-        int fill = selected ? MaterialColors.getColor(button, com.google.android.material.R.attr.colorPrimaryContainer)
-                : MaterialColors.getColor(button, com.google.android.material.R.attr.colorSurface);
-        button.setBackgroundTintList(ColorStateList.valueOf(fill));
-        button.setSelected(selected);
     }
 
     private void showProfile() {
@@ -539,7 +527,6 @@ public final class MainActivity extends AppCompatActivity {
         out.putParcelable("catalogPosition", catalogPosition);
         out.putLong("detail", detailId);
         out.putBoolean("register", registering);
-        out.putBoolean("lit", lit);
         out.putString("experience", experience.name());
         super.onSaveInstanceState(out);
     }

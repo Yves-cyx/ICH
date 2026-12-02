@@ -1,0 +1,39 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="16dp">
+        <com.google.android.material.card.MaterialCardView android:id="@+id/enter_theatre"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:clickable="true" android:focusable="true" android:contentDescription="@string/theatre_card_label"
+            app:cardBackgroundColor="@color/theatre_ink" app:strokeWidth="0dp" app:cardCornerRadius="12dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:importantForAccessibility="noHideDescendants">
+                <com.yingjian.feiyi.ui.stage.TheatreView
+                    android:layout_width="match_parent" android:layout_height="184dp"
+                    android:enabled="false" android:clickable="false" android:focusable="false" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:padding="16dp" android:gravity="center_vertical">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/theatre_name" android:textSize="12sp" android:textColor="@color/theatre_brass" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif"
+                            android:text="@string/theatre_title" android:textSize="27sp" android:textColor="@color/theatre_paper" />
+                    </LinearLayout>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/theatre_enter" android:textColor="@color/theatre_paper" android:drawablePadding="4dp"
+                        app:drawableEndCompat="@drawable/ic_theatre_right" app:drawableTint="@color/theatre_brass" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton android:id="@+id/enter_gallery"
+            style="@style/Widget.Material3.Button.OutlinedButton" android:layout_marginTop="12dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="start|center_vertical" android:text="@string/theatre_gallery_link" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/enter_create"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="start|center_vertical" android:text="@string/theatre_create_link" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

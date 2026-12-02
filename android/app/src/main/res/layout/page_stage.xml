@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:textAppearance="@style/Feiyi.Headline"
             android:layout_marginTop="4dp"
-            android:text="@string/stage_title" />
+            android:text="@string/gallery_title" />
 
         <TextView
             android:id="@+id/description"
@@ -26,68 +26,23 @@
             android:textAppearance="@style/Feiyi.Copy"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="14dp"
-            android:text="@string/stage_copy" />
+            android:text="@string/gallery_copy" />
 
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Feiyi.Card"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Feiyi.Card"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
-                <com.yingjian.feiyi.ui.ShadowArtView
-                    android:id="@+id/stage_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="236dp"
-                    android:importantForAccessibility="no" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="82dp"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginStart="5dp"
-                android:gravity="center_vertical">
-                <com.google.android.material.button.MaterialButton
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:id="@+id/stage"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/stage" />
-
-                <com.google.android.material.button.MaterialButton
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:id="@+id/gallery"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/gallery" />
-
-                <com.google.android.material.button.MaterialButton
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:id="@+id/create"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/create" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:id="@+id/light"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/light_toggle"
-            android:layout_marginTop="12dp" />
+            android:layout_height="wrap_content">
+            <com.yingjian.feiyi.ui.ShadowArtView
+                android:id="@+id/stage_view"
+                android:layout_width="match_parent"
+                android:layout_height="236dp"
+                android:importantForAccessibility="no" />
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
-            android:id="@+id/characters"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:visibility="gone"
             android:layout_marginTop="8dp">
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/shape"
