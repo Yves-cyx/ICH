@@ -1,0 +1,37 @@
+<resources>
+    <string name="theatre_title">月下悟空</string>
+    <string name="theatre_name">皮影戏台</string>
+    <string name="theatre_enter">进入戏台</string>
+    <string name="theatre_card_label">进入皮影戏台，月下悟空</string>
+    <string name="theatre_drag">拖动影人，试一试手中的影杆。</string>
+    <string name="theatre_actor">孙悟空影人，可拖动或用方向键移动</string>
+    <string name="theatre_pose">亮相</string>
+    <string name="theatre_flip">转身</string>
+    <string name="theatre_reset">归位</string>
+    <string name="theatre_lights_off">收灯</string>
+    <string name="theatre_lights_on">点灯</string>
+    <string name="theatre_gallery_link">展馆 · 看影人</string>
+    <string name="theatre_create_link">创作 · 配色与造型</string>
+    <color name="theatre_ink">#231B1A</color>
+    <color name="theatre_paper">#F8EAD0</color>
+    <color name="theatre_brass">#E2BD80</color>
+    <style name="Theme.Yingjian.Theatre" parent="Theme.Yingjian">
+        <item name="android:windowBackground">@color/theatre_ink</item>
+        <item name="android:statusBarColor">@color/theatre_ink</item>
+        <item name="android:navigationBarColor">@color/theatre_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="TheatreControl" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/theatre_paper</item>
+        <item name="iconTint">@color/theatre_brass</item>
+        <item name="strokeColor">#8A705B</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">5dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+</resources>

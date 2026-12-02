@@ -11,6 +11,12 @@
         android:theme="@style/Theme.Yingjian"
         android:usesCleartextTraffic="false">
         <activity
+            android:name=".ui.stage.TheatreActivity"
+            android:exported="false"
+            android:label="@string/theatre_name"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Yingjian.Theatre" />
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">

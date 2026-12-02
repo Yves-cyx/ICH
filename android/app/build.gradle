@@ -12,6 +12,7 @@ android {
         applicationId = 'com.yingjian.feiyi'
         minSdk = 24
         targetSdk = 34
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         versionCode = 2
         versionName = '1.0.0'
         buildConfigField 'String', 'API_URL', "\"${configuredApi ?: 'https://127.0.0.1:8096/'}\""
@@ -35,6 +36,9 @@ android {
 }
 
 dependencies {
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:core:1.5.0'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'androidx.lifecycle:lifecycle-livedata:2.6.2'
