@@ -6,9 +6,14 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.feature.craft.CraftWorkshopActivity;
 import com.yingjian.feiyi.feature.viewer.ViewerActivity;
+import com.yingjian.feiyi.feature.waterfall.WaterfallActivity;
 
 public final class AppNavigator {
     private AppNavigator() {}
+
+    public static void openWaterfall(Activity from) {
+        from.startActivity(new Intent(from, WaterfallActivity.class));
+    }
 
     public static void openCraftWorkshop(Activity from) {
         from.startActivity(new Intent(from, CraftWorkshopActivity.class));

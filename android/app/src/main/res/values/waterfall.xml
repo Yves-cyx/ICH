@@ -1,0 +1,23 @@
+<resources>
+    <string name="waterfall_entry">手势皮影戏 · 花果山水帘洞</string>
+    <string name="waterfall_title">花果山 · 水帘洞</string>
+    <string name="waterfall_leave">退出戏台</string>
+    <string name="waterfall_start">开启手势</string>
+    <string name="waterfall_off">关闭手势</string>
+    <string name="waterfall_again">再演一回</string>
+    <string name="waterfall_wait">正在点灯，准备识别双手…</string>
+    <string name="waterfall_camera">手势仅在本机识别，也可按住金光开始试演</string>
+    <string name="waterfall_missing">把手伸入前置镜头，悟空在等你</string>
+    <string name="waterfall_denied">相机未开启，仍可用手指触屏演出</string>
+    <string name="waterfall_failed">前置镜头暂不可用，请触屏试演</string>
+    <string name="waterfall_explore">伸出食指，在瀑布的金光处停一停</string>
+    <string name="waterfall_join">两手靠近，接住水帘</string>
+    <string name="waterfall_split">双手向两侧缓缓分开</string>
+    <string name="waterfall_lower">放低双手，准备招呼群猴</string>
+    <string name="waterfall_raise">举起一只手，招呼群猴入洞</string>
+    <string name="waterfall_finish">水帘开处，群猴拜王</string>
+    <string name="waterfall_join_touch">两指同时按在水帘上，彼此靠近</string>
+    <string name="waterfall_split_touch">两指向两边滑开，停一停</string>
+    <string name="waterfall_raise_touch">一指滑到高处，招呼群猴入洞</string>
+    <string name="waterfall_lower_touch">按住画面下半部，准备招呼群猴</string>
+</resources>
