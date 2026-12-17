@@ -68,4 +68,60 @@ public final class CurtainStoryTest {
         assertFalse(story.lowered);
         assertEquals(0f,story.opening,0f);
     }
+
+    @Test public void phoneTraceEntersAt35AndHoldsThroughSmallDrift() {
+        story.restore(Act.BECKON,0);
+        hold(left,right,200);
+        // Visible right-hand marker in the first phone recording, 10.44 s onward.
+        int[] ms = {0,40,120,240,400,440};
+        int[] y = {247,201,203,207,215,219};
+        for(int i=0;i<ms.length;i++) {
+            story.accept(left,new Finger(.63f,y[i]/582f,true),tick+ms[i]);
+            if (i==3) assertTrue(story.progress>.5f);
+        }
+        assertEquals(Act.FINALE,story.act);
+    }
+
+    @Test public void aDifferentHandCannotInheritTheFirstHandsHold() {
+        story.restore(Act.BECKON,0);
+        hold(left,right,200);
+        hold(left,high,200);
+        hold(new Finger(.22f,.24f,true),null,150);
+        assertEquals(Act.BECKON,story.act);
+        assertTrue(story.progress<.6f);
+    }
+
+    @Test public void liftingAfterARealReleaseStartsFresh() {
+        story.restore(Act.BECKON,0);
+        hold(left,right,200);
+        hold(left,high,150);
+        hold(left,new Finger(.7f,.39f,true),50);
+        hold(left,new Finger(.7f,.365f,true),500);
+        assertEquals(0,story.progress,0);
+        hold(left,new Finger(.7f,.349f,true),100);
+        assertTrue(story.progress>0);
+        hold(left,null,500);
+        assertEquals(0,story.progress,0);
+        assertEquals(Act.BECKON,story.act);
+    }
+
+    @Test public void evenACloseStartMovesWaterBeforeTheOldDeadZone() {
+        story.restore(Act.PART,0);
+        hold(new Finger(.45f,.50f,true),new Finger(.55f,.50f,true),200);
+        assertEquals(0,story.opening,0);
+        hold(new Finger(.42f,.5f,true),new Finger(.58f,.5f,true),50);
+        assertTrue(story.opening>.08 && story.opening<.20);
+        hold(new Finger(.24f,.5f,true),new Finger(.76f,.5f,true),300);
+        assertEquals(Act.BECKON,story.act);
+    }
+
+    @Test public void losingOneFingerMidPullNeverFinishesTheCurtain() {
+        story.restore(Act.PART,0);
+        hold(target,right,200);
+        hold(left,right,150);
+        hold(left,null,50);
+        hold(left,right,150);
+        assertEquals(Act.PART,story.act);
+        assertTrue(story.progress<.65f);
+    }
 }

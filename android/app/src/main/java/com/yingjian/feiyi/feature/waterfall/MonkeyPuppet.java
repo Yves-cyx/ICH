@@ -104,41 +104,50 @@ final class MonkeyPuppet {
         part(c,piece,leather,x,y,angle(ex-x,ey-y)-piece.axis,size,size);
     }
 
-    void draw(Canvas c,float t,Controls pose,float stride) {
+    void draw(Canvas c,float t,Controls pose) {
         back.aim(pose.left.x,pose.left.y,pose.left.turn);
         front.aim(pose.right.x,pose.right.y,pose.right.turn);
+        pose.plant(rear);
+        pose.plant(forward);
+        c.save();
+        c.rotate(pose.lean);
         rod(c,back);
         rod(c,front);
-        assemble(c,t,stride,true,pose.left.point,pose.right.point);
+        c.restore();
+        assemble(c,t,pose.lean,pose.waist,true,pose.left.point,pose.right.point);
     }
 
     void follower(Canvas c,float t,float stride,float bow) {
         back.aim(-144,-54,0);
         front.aim(177,-195+114*bow,0);
-        assemble(c,t,stride,false,false,false);
+        rear.step(stride);
+        forward.step(stride);
+        assemble(c,t,0,3*stride,false,false,false);
     }
 
-    private void assemble(Canvas c,float t,float stride,boolean lead,boolean leftPoint,boolean rightPoint) {
+    private void assemble(Canvas c,float t,float lean,float waist,boolean lead,boolean leftPoint,boolean rightPoint) {
         Paint near=lead?lit:troop;
         Paint behind=lead?far:troop;
-        leg(c,rear,stride,behind);
-        leg(c,forward,stride,near);
+        leg(c,rear,behind);
+        leg(c,forward,near);
+        c.save();
+        c.rotate(lean);
         arm(c,back,behind,leftPoint);
         float look=(float)Math.sin(t*2.5)*1.65f+
                 Math.max(-14,Math.min(11,(front.endY+128)*.12f));
         part(c,HEAD,near,0,-137,look,.343f,.343f);
         part(c,COAT,near,0,-128,0,.34f,.35f);
-        part(c,APRON,near,0,-28,3*stride,.36f,.257f);
+        part(c,APRON,near,0,-28,waist-lean,.36f,.257f);
         arm(c,front,near,rightPoint);
         if(lead) {
             knot(c,back.x,back.y);
             knot(c,front.x,front.y);
             knot(c,0,-28);
         }
+        c.restore();
     }
 
-    private void leg(Canvas c,Leg leg,float stride,Paint paint) {
-        leg.step(stride);
+    private void leg(Canvas c,Leg leg,Paint paint) {
         segment(c,SHIN,paint,leg.midX,leg.midY,leg.endX,leg.endY);
         part(c,FOOT,paint,leg.endX,leg.endY,0,.217f,.217f);
         segment(c,THIGH,paint,leg.x,leg.y,leg.midX,leg.midY);

@@ -44,11 +44,14 @@ final class WaterfallStage extends View {
     private final Shader stream = new LinearGradient(0,0,0,655,
             new int[]{0xd725565b,0xff548889,0xf69dcac2,0xf1fcf5cd},null,Shader.TileMode.CLAMP);
     private final HandPanel handPanel = new HandPanel();
+    private final HandMotion motion = new HandMotion();
     private int insetLeft, insetBottom;
     private Finger a,b;
     private boolean camera,touched;
     private long trackingExpiresAt, previousFrame;
-    private float opening;
+    private final CurtainFlow flow=new CurtainFlow();
+    private final Shader dawn=new RadialGradient(1260,300,290,
+            new int[]{0xafffe09a,0x66ffc257,0x00ffaf50},null,Shader.TileMode.CLAMP);
     private final long start=SystemClock.uptimeMillis();
 
     WaterfallStage(Context context,CurtainStory story,Runnable update) {
@@ -69,7 +72,7 @@ final class WaterfallStage extends View {
     void reset() {
         touched=false;
         release();
-        opening=0;
+        flow.advance(story,0);
         controls.reset();
     }
 
@@ -87,26 +90,26 @@ final class WaterfallStage extends View {
     boolean touched() { return touched; }
 
     private void release() {
-        handPanel.setHands(null,null);
+        motion.clear();
+        handPanel.clear();
         a=b=null;
         story.interrupt();
     }
 
     void observe(TrackedHand first,TrackedHand second,long time) {
         if (!camera) return;
-        handPanel.setHands(first,second);
-        a=first==null ? null : first.finger;
-        b=second==null ? null : second.finger;
-        // Empty detections clear immediately. Allow for slow inference between valid
-        // results, but never count the display grace period as a held gesture.
-        long now=SystemClock.uptimeMillis();
-        trackingExpiresAt=now+Math.max(460,Math.min(1800,2*(now-time)));
-        story.accept(a,b,time);
+        boolean firstLeft=motion.sample(first==null ? null : first.finger,
+                second==null ? null : second.finger,time);
+        handPanel.setHands(firstLeft ? first : second,firstLeft ? second : first);
+        a=motion.left.current;
+        b=motion.right.current;
+        trackingExpiresAt=SystemClock.uptimeMillis()+CurtainStory.MAX_SAMPLE_MS;
+        story.acceptSides(a,b,time);
         update.run();
     }
 
     int hint() {
-        if (camera && a==null) return R.string.waterfall_missing;
+        if (camera && story.act!=Act.FINALE && a==null && b==null) return R.string.waterfall_missing;
         return switch(story.act) {
             case EXPLORE -> R.string.waterfall_explore;
             case PART -> story.joined ?
@@ -146,14 +149,15 @@ final class WaterfallStage extends View {
         if (!camera && a!=null) {
             story.accept(a,b,now);
             update.run();
-        } else if(camera && a!=null && now>trackingExpiresAt) {
+        } else if(camera && (a!=null || b!=null) && now>trackingExpiresAt) {
             release();
             update.run();
         }
         float t=(now-start)*.001f;
-        float ease=1-(float)Math.exp(-Math.min(120,now-previousFrame)/82f);
+        float dt=Math.min(120,now-previousFrame)*.001f;
+        float ease=1-(float)Math.exp(-dt/.076f);
         previousFrame=now;
-        opening+=(story.opening-opening)*ease;
+        flow.advance(story,dt);
         c.save();
         c.scale(getWidth()/1860f,getHeight()/846f);
         p.setColor(0xffffffff);
@@ -163,8 +167,8 @@ final class WaterfallStage extends View {
         if(story.act==Act.EXPLORE) drawLight(c,t);
         drawActors(c,t,ease,(now-story.changedAt)*.001f);
         if(story.act!=Act.FINALE) {
-            spotlight(c,a);
-            spotlight(c,b);
+            spotlight(c,story.left,story.engaged(-1));
+            spotlight(c,story.right,story.engaged(1));
         }
         p.setAlpha(255);
         p.setShader(shades);
@@ -185,12 +189,23 @@ final class WaterfallStage extends View {
         }
         c.restore();
         if (camera && story.act!=Act.FINALE) {
-            handPanel.draw(c,getWidth(),getHeight(),insetLeft,insetBottom);
+            handPanel.draw(c,getWidth(),getHeight(),insetLeft,insetBottom,motion,story,now);
         }
         if(isShown()) postInvalidateOnAnimation();
     }
 
     private void drawWater(Canvas c,float t) {
+        float opening=flow.opening;
+        float focus=flow.focus;
+        float pull=flow.spray*opening;
+        if (opening>0) {
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(dawn);
+            p.setAlpha((int)(opening*(72+165*flow.burst)));
+            c.drawRect(965,0,1555,622,p);
+            p.setShader(null);
+            p.setAlpha(255);
+        }
         // Two sheets diverge from the lip. Flow lines stay inside each sheet.
         for(int sign=-1;sign<=1;sign+=2) {
             c.save();
@@ -199,8 +214,9 @@ final class WaterfallStage extends View {
             float gap=opening*205;
             water.rewind();
             water.moveTo(-2,0);
-            water.cubicTo(-2,135,gap-5,135,gap-2,330);
-            water.quadTo(gap-2,470,gap-2+18*opening,650);
+            float rim=gap-2+20*pull;
+            water.cubicTo(-2,focus*.42f,rim-4,focus*.46f,rim,focus);
+            water.quadTo(rim,focus+(650-focus)*.45f,gap-2+18*opening,650);
             water.lineTo(242+gap*.26f,650);
             water.cubicTo(238+gap*.26f,474,188+gap*.4f,212,216,0);
             water.close();
@@ -210,6 +226,13 @@ final class WaterfallStage extends View {
             p.setStyle(Paint.Style.FILL);
             c.drawRect(-3,0,344,655,p);
             p.setShader(null);
+            if (opening>0) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(6+10*pull);
+                p.setColor(0xfffff4b9);
+                p.setAlpha((int)(85*opening+145*pull));
+                c.drawPath(water,p);
+            }
             p.setStyle(Paint.Style.STROKE);
             for(int i=0;i<82;i++) {
                 float x=i*4.1f;
@@ -218,7 +241,7 @@ final class WaterfallStage extends View {
                 p.setStrokeWidth(i%4==0?1.8f:6f);
                 water.rewind();
                 water.moveTo(x,0);
-                water.cubicTo(x-19,183,x+shift,419,x+14+shift,662);
+                water.cubicTo(x-19,183,x+shift+pull*68,focus+70,x+14+shift,662);
                 c.drawPath(water,p);
             }
             for(int i=0;i<78;i++) {
@@ -230,6 +253,19 @@ final class WaterfallStage extends View {
             }
             c.restore();
             p.setStyle(Paint.Style.FILL);
+            if (pull>.01f || flow.burst>0) {
+                for(int i=0;i<24;i++) {
+                    boolean splash=i>=12;
+                    float f=splash ? 1-flow.burst : (t*1.6f+i*.381f)%1;
+                    float power=splash ? flow.burst : pull*(1-f);
+                    if (power<.01f) continue;
+                    float x=1260+sign*(gap+f*(42+9*(i%9)));
+                    float y=(splash?640:focus)-f*(82+24*(i%7))+216*f*f;
+                    p.setColor(0xfff9ffdf);
+                    p.setAlpha((int)(218*power));
+                    c.drawCircle(x,y,1.5f+(i%4)*power,p);
+                }
+            }
             for(int i=0;i<48;i++) {
                 float f=(t*.94f+i*.38f)%1;
                 float x=1260+sign*(gap+(238-gap*.74f)*(i%19)/18f);
@@ -246,16 +282,9 @@ final class WaterfallStage extends View {
 
     private void drawActors(Canvas c,float t,float ease,float age) {
         boolean finale=story.act==Act.FINALE;
-        controls.update(story.act,a,b,t,ease);
-        float bodyX=controls.bodyX, walk=controls.walk;
-        float base=680-27*smooth(unit((bodyX-879)/220));
-        float scale=SCALE;
+        controls.update(story,t,ease);
+        float scale=controls.feet.scale;
         if (finale) {
-            float f=smooth(unit((age-.45f)/2.3f));
-            bodyX+=(1271-bodyX)*f;
-            scale=SCALE-.44f*f;
-            base=653-10*f;
-            walk=unit(f*9)*unit((1-f)*9);
             for(int i=0;i<assembly.length;i++) {
                 float elapsed=age-.4f*i;
                 if(elapsed<=0) continue;
@@ -274,9 +303,8 @@ final class WaterfallStage extends View {
             }
             drawVerse(c,smooth(unit((age-3.6f)/1.15f)));
         }
-        float stride=(float)Math.sin(t*11)*walk;
         c.save();
-        c.translate(bodyX,base-SOLE*scale);
+        c.translate(controls.bodyX,controls.hipY());
         c.scale(scale,scale);
         p.setStyle(Paint.Style.FILL);
         p.setAlpha(255);
@@ -284,8 +312,8 @@ final class WaterfallStage extends View {
         c.drawRect(-305,-389,305,221,p);
         p.setShader(null);
         p.setColor(0x66321912);
-        c.drawOval(-90,SOLE-5,92,SOLE+6,p);
-        monkey.draw(c,t,controls,stride);
+        c.drawOval(-90,SOLE-controls.drop-5,92,SOLE-controls.drop+6,p);
+        monkey.draw(c,t,controls);
         c.restore();
     }
 
@@ -327,12 +355,19 @@ final class WaterfallStage extends View {
         c.drawCircle(LIGHT_PX,LIGHT_PY,13,p);
     }
 
-    private void spotlight(Canvas c,Finger finger) {
+    private void spotlight(Canvas c,Finger finger,boolean active) {
         if(finger==null || (story.act==Act.EXPLORE && CurtainStory.atFalls(finger))) return;
         float x=finger.x()*1860,y=finger.y()*846;
         p.setColor(0x80182e2c);
         c.drawCircle(x,y,17,p);
-        p.setColor(finger.extended()?0xffffd466:0xfff9f2d0);
+        if (active && story.progress>0) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(4);
+            p.setColor(0xffffcb55);
+            c.drawArc(x-24,y-24,x+24,y+24,-90,360*story.progress,false,p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        p.setColor(active || finger.extended()?0xffffd466:0xfff9f2d0);
         c.drawCircle(x,y,10,p);
     }
 }
