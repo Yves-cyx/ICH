@@ -183,4 +183,50 @@ public final class Models {
             return assistant != null && assistant.responseStyle != null ? assistant.responseStyle : "brief";
         }
     }
+
+    public static class PersonalityOption {
+        public String id;
+        public String text;
+    }
+
+    public static class PersonalityQuestion {
+        public String id;
+        public String text;
+        public List<PersonalityOption> options;
+    }
+
+    public static class PersonalityQuiz {
+        public String quizVersion;
+        public List<PersonalityQuestion> questions;
+    }
+
+    public static class PersonalityAnswer {
+        public final String questionId;
+        public final String optionId;
+        public PersonalityAnswer(String questionId, String optionId) {
+            this.questionId = questionId;
+            this.optionId = optionId;
+        }
+    }
+
+    public static class PersonalityAnswers {
+        public final String quizVersion;
+        public final List<PersonalityAnswer> answers;
+        public PersonalityAnswers(String quizVersion, List<PersonalityAnswer> answers) {
+            this.quizVersion = quizVersion;
+            this.answers = answers;
+        }
+    }
+
+    public static class PersonalityResult {
+        public String quizVersion;
+        public String typeCode;
+        public String title;
+        public String description;
+        public String completedAt;
+        public String primaryAxis;
+        public String secondaryAxis;
+        public List<Integer> scores;
+        public List<Integer> choices;
+    }
 }

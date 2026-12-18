@@ -145,6 +145,41 @@ public final class Models {
 
     public record Preferences(Appearance appearance, Assistant assistant) {}
 
+    @TableName("member_personality")
+    public static class MemberPersonalityRow {
+        @TableId public Long memberId;
+        public String quizVersion;
+        public String choicesJson;
+        public String scoresJson;
+        public String primaryAxis;
+        public String secondaryAxis;
+        public String typeCode;
+        public String title;
+        public String description;
+        public String completedAt;
+    }
+
+    public record PersonalityOption(String id, String text) {}
+
+    public record PersonalityQuestion(String id, String text, List<PersonalityOption> options) {}
+
+    public record PersonalityQuiz(String quizVersion, List<PersonalityQuestion> questions) {}
+
+    public record PersonalityAnswer(String questionId, String optionId) {}
+
+    public record PersonalityAnswers(String quizVersion, List<PersonalityAnswer> answers) {}
+
+    public record PersonalityResult(
+            String quizVersion,
+            String typeCode,
+            String title,
+            String description,
+            String completedAt,
+            String primaryAxis,
+            String secondaryAxis,
+            List<Integer> scores,
+            List<Integer> choices) {}
+
     public record Envelope<T>(int code, String message, T data) {
         public static <T> Envelope<T> ok(T data) { return new Envelope<>(0, "成功", data); }
         public static Envelope<Void> error(int code, String message) {

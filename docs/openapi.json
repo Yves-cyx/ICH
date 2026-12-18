@@ -803,6 +803,122 @@
           }
         ]
       }
+    },
+    "/api/heritage-personality/questions": {
+      "get": {
+        "tags": [
+          "personality-controller"
+        ],
+        "summary": "读取当前 6 题非遗兴趣画像题库",
+        "operationId": "getPersonalityQuiz",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePersonalityQuiz"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/heritage-personality": {
+      "get": {
+        "tags": [
+          "personality-controller"
+        ],
+        "summary": "读取当前账号最近一次兴趣画像结果",
+        "operationId": "getMyPersonality",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePersonalityResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "personality-controller"
+        ],
+        "summary": "提交 6 题答案并保存兴趣画像结果",
+        "operationId": "submitMyPersonalityAnswers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalityAnswers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePersonalityResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/ai/interest-recommendation": {
+      "post": {
+        "tags": [
+          "interest-recommendation-controller"
+        ],
+        "operationId": "personalize",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1252,6 +1368,213 @@
           },
           "data": {
             "$ref": "#/components/schemas/Preferences"
+          }
+        }
+      },
+      "PersonalityOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonalityQuestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalityOption"
+            }
+          }
+        }
+      },
+      "PersonalityQuiz": {
+        "type": "object",
+        "properties": {
+          "quizVersion": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalityQuestion"
+            }
+          }
+        }
+      },
+      "PersonalityAnswer": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "optionId": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonalityAnswers": {
+        "type": "object",
+        "properties": {
+          "quizVersion": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalityAnswer"
+            }
+          }
+        }
+      },
+      "PersonalityResult": {
+        "type": "object",
+        "properties": {
+          "quizVersion": {
+            "type": "string"
+          },
+          "typeCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          },
+          "primaryAxis": {
+            "type": "string"
+          },
+          "secondaryAxis": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "EnvelopePersonalityQuiz": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonalityQuiz"
+          }
+        }
+      },
+      "EnvelopePersonalityResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PersonalityResult"
+          }
+        }
+      },
+      "Input": {
+        "type": "object",
+        "properties": {
+          "primary": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "ART",
+              "OPERA",
+              "MUSIC",
+              "CUSTOMS",
+              "GAMES"
+            ]
+          },
+          "secondary": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "ART",
+              "OPERA",
+              "MUSIC",
+              "CUSTOMS",
+              "GAMES"
+            ]
+          },
+          "favoriteIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "maxItems": 20
+          },
+          "venues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CERAMICS",
+                "SILK",
+                "OPERA",
+                "SPORTS",
+                "CRAFTS"
+              ]
+            },
+            "maxItems": 3,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "favoriteIds",
+          "primary",
+          "venues"
+        ]
+      },
+      "EnvelopeString": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
           }
         }
       }

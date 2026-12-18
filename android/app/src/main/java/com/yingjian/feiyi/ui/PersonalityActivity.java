@@ -25,6 +25,8 @@ import android.widget.RadioGroup;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.data.Models.Heritage;
 import com.yingjian.feiyi.data.Models.InterestRequest;
+import com.yingjian.feiyi.data.Models.PersonalityAnswer;
+import com.yingjian.feiyi.data.Models.PersonalityResult;
 import com.yingjian.feiyi.data.Repository;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -33,6 +35,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public final class PersonalityActivity extends AppCompatActivity {
+    private static final String QUIZ_VERSION = "ich-interest-v1";
+    private static final String[] OPTION_IDS = {"a", "b", "c"};
     private static final int[] LABELS = {R.string.my_interest_craft, R.string.my_interest_art,
             R.string.my_interest_opera, R.string.my_interest_music, R.string.my_interest_customs,
             R.string.my_interest_games};
@@ -108,6 +112,7 @@ public final class PersonalityActivity extends AppCompatActivity {
             }
         });
         render();
+        if (!scope.equals("guest")) syncPersonalityWithServer();
     }
 
     private void render() {
@@ -128,6 +133,7 @@ public final class PersonalityActivity extends AppCompatActivity {
         Arrays.fill(choices, -1);
         step = 0;
         render();
+        if (!scope.equals("guest")) syncPersonalityWithServer();
     }
 
     private void showQuestion() {
@@ -153,9 +159,8 @@ public final class PersonalityActivity extends AppCompatActivity {
         MaterialButton advance = addButton(last ? R.string.my_quiz_result : R.string.my_quiz_next, () -> {
             if (last) {
                 saved = choices;
-                StringBuilder answer = new StringBuilder();
-                for (int choice : saved) answer.append(choice);
-                getSharedPreferences("heritage_interests", MODE_PRIVATE).edit().putString(scope, answer.toString()).apply();
+                storeLocalResult(saved);
+                if (!scope.equals("guest")) uploadPersonality(saved.clone());
                 choices = null;
             } else step++;
             render();
@@ -310,6 +315,71 @@ public final class PersonalityActivity extends AppCompatActivity {
         radar.setContentDescription(description.toString());
         radar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         content.addView(radar, new LinearLayout.LayoutParams(-1, dp(230)));
+    }
+
+    private void storeLocalResult(int[] picks) {
+        StringBuilder answer = new StringBuilder(picks.length);
+        for (int choice : picks) answer.append(choice);
+        getSharedPreferences("heritage_interests", MODE_PRIVATE).edit().putString(scope, answer.toString()).apply();
+    }
+
+    private List<PersonalityAnswer> toAnswers(int[] picks) {
+        List<PersonalityAnswer> list = new ArrayList<>(picks.length);
+        for (int i = 0; i < picks.length; i++) {
+            list.add(new PersonalityAnswer("q" + (i + 1), OPTION_IDS[picks[i]]));
+        }
+        return list;
+    }
+
+    private void syncPersonalityWithServer() {
+        int[] localSnapshot = saved == null ? null : saved.clone();
+        new Thread(() -> {
+            try (var repository = new Repository(getApplicationContext())) {
+                String token = repository.session();
+                if (token.isEmpty() || !scope.equals(repository.localFavoriteAccount(token))) return;
+                PersonalityResult remote = repository.myPersonality(token);
+                if (remote != null && remote.choices != null && remote.choices.size() == InterestQuiz.QUESTIONS.length) {
+                    int[] restored = new int[remote.choices.size()];
+                    boolean valid = true;
+                    for (int i = 0; i < restored.length; i++) {
+                        Integer pick = remote.choices.get(i);
+                        if (pick == null || pick < 0 || pick >= OPTION_IDS.length) {
+                            valid = false;
+                            break;
+                        }
+                        restored[i] = pick;
+                    }
+                    if (valid && localSnapshot == null) {
+                        storeLocalResult(restored);
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed() || choices != null || saved != null) return;
+                            saved = restored;
+                            render();
+                        });
+                    }
+                } else if (remote == null && localSnapshot != null) {
+                    repository.submitPersonality(token, QUIZ_VERSION, toAnswers(localSnapshot));
+                }
+            } catch (IOException unavailable) {
+                // Keep offline/local result usable when the server is unreachable.
+            }
+        }, "personality-sync").start();
+    }
+
+    private void uploadPersonality(int[] picks) {
+        new Thread(() -> {
+            try (var repository = new Repository(getApplicationContext())) {
+                String token = repository.session();
+                if (token.isEmpty() || !scope.equals(repository.localFavoriteAccount(token))) return;
+                repository.submitPersonality(token, QUIZ_VERSION, toAnswers(picks));
+            } catch (IOException unavailable) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Snackbar.make(content, R.string.my_quiz_sync_failed, Snackbar.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        }, "personality-upload").start();
     }
 
     private int[] readResult() {

@@ -144,6 +144,18 @@ public final class Repository implements AutoCloseable {
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
     }
+
+    public PersonalityQuiz personalityQuiz() throws IOException {
+        return require(api.personalityQuiz());
+    }
+
+    public PersonalityResult myPersonality(String token) throws IOException {
+        return require(api.myPersonality(bearer(token)));
+    }
+
+    public PersonalityResult submitPersonality(String token, String quizVersion, List<PersonalityAnswer> answers) throws IOException {
+        return require(api.submitPersonality(bearer(token), new PersonalityAnswers(quizVersion, answers)));
+    }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
         return require(work.id == 0 ? api.create(bearer(token), work) : api.edit(bearer(token), work.id, work));

@@ -911,11 +911,11 @@
       "get": {
         "operationId": "getPersonalityQuiz",
         "summary": "读取当前测评题库",
-        "description": "测评题目和计分规则待项目组确认。响应提供题库版本、题目及选项。",
+        "description": "返回与客户端 InterestQuiz 一致的 6 题六维度兴趣画像题库（当前版本 ich-interest-v1）。",
         "tags": [
           "非遗性格"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "responses": {
           "200": {
             "description": "请求成功",
@@ -964,7 +964,7 @@
         "tags": [
           "非遗性格"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -1004,7 +1004,7 @@
         "tags": [
           "非遗性格"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -1451,6 +1451,73 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/ai/interest-recommendation": {
+      "post": {
+        "operationId": "personalizeInterestRecommendation",
+        "summary": "生成可选 AI 观展建议",
+        "description": "根据兴趣主次倾向、收藏项目 ID 和候选场馆生成中文观展建议；未配置 DEEPSEEK_API_KEY 或上游不可用时 data 返回 null。",
+        "tags": [
+          "非遗性格"
+        ],
+        "x-implementation-status": "implemented",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestRecommendationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -2043,6 +2110,53 @@
           "completedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "primaryAxis": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "ART",
+              "OPERA",
+              "MUSIC",
+              "CUSTOMS",
+              "GAMES"
+            ]
+          },
+          "secondaryAxis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CRAFT",
+                  "ART",
+                  "OPERA",
+                  "MUSIC",
+                  "CUSTOMS",
+                  "GAMES"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 6,
+            "maxItems": 6
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "minItems": 6,
+            "maxItems": 6
           }
         },
         "required": [
@@ -2332,6 +2446,69 @@
           "code",
           "message",
           "data"
+        ]
+      },
+      "InterestRecommendationInput": {
+        "type": "object",
+        "properties": {
+          "primary": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "ART",
+              "OPERA",
+              "MUSIC",
+              "CUSTOMS",
+              "GAMES"
+            ]
+          },
+          "secondary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CRAFT",
+                  "ART",
+                  "OPERA",
+                  "MUSIC",
+                  "CUSTOMS",
+                  "GAMES"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favoriteIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "maxItems": 20
+          },
+          "venues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CERAMICS",
+                "SILK",
+                "OPERA",
+                "SPORTS",
+                "CRAFTS"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "primary",
+          "favoriteIds",
+          "venues"
         ]
       }
     },

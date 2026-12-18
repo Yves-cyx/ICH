@@ -221,4 +221,32 @@ assert patched == {
 }, patched
 assert call("GET", "/api/me/preferences", token=fresh_token)["data"] == patched
 assert call("GET", "/api/me/preferences", token=other)["data"] == default_prefs
-print("PASS: catalog, favorites, auth, password, profile, works, craft works, preferences, isolation")
+
+# 6 题非遗兴趣画像：公开题库、未测为 null、版本冲突 409、缺题/重复/非法 400、提交算分与跨账号隔离。
+quiz = call("GET", "/api/heritage-personality/questions")["data"]
+assert quiz["quizVersion"] == "ich-interest-v1" and len(quiz["questions"]) == 6
+assert all(len(q["options"]) == 3 for q in quiz["questions"])
+call("GET", "/api/me/heritage-personality", status=401)
+assert call("GET", "/api/me/heritage-personality", token=fresh_token)["data"] is None
+call("POST", "/api/me/heritage-personality", {"quizVersion": "old-v0", "answers": []}, fresh_token, 409)
+call("POST", "/api/me/heritage-personality",
+     {"quizVersion": "ich-interest-v1", "answers": [{"questionId": "q1", "optionId": "a"}]}, fresh_token, 400)
+call("POST", "/api/me/heritage-personality",
+     {"quizVersion": "ich-interest-v1", "answers": [{"questionId": "q1", "optionId": "a"}] * 6}, fresh_token, 400)
+# q1=a(CRAFT), q2=a(MUSIC), q3=a(ART), q4=c(CRAFT), q5=a(OPERA), q6=b(CRAFT) -> CRAFT=3, primary=CRAFT
+answers = [
+    {"questionId": "q1", "optionId": "a"},
+    {"questionId": "q2", "optionId": "a"},
+    {"questionId": "q3", "optionId": "a"},
+    {"questionId": "q4", "optionId": "c"},
+    {"questionId": "q5", "optionId": "a"},
+    {"questionId": "q6", "optionId": "b"},
+]
+submitted = call("POST", "/api/me/heritage-personality",
+                 {"quizVersion": "ich-interest-v1", "answers": answers}, fresh_token)["data"]
+assert submitted["typeCode"] == "CRAFT" and submitted["title"] == "传统技艺"
+assert submitted["primaryAxis"] == "CRAFT" and submitted["secondaryAxis"] == "MUSIC"
+assert submitted["scores"] == [3, 1, 1, 1, 0, 0] and submitted["choices"] == [0, 0, 0, 2, 0, 1]
+assert call("GET", "/api/me/heritage-personality", token=fresh_token)["data"] == submitted
+assert call("GET", "/api/me/heritage-personality", token=other)["data"] is None
+print("PASS: all APIs (catalog, covers, details, favorites, auth, password, works, craft works, preferences, personality, isolation)")

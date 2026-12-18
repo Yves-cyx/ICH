@@ -52,6 +52,7 @@
     <string name="my_quiz_prev">上一题</string>
     <string name="my_quiz_next">下一题</string>
     <string name="my_quiz_result">查看结果</string>
+    <string name="my_quiz_sync_failed">已保存到本机，当前无法同步到云端</string>
     <string name="my_quiz_primary">主倾向 · %1$s</string>
     <string name="my_quiz_secondary">次倾向 · %1$s</string>
     <string name="my_quiz_interest_profile">兴趣画像</string>

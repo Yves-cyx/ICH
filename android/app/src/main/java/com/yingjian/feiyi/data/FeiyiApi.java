@@ -30,6 +30,11 @@ interface FeiyiApi {
     Call<Envelope<Void>> removeFavorite(@Header("Authorization") String bearer, @Path("heritageId") long heritageId);
     @POST("api/ai/interest-recommendation") Call<Envelope<String>> recommendInterest(
             @Header("Authorization") String bearer, @Body InterestRequest input);
+    @GET("api/heritage-personality/questions") Call<Envelope<PersonalityQuiz>> personalityQuiz();
+    @GET("api/me/heritage-personality") Call<Envelope<PersonalityResult>> myPersonality(
+            @Header("Authorization") String bearer);
+    @POST("api/me/heritage-personality") Call<Envelope<PersonalityResult>> submitPersonality(
+            @Header("Authorization") String bearer, @Body PersonalityAnswers input);
     @GET("api/works") Call<Envelope<List<Work>>> works(@Header("Authorization") String bearer);
     @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body Work input);
     @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body Work input);
