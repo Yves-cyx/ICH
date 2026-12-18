@@ -6,8 +6,26 @@ CREATE TABLE IF NOT EXISTS member (
   username VARCHAR(24) NOT NULL UNIQUE,
   password_hash VARCHAR(100) NOT NULL,
   nickname VARCHAR(24) NOT NULL,
-  bio VARCHAR(160) NOT NULL DEFAULT ''
+  bio VARCHAR(160) NOT NULL DEFAULT '',
+  token_version BIGINT NOT NULL DEFAULT 0
 );
+
+-- 兼容旧版数据库：仅在 member 表缺少 token_version 列时补充（改密后递增以失效旧 JWT）。
+SET @has_token_version = (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'member'
+    AND COLUMN_NAME = 'token_version'
+);
+SET @add_token_version = IF(
+  @has_token_version = 0,
+  'ALTER TABLE member ADD COLUMN token_version BIGINT NOT NULL DEFAULT 0 AFTER bio',
+  'SELECT 1'
+);
+PREPARE stmt_add_token_version FROM @add_token_version;
+EXECUTE stmt_add_token_version;
+DEALLOCATE PREPARE stmt_add_token_version;
 
 CREATE TABLE IF NOT EXISTS heritage (
   id BIGINT PRIMARY KEY,

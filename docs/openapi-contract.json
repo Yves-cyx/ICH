@@ -134,7 +134,7 @@
         "tags": [
           "会话"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []

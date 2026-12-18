@@ -24,6 +24,15 @@ public final class Models {
 
     public static class Token { public String token; }
 
+    public static class PasswordChange {
+        public final String currentPassword;
+        public final String newPassword;
+        public PasswordChange(String currentPassword, String newPassword) {
+            this.currentPassword = currentPassword;
+            this.newPassword = newPassword;
+        }
+    }
+
     public static class InterestRequest {
         public final String primary;
         public final String secondary;

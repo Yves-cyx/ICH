@@ -97,6 +97,9 @@ public final class Repository implements AutoCloseable {
 
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
     public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
+    public void changePassword(String token, String currentPassword, String newPassword) throws IOException {
+        require(api.changePassword(bearer(token), new PasswordChange(currentPassword, newPassword)));
+    }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
     }

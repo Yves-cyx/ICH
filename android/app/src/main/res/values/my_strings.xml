@@ -15,6 +15,13 @@
     <string name="my_login_for_favorites">登录后查看云端收藏</string>
     <string name="my_loading_favorites">正在读取云端收藏…</string>
     <string name="my_settings">设置</string>
+    <string name="my_change_password">修改密码</string>
+    <string name="my_current_password">当前密码</string>
+    <string name="my_new_password">新密码（至少 8 位）</string>
+    <string name="my_confirm_password">确认新密码</string>
+    <string name="my_password_length_error">密码须为 8 至 72 个字符，且不超过 72 字节</string>
+    <string name="my_password_same_error">新密码不能与当前密码相同</string>
+    <string name="my_password_mismatch_error">两次输入的新密码不一致</string>
     <string name="my_local">本机</string>
     <string name="my_cloud">云端</string>
     <string name="my_empty_favorites">还没有收藏，喜欢的非遗可以在图鉴详情页收藏。</string>

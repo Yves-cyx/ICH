@@ -650,10 +650,14 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showSettings() {
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
+        CharSequence[] items = signedIn
+                ? new CharSequence[]{getText(R.string.my_change_password), getText(R.string.logout), getText(R.string.my_about)}
+                : new CharSequence[]{getText(R.string.login), getText(R.string.my_about)};
         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_settings)
-                .setItems(new CharSequence[]{getText(signedIn ? R.string.logout : R.string.login),
-                        getText(R.string.my_about)}, (dialog, index) -> {
-                    if (index == 1) {
+                .setItems(items, (dialog, index) -> {
+                    if (signedIn && index == 0) {
+                        showChangePasswordDialog();
+                    } else if (index == items.length - 1) {
                         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_about)
                                 .setMessage(R.string.my_about_summary)
                                 .setPositiveButton(android.R.string.ok, null).show();
@@ -661,6 +665,56 @@ public final class MainActivity extends AppCompatActivity {
                         model.logout();
                     } else requestSignIn();
                 }).show();
+    }
+
+    private void showChangePasswordDialog() {
+        DialogPasswordBinding form = DialogPasswordBinding.inflate(getLayoutInflater());
+        var dialog = new MaterialAlertDialogBuilder(this).setTitle(R.string.my_change_password)
+                .setView(form.getRoot()).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, null).show();
+        var submit = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        submit.setOnClickListener(view -> {
+            form.currentField.setError(null);
+            form.newField.setError(null);
+            form.confirmField.setError(null);
+            String current = value(form.currentPassword);
+            String next = value(form.newPassword);
+            String confirm = value(form.confirmPassword);
+            if (!validPassword(current)) {
+                form.currentField.setError(getString(R.string.my_password_length_error));
+                return;
+            }
+            if (!validPassword(next)) {
+                form.newField.setError(getString(R.string.my_password_length_error));
+                return;
+            }
+            if (current.equals(next)) {
+                form.newField.setError(getString(R.string.my_password_same_error));
+                return;
+            }
+            if (!next.equals(confirm)) {
+                form.confirmField.setError(getString(R.string.my_password_mismatch_error));
+                return;
+            }
+            submit.setEnabled(false);
+            model.changePassword(current, next, () -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    dialog.dismiss();
+                    requestSignIn();
+                }
+            }, error -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    submit.setEnabled(true);
+                    form.currentField.setError(error);
+                }
+            });
+        });
+    }
+
+    private boolean validPassword(String password) {
+        return !password.trim().isEmpty()
+                && password.length() >= 8
+                && password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
     }
 
     private void chooseAvatarSource() {

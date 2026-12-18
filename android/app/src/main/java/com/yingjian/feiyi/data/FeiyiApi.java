@@ -14,6 +14,7 @@ interface FeiyiApi {
     @GET("api/heritage/{id}") Call<Envelope<Heritage>> detail(@Path("id") long id);
     @GET("api/me") Call<Envelope<Profile>> profile(@Header("Authorization") String bearer);
     @PUT("api/me") Call<Envelope<Profile>> saveProfile(@Header("Authorization") String bearer, @Body Profile input);
+    @PUT("api/me/password") Call<Envelope<Void>> changePassword(@Header("Authorization") String bearer, @Body PasswordChange input);
     @GET("api/me/favorites")
     Call<Envelope<List<Heritage>>> favorites(@Header("Authorization") String bearer,
                                            @Query("page") Integer page, @Query("size") Integer size);

@@ -9,6 +9,7 @@ import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -32,8 +33,9 @@ public class MemberService {
         member.nickname = member.username;
         member.bio = "";
         member.passwordHash = passwords.encode(input.password());
+        member.tokenVersion = 0L;
         members.insert(member);
-        return new Token(tokens.issue(member.id));
+        return new Token(tokens.issue(member.id, 0L));
     }
 
     public Token login(Credentials input) {
@@ -41,7 +43,8 @@ public class MemberService {
         Member member = members.selectOne(Wrappers.<Member>query().eq("username", input.username().toLowerCase(Locale.ROOT)));
         boolean matches = passwords.matches(input.password(), member == null ? unknownUserHash : member.passwordHash);
         if (member == null || !matches) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "账号或密码错误");
-        return new Token(tokens.issue(member.id));
+        long version = member.tokenVersion == null ? 0L : member.tokenVersion;
+        return new Token(tokens.issue(member.id, version));
     }
 
     public Profile profile(long id) {
@@ -54,6 +57,24 @@ public class MemberService {
         members.update(null, Wrappers.<Member>update().eq("id", id)
                 .set("nickname", input.nickname().strip()).set("bio", input.bio().strip()));
         return profile(id);
+    }
+
+    @Transactional
+    public void changePassword(long id, PasswordChange input) {
+        checkPassword(input.currentPassword());
+        checkPassword(input.newPassword());
+        Member member = members.selectById(id);
+        if (member == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "账号不存在");
+        if (!passwords.matches(input.currentPassword(), member.passwordHash)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "当前密码错误");
+        }
+        if (input.currentPassword().equals(input.newPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "新密码不能与当前密码相同");
+        }
+        // 递增 token_version 使该账号所有已签发的旧 JWT 立即失效。
+        members.update(null, Wrappers.<Member>update().eq("id", id)
+                .set("password_hash", passwords.encode(input.newPassword()))
+                .setSql("token_version = token_version + 1"));
     }
 
     private void checkPassword(String password) {

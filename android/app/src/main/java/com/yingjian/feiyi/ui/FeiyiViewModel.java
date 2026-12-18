@@ -239,6 +239,27 @@ public final class FeiyiViewModel extends AndroidViewModel {
         }, this::handlePrivateError);
     }
 
+    void changePassword(String currentPassword, String newPassword, Runnable onSuccess, Consumer<String> onError) {
+        if (session.isEmpty()) return;
+        String token = session;
+        execute(() -> {
+            repository.changePassword(token, currentPassword, newPassword);
+            return null;
+        }, ignored -> {
+            logout();
+            authError.setValue("密码已修改，请使用新密码重新登录");
+            message.setValue("密码已修改，请重新登录");
+            onSuccess.run();
+        }, error -> {
+            if (isUnauthorized(error)) {
+                expireSession();
+                onSuccess.run();
+            } else {
+                onError.accept(explain(error));
+            }
+        });
+    }
+
     void saveWork() {
         if (Boolean.TRUE.equals(busy.getValue())) return;
         if (draft.name.trim().isEmpty()) {

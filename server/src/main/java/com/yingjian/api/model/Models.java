@@ -17,6 +17,7 @@ public final class Models {
         public String passwordHash;
         public String nickname;
         public String bio;
+        public Long tokenVersion;
     }
 
     @TableName("heritage")
@@ -46,6 +47,10 @@ public final class Models {
     public record Credentials(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9_]{3,24}", message = "账号须为 3 至 24 位字母、数字或下划线") String username,
             @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String password) {}
+
+    public record PasswordChange(
+            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String currentPassword,
+            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String newPassword) {}
 
     public record ProfileInput(
             @NotBlank @Size(max = 24) String nickname,

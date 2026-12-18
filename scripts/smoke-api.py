@@ -43,10 +43,12 @@ def ids(entries):
 
 
 def register():
-    account = {"username": "test_" + uuid.uuid4().hex[:10], "password": "TestPass456!"}
+    username = "test_" + uuid.uuid4().hex[:10]
+    password = "TestPass456!"
+    account = {"username": username, "password": password}
     token = call("POST", "/api/auth/register", account, status=201)["data"]["token"]
     assert call("POST", "/api/auth/login", account)["data"]["token"]
-    return token
+    return token, username, password
 
 
 api_paths = call("GET", "/v3/api-docs")["paths"]
@@ -89,8 +91,8 @@ for invalid in ({"page": 0}, {"size": 51}, {"page": ""}, {"size": ""}, {"keyword
 
 call("GET", "/api/me", status=401)
 assert call("GET", "/api/me", token="invalid", status=401)["code"] == 401
-token = register()
-other = register()
+token, username, password = register()
+other, _, _ = register()
 
 favorites = "/api/me/favorites"
 first, second = favorites + "/1", favorites + "/2"
@@ -129,4 +131,17 @@ draft["name"] = "已编辑"
 assert call("PUT", path, draft, token)["data"]["name"] == "已编辑"
 call("DELETE", path, token=token)
 assert call("GET", "/api/works", token=token)["data"] == []
-print("PASS: catalog search and paging, favorites, authentication, profile, works, account isolation")
+
+# 修改密码后旧令牌须立即失效，需使用新密码重新登录。
+pw_path = "/api/me/password"
+new_password = "NewPass789!"
+call("PUT", pw_path, {"currentPassword": password, "newPassword": new_password}, status=401)
+call("PUT", pw_path, {"currentPassword": "WrongPass1!", "newPassword": new_password}, token, 400)
+call("PUT", pw_path, {"currentPassword": password, "newPassword": password}, token, 400)
+assert call("PUT", pw_path, {"currentPassword": password, "newPassword": new_password}, token)["data"] is None
+call("GET", "/api/me", token=token, status=401)
+call("GET", "/api/me/favorites", token=token, status=401)
+call("POST", "/api/auth/login", {"username": username, "password": password}, status=401)
+fresh_token = call("POST", "/api/auth/login", {"username": username, "password": new_password})["data"]["token"]
+assert call("GET", "/api/me", token=fresh_token)["data"]["username"] == username
+print("PASS: catalog search and paging, favorites, authentication, password change, profile, works, account isolation")
