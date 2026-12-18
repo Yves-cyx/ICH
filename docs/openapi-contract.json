@@ -1080,7 +1080,7 @@
         "tags": [
           "偏好设置"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []
@@ -1129,7 +1129,7 @@
         "tags": [
           "偏好设置"
         ],
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented",
         "security": [
           {
             "bearerAuth": []

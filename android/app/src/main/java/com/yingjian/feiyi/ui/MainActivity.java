@@ -18,6 +18,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -66,6 +67,7 @@ public final class MainActivity extends AppCompatActivity {
     private String catalogQuery = "";
     private Parcelable catalogPosition;
     private long detailId;
+    private String appliedAccent = "cinnabar";
     private Experience experience = Experience.STAGE;
     private final ActivityResultLauncher<String> chooseAvatar = registerForActivityResult(
             new ActivityResultContracts.GetContent(), uri -> {
@@ -96,6 +98,11 @@ public final class MainActivity extends AppCompatActivity {
             });
 
     @Override protected void onCreate(Bundle savedState) {
+        var cachedPrefs = getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
+        applyNightMode(cachedPrefs.getString("themeMode", "system"));
+        appliedAccent = cachedPrefs.getString("accentColor", "cinnabar");
+        if ("indigo".equals(appliedAccent)) getTheme().applyStyle(R.style.ThemeOverlay_Yingjian_Indigo, true);
+        else if ("amber".equals(appliedAccent)) getTheme().applyStyle(R.style.ThemeOverlay_Yingjian_Amber, true);
         super.onCreate(savedState);
         shell = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(shell.getRoot());
@@ -182,6 +189,14 @@ public final class MainActivity extends AppCompatActivity {
         model.detail.observe(this, ignored -> renderDetail());
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
+        model.preferences.observe(this, prefs -> {
+            if (prefs == null) return;
+            applyNightMode(prefs.themeMode());
+            if (!prefs.accentColor().equals(appliedAccent)) {
+                appliedAccent = prefs.accentColor();
+                recreate();
+            }
+        });
         model.works.observe(this, ignored -> renderCollection());
         model.craftWorks.observe(this, ignored -> renderCollection());
         model.worksNote.observe(this, ignored -> renderCollection());
@@ -767,11 +782,14 @@ public final class MainActivity extends AppCompatActivity {
     private void showSettings() {
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
         CharSequence[] items = signedIn
-                ? new CharSequence[]{getText(R.string.my_change_password), getText(R.string.logout), getText(R.string.my_about)}
-                : new CharSequence[]{getText(R.string.login), getText(R.string.my_about)};
+                ? new CharSequence[]{getText(R.string.my_preferences), getText(R.string.my_change_password),
+                        getText(R.string.logout), getText(R.string.my_about)}
+                : new CharSequence[]{getText(R.string.my_preferences), getText(R.string.login), getText(R.string.my_about)};
         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_settings)
                 .setItems(items, (dialog, index) -> {
-                    if (signedIn && index == 0) {
+                    if (index == 0) {
+                        showPreferencesDialog();
+                    } else if (signedIn && index == 1) {
                         showChangePasswordDialog();
                     } else if (index == items.length - 1) {
                         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_about)
@@ -781,6 +799,37 @@ public final class MainActivity extends AppCompatActivity {
                         model.logout();
                     } else requestSignIn();
                 }).show();
+    }
+
+    private void showPreferencesDialog() {
+        Preferences current = model.preferences.getValue() == null ? Preferences.defaults() : model.preferences.getValue();
+        DialogPreferencesBinding form = DialogPreferencesBinding.inflate(getLayoutInflater());
+        form.themeMode.check("light".equals(current.themeMode()) ? R.id.theme_light
+                : "dark".equals(current.themeMode()) ? R.id.theme_dark : R.id.theme_system);
+        form.accentColor.check("indigo".equals(current.accentColor()) ? R.id.accent_indigo
+                : "amber".equals(current.accentColor()) ? R.id.accent_amber : R.id.accent_cinnabar);
+        form.assistantEnabled.setChecked(current.assistantEnabled());
+        form.responseStyle.check("detailed".equals(current.responseStyle()) ? R.id.style_detailed : R.id.style_brief);
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_preferences)
+                .setView(form.getRoot()).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (dialog, which) -> {
+                    int themeId = form.themeMode.getCheckedRadioButtonId();
+                    String theme = themeId == R.id.theme_light ? "light" : themeId == R.id.theme_dark ? "dark" : "system";
+                    int accentId = form.accentColor.getCheckedRadioButtonId();
+                    String accent = accentId == R.id.accent_indigo ? "indigo" : accentId == R.id.accent_amber ? "amber" : "cinnabar";
+                    boolean enabled = form.assistantEnabled.isChecked();
+                    String style = form.responseStyle.getCheckedRadioButtonId() == R.id.style_detailed ? "detailed" : "brief";
+                    model.savePreferences(theme, accent, enabled, style);
+                }).show();
+    }
+
+    private void applyNightMode(String mode) {
+        int desired = "light".equals(mode) ? AppCompatDelegate.MODE_NIGHT_NO
+                : "dark".equals(mode) ? AppCompatDelegate.MODE_NIGHT_YES
+                : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        if (AppCompatDelegate.getDefaultNightMode() != desired) {
+            AppCompatDelegate.setDefaultNightMode(desired);
+        }
     }
 
     private void showChangePasswordDialog() {

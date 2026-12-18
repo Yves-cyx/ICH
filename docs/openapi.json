@@ -743,6 +743,66 @@
           }
         ]
       }
+    },
+    "/api/me/preferences": {
+      "get": {
+        "tags": [
+          "preferences-controller"
+        ],
+        "summary": "读取当前账号的偏好设置",
+        "operationId": "getMyPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePreferences"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "preferences-controller"
+        ],
+        "summary": "局部更新当前账号的偏好设置",
+        "operationId": "updateMyPreferences",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopePreferences"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1144,6 +1204,54 @@
           },
           "assetId": {
             "type": "string"
+          }
+        }
+      },
+      "Appearance": {
+        "type": "object",
+        "properties": {
+          "themeMode": {
+            "type": "string"
+          },
+          "accentColor": {
+            "type": "string"
+          }
+        }
+      },
+      "Assistant": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "responseStyle": {
+            "type": "string"
+          }
+        }
+      },
+      "Preferences": {
+        "type": "object",
+        "properties": {
+          "appearance": {
+            "$ref": "#/components/schemas/Appearance"
+          },
+          "assistant": {
+            "$ref": "#/components/schemas/Assistant"
+          }
+        }
+      },
+      "EnvelopePreferences": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Preferences"
           }
         }
       }

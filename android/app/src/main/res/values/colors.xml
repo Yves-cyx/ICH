@@ -3,6 +3,14 @@
     <color name="brand_on_primary">#FFFFFF</color>
     <color name="brand_primary_container">#F5DFD2</color>
     <color name="brand_on_primary_container">#57241D</color>
+    <color name="accent_indigo">#2B4C7E</color>
+    <color name="accent_indigo_on">#FFFFFF</color>
+    <color name="accent_indigo_container">#D9E5F7</color>
+    <color name="accent_indigo_on_container">#14294A</color>
+    <color name="accent_amber">#8C5A14</color>
+    <color name="accent_amber_on">#FFFFFF</color>
+    <color name="accent_amber_container">#F6E4C5</color>
+    <color name="accent_amber_on_container">#462A04</color>
     <color name="brand_surface">#FAF5EB</color>
     <color name="brand_card">#FFFDF7</color>
     <color name="brand_on_surface">#281A17</color>

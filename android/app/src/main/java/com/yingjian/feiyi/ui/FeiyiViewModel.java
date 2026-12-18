@@ -41,6 +41,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<Set<Long>> favoriteIds = new MutableLiveData<>(Collections.emptySet());
     final MutableLiveData<Heritage> detail = new MutableLiveData<>();
     final MutableLiveData<Profile> profile = new MutableLiveData<>();
+    final MutableLiveData<Preferences> preferences = new MutableLiveData<>(Preferences.defaults());
     final MutableLiveData<List<Work>> works = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<List<CraftWork>> craftWorks = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Work> savedWork = new MutableLiveData<>();
@@ -63,7 +64,11 @@ public final class FeiyiViewModel extends AndroidViewModel {
         session = repository.session();
         favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
-        if (!session.isEmpty()) loadFavorites(false);
+        preferences.setValue(repository.cachedPreferences());
+        if (!session.isEmpty()) {
+            loadFavorites(false);
+            loadPreferences();
+        }
     }
 
     void authenticate(String username, String password, boolean register) {
@@ -79,6 +84,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
             clearFavorites();
             signedIn.setValue(true);
             loadFavorites(false);
+            loadPreferences();
         }, error -> authError.setValue(explain(error)));
     }
 
@@ -88,6 +94,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
         favoriteAccount = "guest";
         repository.signOut();
         profile.setValue(null);
+        Preferences reset = Preferences.defaults();
+        repository.cachePreferences(reset);
+        preferences.setValue(reset);
         works.setValue(Collections.emptyList());
         craftWorks.setValue(Collections.emptyList());
         worksNote.setValue(null);
@@ -240,6 +249,39 @@ public final class FeiyiViewModel extends AndroidViewModel {
             worksNote.setValue(explain(error));
             handlePrivateError(error);
         });
+    }
+
+    void loadPreferences() {
+        if (session.isEmpty()) return;
+        String token = session;
+        execute(() -> repository.preferences(token), preferences::setValue, error -> {
+            if (isUnauthorized(error)) expireSession();
+        });
+    }
+
+    void savePreferences(String themeMode, String accentColor, boolean assistantEnabled, String responseStyle) {
+        Preferences current = preferences.getValue() == null ? Preferences.defaults() : preferences.getValue();
+        String nextTheme = themeMode.equals(current.themeMode()) ? null : themeMode;
+        String nextAccent = accentColor.equals(current.accentColor()) ? null : accentColor;
+        Boolean nextEnabled = assistantEnabled == current.assistantEnabled() ? null : assistantEnabled;
+        String nextStyle = responseStyle.equals(current.responseStyle()) ? null : responseStyle;
+        if (nextTheme == null && nextAccent == null && nextEnabled == null && nextStyle == null) return;
+
+        Preferences full = new Preferences(new Appearance(themeMode, accentColor), new Assistant(assistantEnabled, responseStyle));
+        if (session.isEmpty()) {
+            repository.cachePreferences(full);
+            preferences.setValue(full);
+            message.setValue("偏好已保存到本机");
+            return;
+        }
+        Appearance appearancePatch = (nextTheme != null || nextAccent != null) ? new Appearance(nextTheme, nextAccent) : null;
+        Assistant assistantPatch = (nextEnabled != null || nextStyle != null) ? new Assistant(nextEnabled, nextStyle) : null;
+        Preferences patch = new Preferences(appearancePatch, assistantPatch);
+        String token = session;
+        execute(() -> repository.updatePreferences(token, patch), updated -> {
+            preferences.setValue(updated);
+            message.setValue("偏好已保存");
+        }, this::handlePrivateError);
     }
 
     void saveProfile(String nickname, String bio) {

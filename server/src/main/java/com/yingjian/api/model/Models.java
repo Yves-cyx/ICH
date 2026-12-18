@@ -130,6 +130,21 @@ public final class Models {
 
     public record CraftWorkUpload(CraftWorkCard work, boolean created) {}
 
+    @TableName("member_preferences")
+    public static class MemberPreferencesRow {
+        @TableId public Long memberId;
+        public String themeMode;
+        public String accentColor;
+        public Boolean assistantEnabled;
+        public String responseStyle;
+    }
+
+    public record Appearance(String themeMode, String accentColor) {}
+
+    public record Assistant(boolean enabled, String responseStyle) {}
+
+    public record Preferences(Appearance appearance, Assistant assistant) {}
+
     public record Envelope<T>(int code, String message, T data) {
         public static <T> Envelope<T> ok(T data) { return new Envelope<>(0, "成功", data); }
         public static Envelope<Void> error(int code, String message) {

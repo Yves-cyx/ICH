@@ -202,4 +202,23 @@ call("GET", created["imageUrl"], token=other, status=404)
 call("DELETE", f"/api/craft-works/{created['id']}", token=other, status=404)
 assert call("DELETE", f"/api/craft-works/{created['id']}", token=fresh_token)["data"] is None
 assert call("GET", "/api/craft-works", token=fresh_token)["data"] == []
-print("PASS: catalog search/paging/covers, favorites, auth, password change, profile, works, craft works, isolation")
+
+# 个人偏好设置：默认值、局部 PATCH 合并、非法字段/枚举校验、跨账号隔离。
+call("GET", "/api/me/preferences", status=401)
+default_prefs = call("GET", "/api/me/preferences", token=fresh_token)["data"]
+assert default_prefs == {
+    "appearance": {"themeMode": "system", "accentColor": "cinnabar"},
+    "assistant": {"enabled": False, "responseStyle": "brief"},
+}, default_prefs
+for bad in ({}, {"appearance": {}}, {"unknown": 1}, {"appearance": {"extra": "x"}},
+            {"appearance": {"themeMode": "neon"}}, {"assistant": {"enabled": "true"}}):
+    call("PATCH", "/api/me/preferences", bad, fresh_token, 400)
+patched = call("PATCH", "/api/me/preferences",
+               {"appearance": {"themeMode": "dark"}, "assistant": {"enabled": True}}, fresh_token)["data"]
+assert patched == {
+    "appearance": {"themeMode": "dark", "accentColor": "cinnabar"},
+    "assistant": {"enabled": True, "responseStyle": "brief"},
+}, patched
+assert call("GET", "/api/me/preferences", token=fresh_token)["data"] == patched
+assert call("GET", "/api/me/preferences", token=other)["data"] == default_prefs
+print("PASS: catalog, favorites, auth, password, profile, works, craft works, preferences, isolation")

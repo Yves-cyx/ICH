@@ -18,6 +18,9 @@ interface FeiyiApi {
     @GET("api/me") Call<Envelope<Profile>> profile(@Header("Authorization") String bearer);
     @PUT("api/me") Call<Envelope<Profile>> saveProfile(@Header("Authorization") String bearer, @Body Profile input);
     @PUT("api/me/password") Call<Envelope<Void>> changePassword(@Header("Authorization") String bearer, @Body PasswordChange input);
+    @GET("api/me/preferences") Call<Envelope<Preferences>> preferences(@Header("Authorization") String bearer);
+    @PATCH("api/me/preferences") Call<Envelope<Preferences>> updatePreferences(
+            @Header("Authorization") String bearer, @Body Preferences patch);
     @GET("api/me/favorites")
     Call<Envelope<List<Heritage>>> favorites(@Header("Authorization") String bearer,
                                            @Query("page") Integer page, @Query("size") Integer size);

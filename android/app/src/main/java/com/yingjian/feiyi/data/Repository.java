@@ -1,6 +1,7 @@
 package com.yingjian.feiyi.data;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Base64;
 import androidx.room.Room;
 import com.google.gson.Gson;
@@ -30,9 +31,11 @@ public final class Repository implements AutoCloseable {
     private final HeritageDatabase cache;
     private final FeiyiApi api;
     private final Gson gson = new Gson();
+    private final SharedPreferences preferenceCache;
 
     public Repository(Context context) {
         sessions = new SessionStore(context);
+        preferenceCache = context.getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
                 .addMigrations(HeritageDatabase.ADD_COVER_URL, HeritageDatabase.ADD_DETAIL_FIELDS).build();
         OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
@@ -105,6 +108,38 @@ public final class Repository implements AutoCloseable {
     public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
     public void changePassword(String token, String currentPassword, String newPassword) throws IOException {
         require(api.changePassword(bearer(token), new PasswordChange(currentPassword, newPassword)));
+    }
+
+    public Preferences cachedPreferences() {
+        return new Preferences(
+                new Appearance(
+                        preferenceCache.getString("themeMode", "system"),
+                        preferenceCache.getString("accentColor", "cinnabar")),
+                new Assistant(
+                        preferenceCache.getBoolean("assistantEnabled", false),
+                        preferenceCache.getString("responseStyle", "brief")));
+    }
+
+    public void cachePreferences(Preferences prefs) {
+        Preferences value = prefs == null ? Preferences.defaults() : prefs;
+        preferenceCache.edit()
+                .putString("themeMode", value.themeMode())
+                .putString("accentColor", value.accentColor())
+                .putBoolean("assistantEnabled", value.assistantEnabled())
+                .putString("responseStyle", value.responseStyle())
+                .apply();
+    }
+
+    public Preferences preferences(String token) throws IOException {
+        Preferences loaded = require(api.preferences(bearer(token)));
+        cachePreferences(loaded);
+        return loaded;
+    }
+
+    public Preferences updatePreferences(String token, Preferences patch) throws IOException {
+        Preferences updated = require(api.updatePreferences(bearer(token), patch));
+        cachePreferences(updated);
+        return updated;
     }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));

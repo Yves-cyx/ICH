@@ -18,6 +18,16 @@
     <string name="my_login_for_favorites">登录后查看云端收藏</string>
     <string name="my_loading_favorites">正在读取云端收藏…</string>
     <string name="my_settings">设置</string>
+    <string name="my_preferences">外观与助手偏好</string>
+    <string name="my_pref_theme_mode">外观模式</string>
+    <string name="my_pref_theme_system">跟随系统</string>
+    <string name="my_pref_theme_light">浅色</string>
+    <string name="my_pref_theme_dark">深色</string>
+    <string name="my_pref_accent_color">主题色</string>
+    <string name="my_pref_assistant_enabled">启用 AI 助手</string>
+    <string name="my_pref_response_style">回答详略</string>
+    <string name="my_pref_style_brief">简洁</string>
+    <string name="my_pref_style_detailed">详细</string>
     <string name="my_change_password">修改密码</string>
     <string name="my_current_password">当前密码</string>
     <string name="my_new_password">新密码（至少 8 位）</string>

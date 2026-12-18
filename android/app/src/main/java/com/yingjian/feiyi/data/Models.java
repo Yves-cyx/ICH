@@ -133,4 +133,54 @@ public final class Models {
             this.totalCount = totalCount;
         }
     }
+
+    public static class Appearance {
+        public String themeMode;
+        public String accentColor;
+        public Appearance() {}
+        public Appearance(String themeMode, String accentColor) {
+            this.themeMode = themeMode;
+            this.accentColor = accentColor;
+        }
+    }
+
+    public static class Assistant {
+        public Boolean enabled;
+        public String responseStyle;
+        public Assistant() {}
+        public Assistant(Boolean enabled, String responseStyle) {
+            this.enabled = enabled;
+            this.responseStyle = responseStyle;
+        }
+    }
+
+    public static class Preferences {
+        public Appearance appearance;
+        public Assistant assistant;
+        public Preferences() {}
+        public Preferences(Appearance appearance, Assistant assistant) {
+            this.appearance = appearance;
+            this.assistant = assistant;
+        }
+
+        public static Preferences defaults() {
+            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(false, "brief"));
+        }
+
+        public String themeMode() {
+            return appearance != null && appearance.themeMode != null ? appearance.themeMode : "system";
+        }
+
+        public String accentColor() {
+            return appearance != null && appearance.accentColor != null ? appearance.accentColor : "cinnabar";
+        }
+
+        public boolean assistantEnabled() {
+            return assistant != null && Boolean.TRUE.equals(assistant.enabled);
+        }
+
+        public String responseStyle() {
+            return assistant != null && assistant.responseStyle != null ? assistant.responseStyle : "brief";
+        }
+    }
 }
