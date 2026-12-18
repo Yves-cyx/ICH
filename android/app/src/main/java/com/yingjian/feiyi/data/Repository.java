@@ -34,7 +34,7 @@ public final class Repository implements AutoCloseable {
     public Repository(Context context) {
         sessions = new SessionStore(context);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
-                .addMigrations(HeritageDatabase.ADD_COVER_URL).build();
+                .addMigrations(HeritageDatabase.ADD_COVER_URL, HeritageDatabase.ADD_DETAIL_FIELDS).build();
         OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
         api = new Retrofit.Builder().baseUrl(BuildConfig.API_URL).client(http)
                 .addConverterFactory(GsonConverterFactory.create(gson)).build().create(FeiyiApi.class);

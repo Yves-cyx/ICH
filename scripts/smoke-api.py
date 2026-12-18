@@ -60,6 +60,10 @@ entries = call("GET", "/api/heritage")["data"]
 assert len(entries) >= 56, len(entries)
 assert call("GET", "/api/heritage/" + str(entries[0]["id"]))["data"]["description"]
 by_id = {entry["id"]: entry for entry in entries}
+assert by_id[1]["features"] and by_id[1]["background"]
+assert any(e["type"] == "stage" for e in by_id[1]["experiences"])
+assert any(e["type"] == "viewer" and e["assetId"] == "shadow-figure" for e in by_id[1]["experiences"])
+assert by_id[7]["sources"] and by_id[7]["sources"][0]["url"].startswith("https://")
 cover_url = by_id[7]["coverUrl"]
 assert cover_url and cover_url.startswith("/images/heritage/"), cover_url
 with urllib.request.urlopen(urllib.parse.urljoin(base + "/", cover_url), timeout=8) as cover:

@@ -1,12 +1,12 @@
 package com.yingjian.api.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.yingjian.api.model.Models.Heritage;
+import com.yingjian.api.model.Models.HeritageRow;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-public interface HeritageMapper extends BaseMapper<Heritage> {
+public interface HeritageMapper extends BaseMapper<HeritageRow> {
     String SEARCH_FILTERS = """
             <where>
                 <if test="pattern != null">
@@ -23,7 +23,7 @@ public interface HeritageMapper extends BaseMapper<Heritage> {
             <if test="size != null">LIMIT #{size} OFFSET #{offset}</if>
             </script>
             """)
-    List<Heritage> search(@Param("pattern") String pattern, @Param("category") String category,
+    List<HeritageRow> search(@Param("pattern") String pattern, @Param("category") String category,
                           @Param("size") Integer size, @Param("offset") long offset);
 
     @Select("<script>SELECT COUNT(*) FROM heritage " + SEARCH_FILTERS + "</script>")

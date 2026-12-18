@@ -18,7 +18,7 @@ public class FavoriteService {
 
     public HeritagePage list(long memberId, String page, String size) {
         Pagination pagination = Pagination.of(page, size);
-        var items = favorites.list(memberId, pagination.size(), pagination.offset());
+        var items = catalog.toHeritageList(favorites.list(memberId, pagination.size(), pagination.offset()));
         Long total = pagination.enabled() ? favorites.count(memberId) : null;
         return new HeritagePage(items, total);
     }

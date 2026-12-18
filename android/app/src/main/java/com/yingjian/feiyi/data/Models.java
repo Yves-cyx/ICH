@@ -47,6 +47,16 @@ public final class Models {
         }
     }
 
+    public static class HeritageSource {
+        public String title;
+        public String url;
+    }
+
+    public static class HeritageExperience {
+        public String type;
+        public String assetId;
+    }
+
     @Entity(tableName = "heritage")
     public static class Heritage {
         @PrimaryKey public long id;
@@ -57,6 +67,10 @@ public final class Models {
         public String description;
         public String artKey;
         public String coverUrl;
+        public String features;
+        public String background;
+        public List<HeritageSource> sources;
+        public List<HeritageExperience> experiences;
     }
 
     public static final class HeritagePage {

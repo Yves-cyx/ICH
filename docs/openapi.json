@@ -998,6 +998,24 @@
           },
           "coverUrl": {
             "type": "string"
+          },
+          "features": {
+            "type": "string"
+          },
+          "background": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeritageSource"
+            }
+          },
+          "experiences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeritageExperience"
+            }
           }
         }
       },
@@ -1104,6 +1122,28 @@
             "items": {
               "$ref": "#/components/schemas/CraftWorkCard"
             }
+          }
+        }
+      },
+      "HeritageSource": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "HeritageExperience": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string"
           }
         }
       }

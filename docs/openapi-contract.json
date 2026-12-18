@@ -1784,12 +1784,12 @@
           "features": {
             "type": "string",
             "description": "工艺或表演特点",
-            "x-implementation-status": "planned"
+            "x-implementation-status": "implemented"
           },
           "background": {
             "type": "string",
             "description": "文化背景",
-            "x-implementation-status": "planned"
+            "x-implementation-status": "implemented"
           },
           "sources": {
             "type": "array",
@@ -1809,7 +1809,7 @@
                 "url"
               ]
             },
-            "x-implementation-status": "planned"
+            "x-implementation-status": "implemented"
           },
           "experiences": {
             "type": "array",
@@ -1834,7 +1834,7 @@
                 "assetId"
               ]
             },
-            "x-implementation-status": "planned"
+            "x-implementation-status": "implemented"
           }
         },
         "required": [

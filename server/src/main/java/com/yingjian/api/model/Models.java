@@ -3,6 +3,7 @@ package com.yingjian.api.model;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,8 +21,12 @@ public final class Models {
         public Long tokenVersion;
     }
 
+    public record HeritageSource(String title, String url) {}
+
+    public record HeritageExperience(String type, String assetId) {}
+
     @TableName("heritage")
-    public static class Heritage {
+    public static class HeritageRow {
         @TableId public Long id;
         public String title;
         public String category;
@@ -30,6 +35,25 @@ public final class Models {
         public String description;
         public String artKey;
         public String coverUrl;
+        public String features;
+        public String background;
+        public String sources;
+        public String experiences;
+    }
+
+    public static class Heritage {
+        public Long id;
+        public String title;
+        public String category;
+        public String region;
+        public String summary;
+        public String description;
+        public String artKey;
+        public String coverUrl;
+        @JsonInclude(JsonInclude.Include.NON_NULL) public String features;
+        @JsonInclude(JsonInclude.Include.NON_NULL) public String background;
+        public List<HeritageSource> sources;
+        public List<HeritageExperience> experiences;
     }
 
     @TableName("puppet_work")

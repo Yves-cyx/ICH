@@ -1,6 +1,6 @@
 package com.yingjian.api.mapper;
 
-import com.yingjian.api.model.Models.Heritage;
+import com.yingjian.api.model.Models.HeritageRow;
 import java.util.List;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -17,7 +17,7 @@ public interface FavoriteMapper {
             <if test="size != null">LIMIT #{size} OFFSET #{offset}</if>
             </script>
             """)
-    List<Heritage> list(@Param("memberId") long memberId, @Param("size") Integer size, @Param("offset") long offset);
+    List<HeritageRow> list(@Param("memberId") long memberId, @Param("size") Integer size, @Param("offset") long offset);
 
     @Select("SELECT COUNT(*) FROM heritage_favorite WHERE member_id = #{memberId}")
     long count(@Param("memberId") long memberId);

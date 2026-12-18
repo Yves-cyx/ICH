@@ -35,7 +35,11 @@ CREATE TABLE IF NOT EXISTS heritage (
   summary VARCHAR(180) NOT NULL,
   description TEXT NOT NULL,
   art_key VARCHAR(24) NOT NULL,
-  cover_url VARCHAR(255) NULL
+  cover_url VARCHAR(255) NULL,
+  features TEXT NULL,
+  background TEXT NULL,
+  sources JSON NULL,
+  experiences JSON NULL
 );
 
 -- 兼容旧版数据库：仅在 heritage 表缺少 cover_url 列时补充。
@@ -54,6 +58,70 @@ SET @add_cover_url = IF(
 PREPARE stmt_add_cover_url FROM @add_cover_url;
 EXECUTE stmt_add_cover_url;
 DEALLOCATE PREPARE stmt_add_cover_url;
+
+SET @has_features = (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'heritage'
+    AND COLUMN_NAME = 'features'
+);
+SET @add_features = IF(
+  @has_features = 0,
+  'ALTER TABLE heritage ADD COLUMN features TEXT NULL AFTER cover_url',
+  'SELECT 1'
+);
+PREPARE stmt_add_features FROM @add_features;
+EXECUTE stmt_add_features;
+DEALLOCATE PREPARE stmt_add_features;
+
+SET @has_background = (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'heritage'
+    AND COLUMN_NAME = 'background'
+);
+SET @add_background = IF(
+  @has_background = 0,
+  'ALTER TABLE heritage ADD COLUMN background TEXT NULL AFTER features',
+  'SELECT 1'
+);
+PREPARE stmt_add_background FROM @add_background;
+EXECUTE stmt_add_background;
+DEALLOCATE PREPARE stmt_add_background;
+
+SET @has_sources = (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'heritage'
+    AND COLUMN_NAME = 'sources'
+);
+SET @add_sources = IF(
+  @has_sources = 0,
+  'ALTER TABLE heritage ADD COLUMN sources JSON NULL AFTER background',
+  'SELECT 1'
+);
+PREPARE stmt_add_sources FROM @add_sources;
+EXECUTE stmt_add_sources;
+DEALLOCATE PREPARE stmt_add_sources;
+
+SET @has_experiences = (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'heritage'
+    AND COLUMN_NAME = 'experiences'
+);
+SET @add_experiences = IF(
+  @has_experiences = 0,
+  'ALTER TABLE heritage ADD COLUMN experiences JSON NULL AFTER sources',
+  'SELECT 1'
+);
+PREPARE stmt_add_experiences FROM @add_experiences;
+EXECUTE stmt_add_experiences;
+DEALLOCATE PREPARE stmt_add_experiences;
 
 -- 同一账号只能收藏同一条目一次，记录时间用于列表排序。
 CREATE TABLE IF NOT EXISTS heritage_favorite (
@@ -157,3 +225,61 @@ INSERT IGNORE INTO heritage (id, title, category, region, summary, description, 
 UPDATE heritage
 SET cover_url = CONCAT('/images/heritage/heritage-', LPAD(id, 2, '0'), '.jpg')
 WHERE id BETWEEN 7 AND 56 AND cover_url IS NULL;
+
+-- 补齐非遗详情扩展字段（仅填充 NULL，保留已有人工编辑值）。
+UPDATE heritage SET features = COALESCE(features, '艺人隔着幕布操纵影偶，灯光把形象投在幕上，配合唱腔和乐器讲述故事。'), background = COALESCE(background, '流传于陕西 · 华县等地，2011 年列入联合国教科文组织人类非物质文化遗产代表作名录。皮影戏以兽皮或纸板制成的影偶为主角。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"stage","assetId":"shadow-figure"},{"type":"viewer","assetId":"shadow-figure"}]' AS JSON)) WHERE id = 1;
+UPDATE heritage SET features = COALESCE(features, '织造时，拽花工在织机上方提起经线，织手在下方按纹样配色穿梭，两人配合才能完成复杂图案。'), background = COALESCE(background, '南京云锦属工艺类传统非物质文化遗产，代表地区为江苏 · 南京。南京云锦以色彩层次丰富、纹样庄重著称。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 2;
+UPDATE heritage SET features = COALESCE(features, '戏曲脸谱、门神和花鸟都是常见题材。'), background = COALESCE(background, '蔚县剪纸属工艺类传统非物质文化遗产，代表地区为河北 · 蔚县。蔚县剪纸常使用薄宣纸，艺人先用刻刀镂刻图样，再点染色彩。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"drawing","assetId":"paper_cut"}]' AS JSON)) WHERE id = 3;
+UPDATE heritage SET features = COALESCE(features, '《牡丹亭》中的《游园》《惊梦》是常见的舞台折子。'), background = COALESCE(background, '昆曲属表演类传统非物质文化遗产，代表地区为江苏 · 昆山。昆曲源于昆山一带，唱腔细腻舒展，讲究字音、行腔和身段之间的配合。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 4;
+UPDATE heritage SET features = COALESCE(features, '以青花瓷为例，纹样绘在坯体上，罩以透明釉后烧制。'), background = COALESCE(background, '景德镇手工制瓷属工艺类传统非物质文化遗产，代表地区为江西 · 景德镇。手工制瓷包括制泥、拉坯、修坯、绘画、施釉与烧成等工序。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"viewer","assetId":"kangxi-blue-white-vase"}]' AS JSON)) WHERE id = 5;
+UPDATE heritage SET features = COALESCE(features, '散音直接拨弦，按音由左手按住琴弦后奏出，泛音则通过轻触特定位置取得清亮音色。'), background = COALESCE(background, '古琴艺术属音乐类传统非物质文化遗产，代表地区为中国 · 多地。古琴常用散音、按音和泛音三类音色。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"viewer","assetId":"met-prince-lu-guqin"}]' AS JSON)) WHERE id = 6;
+UPDATE heritage SET features = COALESCE(features, '绣工根据画面的明暗和质感调整针脚方向与丝线粗细。'), background = COALESCE(background, '苏绣属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-18 · 2006，申报地区或单位：江苏省苏州市）。苏绣常以丝线表现花鸟、人物与山水。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-18 · 2006","url":"https://www.ihchina.cn/project_details/13978.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 7;
+UPDATE heritage SET features = COALESCE(features, '绣工让不同深浅的丝线交错衔接，使毛发既能看出根根线条，又有整体的明暗变化。'), background = COALESCE(background, '湘绣属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-19 · 2006，申报地区或单位：湖南省长沙市）。湘绣讲究以针线表现对象的质感，狮虎题材尤其有代表性。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-19 · 2006","url":"https://www.ihchina.cn/project_details/13982.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 8;
+UPDATE heritage SET features = COALESCE(features, '绣工会随对象的形态改变针脚的长短和方向，让平面的绣面呈现层次。'), background = COALESCE(background, '蜀绣属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-21 · 2006，申报地区或单位：四川省成都市）。蜀绣在成都一带流传，常见花鸟、鱼虫等题材，也用于服饰和屏风。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-21 · 2006","url":"https://www.ihchina.cn/project_details/13985.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 9;
+UPDATE heritage SET features = COALESCE(features, '绣面常以花鸟组织繁密的构图，借助丝线的色泽和针脚的走向表现羽毛、枝叶与花瓣。'), background = COALESCE(background, '粤绣（广绣）属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-20 · 2006，申报地区或单位：广东省广州市）。广绣是粤绣的一支，常用于陈设、服饰等织物。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-20 · 2006","url":"https://www.ihchina.cn/project_details/13983.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 10;
+UPDATE heritage SET features = COALESCE(features, '经线贯穿织面，织工用装有各色纬线的小梭在相应区域往返，分块织成纹样。'), background = COALESCE(background, '苏州缂丝织造技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-15 · 2006，申报地区或单位：江苏省苏州市）。缂丝采用通经断纬的织造方式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-15 · 2006","url":"https://www.ihchina.cn/project_details/19978.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 11;
+UPDATE heritage SET features = COALESCE(features, '织工在织机上安排各组丝线的交织次序，使花纹和底色同步生成。'), background = COALESCE(background, '蜀锦织造技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-16 · 2006，申报地区或单位：四川省成都市）。蜀锦是成都一带的传统丝织品。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-16 · 2006","url":"https://www.ihchina.cn/project_details/14280.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 12;
+UPDATE heritage SET features = COALESCE(features, '粉青、梅子青是有代表性的釉色。'), background = COALESCE(background, '龙泉青瓷烧制技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-9 · 2006，申报地区或单位：浙江省龙泉市）。龙泉青瓷要经过制坯、施釉和烧成等环节。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-9 · 2006","url":"https://www.ihchina.cn/project_details/20103.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 13;
+UPDATE heritage SET features = COALESCE(features, '匠人先完成造型与细部，再经烧制让坯体和釉面呈现温润的白色。'), background = COALESCE(background, '德化瓷烧制技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-11 · 2006，申报地区或单位：福建省德化县）。德化制瓷以白瓷见长，瓷塑是其代表性作品之一。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-11 · 2006","url":"https://www.ihchina.cn/project_details/14274.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 14;
+UPDATE heritage SET features = COALESCE(features, '制作紫砂壶时，传统手工成型常用拍打身筒或镶接泥片等方法，匠人再装接壶嘴、壶把并修整接缝。'), background = COALESCE(background, '宜兴紫砂陶制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-1 · 2006，申报地区或单位：江苏省宜兴市）。宜兴紫砂以当地紫砂泥为原料。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-1 · 2006","url":"https://www.ihchina.cn/project_details/14261.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 15;
+UPDATE heritage SET features = COALESCE(features, '大阿福是常见的形象，手捏戏文则以戏曲人物为题材，用姿态和衣饰表现角色。'), background = COALESCE(background, '泥塑（惠山泥人）属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-47 · 2006，申报地区或单位：江苏省无锡市）。惠山泥人有以模具成型为主的粗货，也有手工捏塑的细货。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-47 · 2006","url":"https://www.ihchina.cn/project_details/14041.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 16;
+UPDATE heritage SET features = COALESCE(features, '创作者先用泥塑造身体、衣褶与表情，再施彩突出特征，一组泥塑也能通过人物之间的动作讲述情节。'), background = COALESCE(background, '泥塑（天津泥人张）属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-47 · 2006，申报地区或单位：天津市）。天津泥人张以着色泥塑见长，题材包括市井人物、风俗和故事。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-47 · 2006","url":"https://www.ihchina.cn/project_details/14039.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 17;
+UPDATE heritage SET features = COALESCE(features, '画面线条经过刻版和印制，人物面部等细节再由画工着色。'), background = COALESCE(background, '杨柳青木版年画属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-1 · 2006，申报地区或单位：天津市）。杨柳青年画把木版印刷与手工彩绘结合起来。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-1 · 2006","url":"https://www.ihchina.cn/project_details/13899.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 18;
+UPDATE heritage SET features = COALESCE(features, '画工先把线稿和各色区域分配到不同版面，再逐次对准印刷。'), background = COALESCE(background, '桃花坞木版年画属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-3 · 2006，申报地区或单位：江苏省苏州市）。桃花坞木版年画以木版套色印刷为主要手段。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-3 · 2006","url":"https://www.ihchina.cn/project_details/13902.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 19;
+UPDATE heritage SET features = COALESCE(features, '印制时利用线版和色版形成轮廓与色块，明快的配色便于在门墙等日常张贴场景中辨识画面。'), background = COALESCE(background, '武强木版年画属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-2 · 2006，申报地区或单位：河北省武强县）。武强木版年画以木版印制，常见门神、戏曲故事等题材。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-2 · 2006","url":"https://www.ihchina.cn/project_details/13901.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 20;
+UPDATE heritage SET features = COALESCE(features, '墨模可在墨锭表面留下纹样或文字。'), background = COALESCE(background, '徽墨制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-73 · 2006，申报地区或单位：安徽省绩溪县）。徽墨以烟料和胶等为原料，经过和料、捶捣、入模与晾干等工序制成。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-73 · 2006","url":"https://www.ihchina.cn/project_details/14398.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 21;
+UPDATE heritage SET features = COALESCE(features, '捞纸时，纸帘从浆水中带出一层纤维，操作的节奏影响纸张的均匀程度。'), background = COALESCE(background, '宣纸制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-65 · 2006，申报地区或单位：安徽省泾县）。宣纸制作要将青檀树皮和沙田稻草分别处理成浆，再经捞纸、压榨和晒纸等环节成纸。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-65 · 2006","url":"https://www.ihchina.cn/project_details/19637.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 22;
+UPDATE heritage SET features = COALESCE(features, '工匠根据石料形状和纹理安排砚面，经过雕琢与打磨形成用于研墨、蓄墨的部位。'), background = COALESCE(background, '歙砚制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-74 · 2006，申报地区或单位：江西省婺源县）。歙砚使用歙石制成，婺源是相关砚石产地和申报地区之一。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-74 · 2006","url":"https://www.ihchina.cn/project_details/14401.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 23;
+UPDATE heritage SET features = COALESCE(features, '匠人要兼顾石材的天然纹理和实用需要，安排研墨的平面与蓄墨的位置，并可利用石料原有的花纹组织装饰。'), background = COALESCE(background, '端砚制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-75 · 2006，申报地区或单位：广东省肇庆市）。端砚制作包括选石、设计、雕刻与打磨。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-75 · 2006","url":"https://www.ihchina.cn/project_details/19604.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 24;
+UPDATE heritage SET features = COALESCE(features, '匠人在铜胎上以细铜丝围出图案，再填入珐琅釉料，经烧制、补釉、打磨等工序完成。'), background = COALESCE(background, '景泰蓝制作技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-43 · 2006，申报地区或单位：北京市崇文区）。景泰蓝也称铜胎掐丝珐琅。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-43 · 2006","url":"https://www.ihchina.cn/project_details/14341.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"viewer","assetId":"fitzwilliam-cloisonne-censer"}]' AS JSON)) WHERE id = 25;
+UPDATE heritage SET features = COALESCE(features, '匠人继续在壳体上髹漆、研磨和装饰，使器身兼有轻便的特点与细致的表面效果。'), background = COALESCE(background, '福州脱胎漆器髹饰技艺属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅷ-54 · 2006，申报地区或单位：福建省福州市）。传统脱胎工艺先制内胎，再糊布上漆，待漆布层成形后脱去内胎。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-54 · 2006","url":"https://www.ihchina.cn/project_details/14362.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 26;
+UPDATE heritage SET features = COALESCE(features, '匠人在同一块木板上控制雕刻的深浅，使花木、人物和景物在有限的厚度中呈现空间关系。'), background = COALESCE(background, '东阳木雕属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-43 · 2006，申报地区或单位：浙江省东阳市）。东阳木雕常用于建筑和家具装饰，平面浮雕是其常见形式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-43 · 2006","url":"https://www.ihchina.cn/project_details/14026.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 27;
+UPDATE heritage SET features = COALESCE(features, '匠人利用砖面刻出不同深浅的纹样，并把多块砖组合成更大的画面。'), background = COALESCE(background, '临夏砖雕属工艺类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅶ-38 · 2006，申报地区或单位：甘肃省临夏县）。临夏砖雕可用于照壁、门楼等部位。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅶ-38 · 2006","url":"https://www.ihchina.cn/project_details/14016.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 28;
+UPDATE heritage SET features = COALESCE(features, '行当各有表演方式。'), background = COALESCE(background, '京剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-28 · 2006，申报地区或单位：北京市）。京剧表演将唱、念、做、打融入角色塑造，常用西皮、二黄等声腔。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-28 · 2006","url":"https://www.ihchina.cn/project_details/13201.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 29;
+UPDATE heritage SET features = COALESCE(features, '曲调和表演细腻，许多剧目重视人物情感。'), background = COALESCE(background, '越剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-53 · 2006，申报地区或单位：浙江省）。越剧发源于浙江嵊州一带，后来在上海等地发展。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-53 · 2006","url":"https://www.ihchina.cn/project_details/13267.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 30;
+UPDATE heritage SET features = COALESCE(features, '《天仙配》等剧目运用独唱和对唱讲述故事。'), background = COALESCE(background, '黄梅戏属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-60 · 2006，申报地区或单位：安徽省安庆市）。黄梅戏在安庆一带形成并发展，曲调与地方民歌有密切联系。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-60 · 2006","url":"https://www.ihchina.cn/project_details/13280.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 31;
+UPDATE heritage SET features = COALESCE(features, '不同唱腔板式能配合紧张叙事或舒缓抒情，表演也会利用念白、动作和锣鼓变化推动情节。'), background = COALESCE(background, '豫剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-23 · 2006，申报地区或单位：河南省）。豫剧属于梆子声腔系统，在河南广泛流传。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-23 · 2006","url":"https://www.ihchina.cn/project_details/13186.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 32;
+UPDATE heritage SET features = COALESCE(features, '不同剧目可使用多种曲调和伴奏方式。'), background = COALESCE(background, '粤剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-36 · 2006，申报地区或单位：广东省文化厅）。粤剧流传于广东等地，演出结合唱念、身段及武打。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-36 · 2006","url":"https://www.ihchina.cn/project_details/13222.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 33;
+UPDATE heritage SET features = COALESCE(features, '高腔表演常以锣鼓配合，并借帮腔回应台上人物的演唱，形成独唱和集体声音之间的呼应。'), background = COALESCE(background, '川剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-12 · 2006，申报地区或单位：四川省）。川剧汇集高腔、昆腔、胡琴、弹戏和灯调等声腔。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-12 · 2006","url":"https://www.ihchina.cn/project_details/13161.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 34;
+UPDATE heritage SET features = COALESCE(features, '旋律可借不同唱调和节奏表现欢快、悲壮等情绪。'), background = COALESCE(background, '秦腔属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-16 · 2006，申报地区或单位：陕西省）。秦腔在西北地区流传，板胡是常见伴奏乐器。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-16 · 2006","url":"https://www.ihchina.cn/project_details/13165.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 35;
+UPDATE heritage SET features = COALESCE(features, '其唱腔和语言贴近生活，许多剧目通过人物对话和唱段展开家庭或社会故事。'), background = COALESCE(background, '评剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-51 · 2006，申报地区或单位：河北省滦南县）。评剧与冀东地区的莲花落等民间表演有关，后来逐步发展为成熟剧种。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-51 · 2006","url":"https://www.ihchina.cn/project_details/13257.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 36;
+UPDATE heritage SET features = COALESCE(features, '欣赏时可观察演员如何用细小的脚步、手势和身体重心变化交代人物动作。'), background = COALESCE(background, '梨园戏属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-2 · 2006，申报地区或单位：福建省泉州市）。梨园戏流传于闽南，演出使用当地语言，保留了富有特色的传统程式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-2 · 2006","url":"https://www.ihchina.cn/project_details/13140.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 37;
+UPDATE heritage SET features = COALESCE(features, '演员常把夸张的动作和节奏用于喜剧场面，让角色的身份和性格在亮相时便能显现。'), background = COALESCE(background, '高甲戏属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-48 · 2006，申报地区或单位：福建省泉州市）。高甲戏是闽南传统剧种，表演兼有文戏和武戏，丑角艺术颇具特色。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-48 · 2006","url":"https://www.ihchina.cn/project_details/13247.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 38;
+UPDATE heritage SET features = COALESCE(features, '早期剧目多围绕劳动和生活场景，表演常凭简短的唱答和动作塑造鲜活人物。'), background = COALESCE(background, '花鼓戏（长沙花鼓戏）属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-112 · 2011，申报地区或单位：湖南省花鼓戏剧院）。长沙花鼓戏在湖南中部一带流传，唱腔吸收地方民歌等音乐素材。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-112 · 2011","url":"https://www.ihchina.cn/project_details/13504.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 39;
+UPDATE heritage SET features = COALESCE(features, '唱词多贴近日常语言，听唱段时可留意拖腔怎样承接末尾字音并表现人物心绪。'), background = COALESCE(background, '茂腔属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-67 · 2006，申报地区或单位：山东省高密市）。茂腔流传于山东胶东等地，曲调与当地民间音乐关系密切。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-67 · 2006","url":"https://www.ihchina.cn/project_details/13300.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 40;
+UPDATE heritage SET features = COALESCE(features, '不同声腔在旋律、节奏和伴奏方式上各有特点，演员可借此表现剧情的张弛和人物的情感变化。'), background = COALESCE(background, '赣剧属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-144 · 2011，申报地区或单位：江西省赣剧院）。赣剧形成于江西的地方戏曲传承，包含多种声腔。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-144 · 2011","url":"https://www.ihchina.cn/project_details/13558.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 41;
+UPDATE heritage SET features = COALESCE(features, '观众可以留意木偶转身时头、身与步伐的协调。'), background = COALESCE(background, '木偶戏（泉州提线木偶戏）属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-92 · 2006，申报地区或单位：福建省泉州市）。泉州提线木偶戏的木偶以细线连接头部和肢体，艺人通过线的拉放控制动作，配合唱腔与伴奏演戏。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-92 · 2006","url":"https://www.ihchina.cn/project_details/13429.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 42;
+UPDATE heritage SET features = COALESCE(features, '艺人将手伸入布袋式偶身，以手指和手掌操纵木偶的头和双臂，借助灵活的动作呈现人物交锋与舞台笑料。'), background = COALESCE(background, '木偶戏（漳州布袋木偶戏）属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-92 · 2006，申报地区或单位：福建省漳州市）。漳州布袋木偶戏也称掌中木偶戏。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-92 · 2006","url":"https://www.ihchina.cn/project_details/13431.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 43;
+UPDATE heritage SET features = COALESCE(features, '演出可见于节庆场合。'), background = COALESCE(background, '藏戏（拉萨觉木隆）属表演类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅳ-80 · 2006，申报地区或单位：西藏自治区）。藏戏结合歌唱、舞蹈和叙事，面具是许多剧目用来识别角色的元素。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅳ-80 · 2006","url":"https://www.ihchina.cn/project_details/13348.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 44;
+UPDATE heritage SET features = COALESCE(features, '除了自然声响，歌词也可讲述生活经验与人际往来。'), background = COALESCE(background, '侗族大歌属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-28 · 2006，申报地区或单位：贵州省黎平县）。侗族大歌通常由歌队共同演唱，多声部在没有乐器伴奏的情况下交织。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-28 · 2006","url":"https://www.ihchina.cn/project_details/12465.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 45;
+UPDATE heritage SET features = COALESCE(features, '琵琶、洞箫、二弦、三弦等可参与合奏。'), background = COALESCE(background, '南音属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-71 · 2006，申报地区或单位：福建省泉州市）。南音流传于闽南，演唱和器乐传统并存。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-71 · 2006","url":"https://www.ihchina.cn/project_details/12600.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 46;
+UPDATE heritage SET features = COALESCE(features, '不同演奏场合会采用不同的编制和曲目，锣鼓的节奏能够和管乐旋律组成层次。'), background = COALESCE(background, '西安鼓乐属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-61 · 2006，申报地区或单位：陕西省）。西安鼓乐在西安及周边流传，由多件吹管和打击乐器配合。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-61 · 2006","url":"https://www.ihchina.cn/project_details/12586.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 47;
+UPDATE heritage SET features = COALESCE(features, '演奏者围绕共同曲调加花、衔接，使各声部既能听出同一旋律，也保有各自的细节。'), background = COALESCE(background, '江南丝竹属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-40 · 2006，申报地区或单位：上海市）。江南丝竹是江南地区的器乐合奏，常用二胡、笛、箫、琵琶等乐器。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-40 · 2006","url":"https://www.ihchina.cn/project_details/12529.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 48;
+UPDATE heritage SET features = COALESCE(features, '近代常以高胡担任主奏，配以扬琴等乐器。'), background = COALESCE(background, '广东音乐属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-49 · 2006，申报地区或单位：广东省广州市）。广东音乐在珠江三角洲一带流传，是具有岭南特色的器乐合奏传统。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-49 · 2006","url":"https://www.ihchina.cn/project_details/12551.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 49;
+UPDATE heritage SET features = COALESCE(features, '演唱者可以在一个音节上运用多处转折，听来具有舒展的时间感。'), background = COALESCE(background, '蒙古族长调民歌（乌珠穆沁长调）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-3 · 2021，申报地区或单位：内蒙古自治区锡林郭勒盟西乌珠穆沁旗）。长调民歌在蒙古族的礼俗与生活中传唱，旋律常以悠长的拖腔表现宽广的音域。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-3 · 2021","url":"https://www.ihchina.cn/project_details/23641.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 50;
+UPDATE heritage SET features = COALESCE(features, '低音为声音铺底，高处的泛音可以组合成旋律，形成鲜明的声响层次。'), background = COALESCE(background, '蒙古族呼麦属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-4 · 2006，申报地区或单位：内蒙古自治区）。呼麦以独特的发声和共鸣方式，使同一位演唱者的发声呈现出可分辨的多个音高。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-4 · 2006","url":"https://www.ihchina.cn/project_details/12414.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 51;
+UPDATE heritage SET features = COALESCE(features, '每套木卡姆由多个部分组成，演出结合独唱、合唱、器乐和舞蹈。'), background = COALESCE(background, '新疆维吾尔木卡姆艺术（十二木卡姆）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-70 · 2006，申报地区或单位：新疆维吾尔自治区）。十二木卡姆是新疆维吾尔木卡姆的主要类型之一。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-70 · 2006","url":"https://www.ihchina.cn/project_details/12595.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 52;
+UPDATE heritage SET features = COALESCE(features, '莲花山花儿会上，歌手按流传的曲调和格式组织歌词，现场唱答是交流的一种方式，内容可涉及劳动、生活与情感。'), background = COALESCE(background, '花儿（莲花山花儿会）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-20 · 2006，申报地区或单位：甘肃省康乐县）。花儿是西北地区多民族传唱的民歌。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-20 · 2006","url":"https://www.ihchina.cn/project_details/12436.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 53;
+UPDATE heritage SET features = COALESCE(features, '演唱时的拖腔和音程变化，使简短的语言有较大的伸展空间。'), background = COALESCE(background, '陕北民歌（信天游）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-73 · 2008，申报地区或单位：陕西省延安市）。信天游是陕北民歌的重要形式，常以两句构成一段，首句可借景或取物起兴，次句转入要表达的情感。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-73 · 2008","url":"https://www.ihchina.cn/project_details/12602.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 54;
+UPDATE heritage SET features = COALESCE(features, '乐手根据场合组合乐器，并借装饰音和节奏变化表现同一曲调的不同风格。'), background = COALESCE(background, '潮州音乐属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-50 · 2006，申报地区或单位：广东省潮州市）。潮州音乐在潮汕地区流传，有弦诗乐、细乐、锣鼓乐等表演形式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-50 · 2006","url":"https://www.ihchina.cn/project_details/12554.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 55;
+UPDATE heritage SET features = COALESCE(features, '演奏时，不同大小的锣鼓以各自的节奏交替或重叠，呈现强弱和疏密的变化。'), background = COALESCE(background, '舟山锣鼓属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-43 · 2006，申报地区或单位：浙江省舟山市）。舟山锣鼓是舟山地区流传的民间合奏，常见于当地节庆等集体活动。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-43 · 2006","url":"https://www.ihchina.cn/project_details/12534.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 56;

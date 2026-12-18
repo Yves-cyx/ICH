@@ -366,12 +366,86 @@ public final class MainActivity extends AppCompatActivity {
             String body = entry.description;
             detail.body.setText(CatalogSearch.normalize(body).isEmpty()
                     ? getString(R.string.catalog_detail_missing) : body);
+            boolean hasFeatures = entry.features != null && !entry.features.trim().isEmpty();
+            visible(detail.featuresHeading, hasFeatures);
+            showText(detail.features, hasFeatures ? entry.features.trim() : null);
+            boolean hasBackground = entry.background != null && !entry.background.trim().isEmpty();
+            visible(detail.backgroundHeading, hasBackground);
+            showText(detail.background, hasBackground ? entry.background.trim() : null);
+            renderDetailExperiences(entry.experiences);
+            renderDetailSources(entry.sources);
             renderFavorite(model.isFavorite(detailId));
         } else {
             visible(detail.meta, false);
+            visible(detail.featuresHeading, false);
+            visible(detail.features, false);
+            visible(detail.backgroundHeading, false);
+            visible(detail.background, false);
+            visible(detail.experiencesHeading, false);
+            visible(detail.experiencesList, false);
+            visible(detail.sourcesHeading, false);
+            visible(detail.sourcesList, false);
             detail.body.setText(note == null ? getString(R.string.catalog_detail_loading) : note);
         }
         visible(detail.retry, note != null);
+    }
+
+    private void renderDetailExperiences(List<HeritageExperience> experiences) {
+        detail.experiencesList.removeAllViews();
+        boolean has = experiences != null && !experiences.isEmpty();
+        visible(detail.experiencesHeading, has);
+        visible(detail.experiencesList, has);
+        if (!has) return;
+        for (HeritageExperience exp : experiences) {
+            if (exp == null || exp.type == null) continue;
+            var button = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            if ("stage".equals(exp.type)) {
+                button.setText(R.string.catalog_experience_stage);
+                button.setOnClickListener(v -> {
+                    detailId = 0;
+                    experience = Experience.STAGE;
+                    shell.navigation.setSelectedItemId(R.id.tab_stage);
+                });
+            } else if ("viewer".equals(exp.type)) {
+                button.setText(R.string.catalog_experience_viewer);
+                button.setOnClickListener(v -> AppNavigator.openViewer(this, exp.assetId));
+            } else if ("drawing".equals(exp.type)) {
+                button.setText(R.string.catalog_experience_drawing);
+                button.setOnClickListener(v -> AppNavigator.openCraftWorkshop(this));
+            } else {
+                continue;
+            }
+            detail.experiencesList.addView(button, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        }
+        boolean any = detail.experiencesList.getChildCount() > 0;
+        visible(detail.experiencesHeading, any);
+        visible(detail.experiencesList, any);
+    }
+
+    private void renderDetailSources(List<HeritageSource> sources) {
+        detail.sourcesList.removeAllViews();
+        boolean has = sources != null && !sources.isEmpty();
+        visible(detail.sourcesHeading, has);
+        visible(detail.sourcesList, has);
+        if (!has) return;
+        for (HeritageSource source : sources) {
+            if (source == null || source.url == null || source.url.trim().isEmpty()) continue;
+            String url = source.url.trim();
+            if (!url.startsWith("https://") && !url.startsWith("http://")) continue;
+            var button = new MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
+            button.setText(source.title != null && !source.title.trim().isEmpty() ? source.title : url);
+            button.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException unavailable) {
+                    Snackbar.make(detail.getRoot(), R.string.my_recommendation_link_unavailable, Snackbar.LENGTH_SHORT).show();
+                }
+            });
+            detail.sourcesList.addView(button, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        }
+        boolean any = detail.sourcesList.getChildCount() > 0;
+        visible(detail.sourcesHeading, any);
+        visible(detail.sourcesList, any);
     }
 
     private void renderFavorite(boolean selected) {
