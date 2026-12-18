@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
 
     <application
@@ -11,6 +16,19 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.Yingjian"
         android:usesCleartextTraffic="false">
+        <provider
+            android:name=".feature.waterfall.StageMovies$Provider"
+            android:authorities="${applicationId}.waterfall.movies"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/waterfall_movie_paths" />
+        </provider>
+        <activity
+            android:name=".feature.waterfall.WaterfallActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
         <activity
             android:name=".feature.craft.CraftWorkshopActivity"
             android:exported="false"

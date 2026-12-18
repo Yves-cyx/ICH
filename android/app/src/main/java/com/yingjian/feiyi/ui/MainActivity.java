@@ -383,6 +383,7 @@ public final class MainActivity extends AppCompatActivity {
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
+        stage.waterfall.setOnClickListener(view -> AppNavigator.openWaterfall(this));
         stage.workshop.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
         stage.light.setOnClickListener(view -> {
