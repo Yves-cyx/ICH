@@ -8,13 +8,18 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.data.Repository;
+import com.yingjian.feiyi.feature.craft.CraftWorks;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -37,6 +42,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<Heritage> detail = new MutableLiveData<>();
     final MutableLiveData<Profile> profile = new MutableLiveData<>();
     final MutableLiveData<List<Work>> works = new MutableLiveData<>(Collections.emptyList());
+    final MutableLiveData<List<CraftWork>> craftWorks = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Work> savedWork = new MutableLiveData<>();
     Work draft = new Work();
 
@@ -83,6 +89,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         repository.signOut();
         profile.setValue(null);
         works.setValue(Collections.emptyList());
+        craftWorks.setValue(Collections.emptyList());
         worksNote.setValue(null);
         worksLoading.setValue(false);
         clearFavorites();
@@ -221,8 +228,12 @@ public final class FeiyiViewModel extends AndroidViewModel {
         worksNote.setValue(null);
         worksLoading.setValue(true);
         String token = session;
-        execute(() -> repository.works(token), items -> {
-            works.setValue(items);
+        execute(() -> new CloudWorks(
+                repository.works(token),
+                repository.listCraftWorks(token, null, null, null).items
+        ), bundle -> {
+            works.setValue(bundle.works());
+            craftWorks.setValue(bundle.craftWorks());
             worksLoading.setValue(false);
         }, error -> {
             worksLoading.setValue(false);
@@ -288,6 +299,53 @@ public final class FeiyiViewModel extends AndroidViewModel {
         }, this::handlePrivateError);
     }
 
+    void uploadCraftWork(CraftWorks.SavedWork saved) {
+        if (session.isEmpty() || Boolean.TRUE.equals(busy.getValue())) return;
+        CraftWorks.UploadMetadata meta = CraftWorks.parseMetadata(saved.file());
+        if (meta == null) {
+            message.setValue("无法识别该作品文件，请重新保存后再上传");
+            return;
+        }
+        String token = session;
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+        iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+        String createdAt = iso.format(new Date(saved.file().lastModified()));
+        execute(() -> repository.uploadCraftWork(token, meta.clientId(), meta.kind(), saved.title(), createdAt, saved.file()),
+                uploaded -> {
+                    List<CraftWork> updated = new ArrayList<>();
+                    updated.add(uploaded);
+                    List<CraftWork> current = craftWorks.getValue();
+                    if (current != null) {
+                        for (CraftWork item : current) {
+                            if (item.id != uploaded.id) updated.add(item);
+                        }
+                    }
+                    craftWorks.setValue(updated);
+                    message.setValue("已上传到云端作品");
+                }, this::handlePrivateError);
+    }
+
+    void deleteCraftWork(CraftWork work) {
+        if (session.isEmpty()) return;
+        String token = session;
+        execute(() -> {
+            repository.deleteCraftWork(token, work.id);
+            return repository.listCraftWorks(token, null, null, null).items;
+        }, items -> {
+            craftWorks.setValue(items);
+            message.setValue("云端工坊作品已删除");
+        }, this::handlePrivateError);
+    }
+
+    void loadCraftWorkImage(long id, Consumer<byte[]> onSuccess, Consumer<String> onError) {
+        if (session.isEmpty()) return;
+        String token = session;
+        execute(() -> repository.downloadCraftWorkImage(token, id), onSuccess, error -> {
+            if (isUnauthorized(error)) expireSession();
+            else onError.accept(explain(error));
+        });
+    }
+
     private boolean isUnauthorized(Exception error) {
         return error instanceof Repository.Failure failure && failure.status == 401;
     }
@@ -338,6 +396,8 @@ public final class FeiyiViewModel extends AndroidViewModel {
         worker.shutdown();
         super.onCleared();
     }
+
+    private record CloudWorks(List<Work> works, List<CraftWork> craftWorks) {}
 
     private interface Task<T> { T run() throws Exception; }
 }

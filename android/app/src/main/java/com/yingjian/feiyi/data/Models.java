@@ -98,4 +98,25 @@ public final class Models {
             return duplicate;
         }
     }
+
+    public static class CraftWork {
+        public long id;
+        public String clientId;
+        public String kind;
+        public String title;
+        public String createdAt;
+        public int schemaVersion;
+        public String imageUrl;
+        public long sizeBytes;
+    }
+
+    public static final class CraftWorkPage {
+        public final List<CraftWork> items;
+        public final Long totalCount;
+
+        CraftWorkPage(List<CraftWork> items, Long totalCount) {
+            this.items = items;
+            this.totalCount = totalCount;
+        }
+    }
 }

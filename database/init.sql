@@ -78,6 +78,23 @@ CREATE TABLE IF NOT EXISTS puppet_work (
   INDEX ix_work_owner (owner_id, id)
 );
 
+-- 工坊成品 PNG 元数据；同一账号按 client_id 幂等去重，图片保存在服务端文件目录。
+CREATE TABLE IF NOT EXISTS craft_work (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  owner_id BIGINT NOT NULL,
+  client_id VARCHAR(36) NOT NULL,
+  kind VARCHAR(16) NOT NULL,
+  title VARCHAR(64) NOT NULL,
+  created_at VARCHAR(32) NOT NULL,
+  schema_version INT NOT NULL,
+  storage_key VARCHAR(128) NOT NULL,
+  size_bytes BIGINT NOT NULL,
+  uploaded_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  FOREIGN KEY (owner_id) REFERENCES member(id) ON DELETE CASCADE,
+  UNIQUE KEY uk_craft_work_owner_client (owner_id, client_id),
+  INDEX ix_craft_work_owner_kind (owner_id, kind, created_at, id)
+);
+
 INSERT IGNORE INTO heritage (id, title, category, region, summary, description, art_key, cover_url) VALUES
 (1,'中国皮影戏','表演','陕西 · 华县','一盏灯、一方幕，演出千百年的故事。','皮影戏以兽皮或纸板制成的影偶为主角。艺人隔着幕布操纵影偶，灯光把形象投在幕上，配合唱腔和乐器讲述故事。陕西华县皮影以刀工细密、线条清劲闻名。\n\n观看时不妨留意人物的关节。艺人通过几根操纵杆，就能让角色转身、拱手和跨步。2011 年，中国皮影戏列入联合国教科文组织人类非物质文化遗产代表作名录。','shadow',NULL),
 (2,'南京云锦','工艺','江苏 · 南京','织金入锦，光线掠过便显出不同颜色。','南京云锦以色彩层次丰富、纹样庄重著称。织造时，拽花工在织机上方提起经线，织手在下方按纹样配色穿梭，两人配合才能完成复杂图案。\n\n观察锦面，可以看到不同色线在同一块纹样中的交替和过渡。','brocade',NULL),

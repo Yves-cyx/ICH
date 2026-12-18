@@ -144,4 +144,58 @@ call("GET", "/api/me/favorites", token=token, status=401)
 call("POST", "/api/auth/login", {"username": username, "password": password}, status=401)
 fresh_token = call("POST", "/api/auth/login", {"username": username, "password": new_password})["data"]["token"]
 assert call("GET", "/api/me", token=fresh_token)["data"]["username"] == username
-print("PASS: catalog search and paging, favorites, authentication, password change, profile, works, account isolation")
+
+# 工坊作品 PNG 上传、幂等去重、筛选分页、图片读取、跨账号隔离与删除。
+import base64
+png_bytes = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII="
+)
+
+def upload_craft(fields, filename, content_type, data, bearer=None, status=201):
+    boundary = "----FeiyiSmoke" + uuid.uuid4().hex
+    chunks = []
+    for k, v in fields.items():
+        chunks.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+    chunks.append(
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{filename}\"\r\n"
+        f"Content-Type: {content_type}\r\n\r\n".encode() + data + b"\r\n"
+    )
+    chunks.append(f"--{boundary}--\r\n".encode())
+    headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    if bearer:
+        headers["Authorization"] = "Bearer " + bearer
+    req = urllib.request.Request(base + "/api/craft-works", b"".join(chunks), headers, method="POST")
+    try:
+        reply = urllib.request.urlopen(req, timeout=8)
+    except urllib.error.HTTPError as error:
+        reply = error
+    with reply:
+        body = json.load(reply)
+        assert reply.status == status, (reply.status, body)
+        return body
+
+cid = str(uuid.uuid4())
+fields = {
+    "clientId": cid,
+    "kind": "paper_cut",
+    "title": "冒烟剪纸",
+    "createdAt": "2026-12-18T05:00:00Z",
+    "schemaVersion": "1",
+}
+upload_craft(fields, f"paper_cut-{cid}.png", "image/png", png_bytes, bearer=None, status=401)
+upload_craft(fields, f"paper_cut-{cid}.png", "image/png", b"not-a-png-file", bearer=fresh_token, status=400)
+created = upload_craft(fields, f"paper_cut-{cid}.png", "image/png", png_bytes, bearer=fresh_token, status=201)["data"]
+duplicate = upload_craft(fields, f"paper_cut-{cid}.png", "image/png", png_bytes, bearer=fresh_token, status=200)["data"]
+assert duplicate["id"] == created["id"] and created["clientId"] == cid
+craft_page, craft_headers = request_api("GET", query("/api/craft-works", kind="paper_cut", page=1, size=10), token=fresh_token)
+assert [w["id"] for w in craft_page["data"]] == [created["id"]] and int(craft_headers["X-Total-Count"]) == 1
+assert call("GET", query("/api/craft-works", kind="tie_dye"), token=fresh_token)["data"] == []
+img_req = urllib.request.Request(base + created["imageUrl"], headers={"Authorization": "Bearer " + fresh_token})
+with urllib.request.urlopen(img_req, timeout=8) as img_reply:
+    assert img_reply.status == 200 and img_reply.headers.get_content_type() == "image/png"
+    assert img_reply.read() == png_bytes
+call("GET", created["imageUrl"], token=other, status=404)
+call("DELETE", f"/api/craft-works/{created['id']}", token=other, status=404)
+assert call("DELETE", f"/api/craft-works/{created['id']}", token=fresh_token)["data"] is None
+assert call("GET", "/api/craft-works", token=fresh_token)["data"] == []
+print("PASS: catalog search/paging/covers, favorites, auth, password change, profile, works, craft works, isolation")

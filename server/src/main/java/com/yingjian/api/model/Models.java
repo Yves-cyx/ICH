@@ -44,6 +44,19 @@ public final class Models {
         public BigDecimal angle;
     }
 
+    @TableName("craft_work")
+    public static class CraftWork {
+        @TableId(type = IdType.AUTO) public Long id;
+        public Long ownerId;
+        public String clientId;
+        public String kind;
+        public String title;
+        public String createdAt;
+        public Integer schemaVersion;
+        public String storageKey;
+        public Long sizeBytes;
+    }
+
     public record Credentials(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9_]{3,24}", message = "账号须为 3 至 24 位字母、数字或下划线") String username,
             @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String password) {}
@@ -78,6 +91,20 @@ public final class Models {
             this(work.id, work.name, work.shape, work.palette, work.x, work.y, work.angle);
         }
     }
+
+    public record CraftWorkCard(Long id, String clientId, String kind, String title,
+                                String createdAt, int schemaVersion, String imageUrl, long sizeBytes) {
+        public CraftWorkCard(CraftWork work) {
+            this(work.id, work.clientId, work.kind, work.title, work.createdAt,
+                    work.schemaVersion == null ? 1 : work.schemaVersion,
+                    "/api/craft-works/" + work.id + "/image",
+                    work.sizeBytes == null ? 0L : work.sizeBytes);
+        }
+    }
+
+    public record CraftWorkPage(List<CraftWorkCard> items, Long totalCount) {}
+
+    public record CraftWorkUpload(CraftWorkCard work, boolean created) {}
 
     public record Envelope<T>(int code, String message, T data) {
         public static <T> Envelope<T> ok(T data) { return new Envelope<>(0, "成功", data); }

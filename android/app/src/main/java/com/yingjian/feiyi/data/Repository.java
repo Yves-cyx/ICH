@@ -7,12 +7,18 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.yingjian.feiyi.BuildConfig;
 import com.yingjian.feiyi.data.Models.*;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Response;
@@ -29,7 +35,7 @@ public final class Repository implements AutoCloseable {
         sessions = new SessionStore(context);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
                 .addMigrations(HeritageDatabase.ADD_COVER_URL).build();
-        OkHttpClient http = new OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build();
+        OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
         api = new Retrofit.Builder().baseUrl(BuildConfig.API_URL).client(http)
                 .addConverterFactory(GsonConverterFactory.create(gson)).build().create(FeiyiApi.class);
     }
@@ -109,6 +115,52 @@ public final class Repository implements AutoCloseable {
     }
     public void deleteWork(String token, long id) throws IOException { require(api.delete(bearer(token), id)); }
 
+    public CraftWork uploadCraftWork(String token, String clientId, String kind, String title,
+                                     String createdAt, File file) throws IOException {
+        MediaType text = MediaType.get("text/plain; charset=utf-8");
+        MultipartBody.Part image = MultipartBody.Part.createFormData(
+                "image", file.getName(), RequestBody.create(file, MediaType.get("image/png")));
+        return require(api.uploadCraftWork(
+                bearer(token),
+                RequestBody.create(clientId, text),
+                RequestBody.create(kind, text),
+                RequestBody.create(title, text),
+                RequestBody.create(createdAt, text),
+                RequestBody.create("1", text),
+                image));
+    }
+
+    public CraftWorkPage listCraftWorks(String token, String kind, Integer page, Integer size) throws IOException {
+        Response<Envelope<List<CraftWork>>> response = api.craftWorks(bearer(token), kind, page, size).execute();
+        List<CraftWork> items = require(response);
+        String totalCount = response.headers().get("X-Total-Count");
+        return new CraftWorkPage(items, totalCount == null ? null : Long.valueOf(totalCount));
+    }
+
+    public byte[] downloadCraftWorkImage(String token, long id) throws IOException {
+        Response<ResponseBody> response = api.craftWorkImage(bearer(token), id).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new Failure(response.code(), readErrorMessage(response));
+        }
+        try (ResponseBody body = response.body();
+             InputStream input = body.byteStream();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > 12 * 1024 * 1024) throw new Failure(413, "图片大小超过限制");
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        }
+    }
+
+    public void deleteCraftWork(String token, long id) throws IOException {
+        require(api.deleteCraftWork(bearer(token), id));
+    }
+
     private String bearer(String token) { return "Bearer " + token; }
 
     private HeritagePage readPage(Call<Envelope<List<Heritage>>> call) throws IOException {
@@ -125,6 +177,10 @@ public final class Repository implements AutoCloseable {
     private <T> T require(Response<Envelope<T>> response) throws IOException {
         Envelope<T> body = response.body();
         if (response.isSuccessful() && body != null && body.code == 0) return body.data;
+        throw new Failure(response.code(), readErrorMessage(response));
+    }
+
+    private String readErrorMessage(Response<?> response) {
         String message = "请求失败，请稍后再试";
         try (ResponseBody error = response.errorBody()) {
             if (error != null) {
@@ -134,7 +190,7 @@ public final class Repository implements AutoCloseable {
         } catch (RuntimeException ignored) {
             // 网关返回 HTML 等非 JSON 内容时使用默认提示。
         }
-        throw new Failure(response.code(), message);
+        return message;
     }
 
     @Override public void close() { cache.close(); }

@@ -6,6 +6,9 @@
     <string name="my_avatar_preview">预览头像</string>
     <string name="my_visit_catalog">去图鉴看看</string>
     <string name="my_work_exported">作品已导出</string>
+    <string name="my_upload_cloud">上传云端</string>
+    <string name="my_view_work">查看</string>
+    <string name="my_delete_craft_work">删除这件云端工坊作品？</string>
     <string name="my_more_venues">更多场馆</string>
     <string name="my_fewer_venues">收起场馆</string>
     <string name="my_visitor">访客</string>

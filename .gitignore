@@ -20,6 +20,8 @@ node_modules/
 __pycache__/
 *.pyc
 target/
+/data/
+server/data/
 # OS
 .DS_Store
 Thumbs.db

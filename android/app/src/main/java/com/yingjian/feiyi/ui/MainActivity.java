@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.Editable;
@@ -18,6 +19,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.button.MaterialButton;
@@ -50,6 +52,7 @@ public final class MainActivity extends AppCompatActivity {
     private CatalogAdapter catalogCards;
     private CatalogCoverLoader catalogCovers;
     private WorksAdapter workCards;
+    private CloudCraftWorksAdapter cloudCraftCards;
     private LocalWorksAdapter localWorkCards;
     private String pendingWorkExport;
     private boolean registering;
@@ -180,6 +183,7 @@ public final class MainActivity extends AppCompatActivity {
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
         model.works.observe(this, ignored -> renderCollection());
+        model.craftWorks.observe(this, ignored -> renderCollection());
         model.worksNote.observe(this, ignored -> renderCollection());
         model.worksLoading.observe(this, ignored -> renderCollection());
         model.profileNote.observe(this, ignored -> renderProfile());
@@ -540,7 +544,8 @@ public final class MainActivity extends AppCompatActivity {
         if (works) {
             collection.cards.setLayoutManager(new LinearLayoutManager(this));
             workCards = new WorksAdapter(this::workMenu);
-            collection.cards.setAdapter(workCards);
+            cloudCraftCards = new CloudCraftWorksAdapter(this::craftWorkMenu);
+            collection.cards.setAdapter(new ConcatAdapter(workCards, cloudCraftCards));
             int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
             collection.localCards.setLayoutManager(new GridLayoutManager(this, columns));
             localWorkCards = new LocalWorksAdapter(this::previewLocalWork);
@@ -613,6 +618,7 @@ public final class MainActivity extends AppCompatActivity {
 
         if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
             workCards.submitList(Collections.emptyList());
+            cloudCraftCards.submitList(Collections.emptyList());
             showText(collection.note, getString(R.string.my_login_for_cloud));
             collection.action.setText(R.string.login);
             collection.action.setOnClickListener(view -> requestSignIn());
@@ -620,10 +626,13 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         List<Work> works = model.works.getValue() == null ? Collections.emptyList() : model.works.getValue();
+        List<CraftWork> craftWorks = model.craftWorks.getValue() == null
+                ? Collections.emptyList() : model.craftWorks.getValue();
         workCards.submitList(works);
+        cloudCraftCards.submitList(craftWorks);
         String note = model.worksNote.getValue();
         if (Boolean.TRUE.equals(model.worksLoading.getValue())) note = getString(R.string.my_loading_cloud);
-        else if (note == null && works.isEmpty()) note = getString(R.string.my_empty_cloud);
+        else if (note == null && works.isEmpty() && craftWorks.isEmpty()) note = getString(R.string.my_empty_cloud);
         showText(collection.note, note);
         collection.action.setText(R.string.reload);
         collection.action.setOnClickListener(view -> model.loadWorks());
@@ -634,7 +643,40 @@ public final class MainActivity extends AppCompatActivity {
         CraftWorks.showPreview(this, work, () -> {
             pendingWorkExport = work.file().getName();
             exportWork.launch(work.title() + ".png");
+        }, () -> {
+            if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
+            else model.uploadCraftWork(work);
         });
+    }
+
+    private void craftWorkMenu(CraftWork work) {
+        String[] choices = {getString(R.string.my_view_work), getString(R.string.remove)};
+        new MaterialAlertDialogBuilder(this).setTitle(work.title).setItems(choices, (dialog, index) -> {
+            if (index == 0) {
+                model.loadCraftWorkImage(work.id, bytes -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bitmap == null) {
+                        Snackbar.make(shell.content, R.string.craft_work_read_failed, Snackbar.LENGTH_SHORT).show();
+                        return;
+                    }
+                    ImageView preview = new ImageView(this);
+                    preview.setImageBitmap(bitmap);
+                    preview.setAdjustViewBounds(true);
+                    preview.setMaxHeight(Math.round(420 * getResources().getDisplayMetrics().density));
+                    new MaterialAlertDialogBuilder(this).setTitle(work.title)
+                            .setView(preview).setPositiveButton(android.R.string.ok, null).show();
+                }, error -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Snackbar.make(shell.content, error, Snackbar.LENGTH_LONG).show();
+                    }
+                });
+            } else {
+                new MaterialAlertDialogBuilder(this).setTitle(R.string.my_delete_craft_work)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.remove, (confirm, option) -> model.deleteCraftWork(work)).show();
+            }
+        }).show();
     }
 
     @Override protected void onResume() {

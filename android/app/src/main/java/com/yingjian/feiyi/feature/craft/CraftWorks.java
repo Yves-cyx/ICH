@@ -26,6 +26,31 @@ public final class CraftWorks {
         String label() { return title + "  ·  " + date; }
     }
 
+    public record UploadMetadata(String kind, String clientId) {}
+
+    public static UploadMetadata parseMetadata(File file) {
+        String name = file.getName();
+        if (!name.endsWith(".png")) return null;
+        String stem = name.substring(0, name.length() - 4);
+        int dash = stem.indexOf('-');
+        if (dash <= 0 || dash >= stem.length() - 1) return null;
+        String kind = stem.substring(0, dash);
+        boolean validKind = false;
+        for (Kind candidate : Kind.values()) {
+            if (candidate.key.equals(kind)) {
+                validKind = true;
+                break;
+            }
+        }
+        if (!validKind) return null;
+        try {
+            String clientId = UUID.fromString(stem.substring(dash + 1)).toString();
+            return new UploadMetadata(kind, clientId);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
     enum Kind {
         PAPER("paper_cut", R.string.paper_cutting),
         DYE("tie_dye", R.string.craft_dye_title),
@@ -135,6 +160,10 @@ public final class CraftWorks {
     }
 
     public static void showPreview(Context context, SavedWork work, Runnable export) {
+        showPreview(context, work, export, null);
+    }
+
+    public static void showPreview(Context context, SavedWork work, Runnable export, Runnable upload) {
         Bitmap image = decodeImage(work.file(), 1600);
         MaterialAlertDialogBuilder preview = new MaterialAlertDialogBuilder(context)
                 .setTitle(work.label()).setPositiveButton(android.R.string.ok, null);
@@ -148,6 +177,9 @@ public final class CraftWorks {
         view.setMaxHeight(Math.round(420 * context.getResources().getDisplayMetrics().density));
         if (export != null) {
             preview.setNeutralButton(R.string.craft_export_png, (dialog, which) -> export.run());
+        }
+        if (upload != null) {
+            preview.setNegativeButton(R.string.my_upload_cloud, (dialog, which) -> upload.run());
         }
         preview.setView(view).show();
     }
