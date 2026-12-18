@@ -10,9 +10,13 @@ final class Footwork {
     private boolean moving;
 
     void reset(float centre) {
+        reset(centre,SCALE);
+    }
+
+    void reset(float centre,float size) {
         moving=false;
         x=centre;
-        scale=SCALE;
+        scale=size;
         leftX=x-50*scale;
         rightX=x+45*scale;
         leftFloor=rightFloor=floor(x);
@@ -36,7 +40,7 @@ final class Footwork {
             float limit=act==Act.FINALE ? 90 : 150;
             int count=(int)Math.ceil(Math.abs(distance)/limit);
             end=start+distance/count;
-            endScale=act==Act.FINALE ? startScale+(.71f-startScale)/count : SCALE;
+            endScale=act==Act.FINALE ? startScale+(CurtainCall.KING_SCALE-startScale)/count : SCALE;
             duration=switch(act) {
                 case EXPLORE -> .30f;
                 case PART -> .37f;

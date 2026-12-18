@@ -9,6 +9,9 @@ final class CurtainStory {
     }
 
     static final float LIGHT_X = .60f, LIGHT_Y = .49f;
+    static final float LIGHT_RX=.085f, LIGHT_RY=.16f;
+    static final float JOIN_GAP=.36f, OPEN_GAP=.50f, LEVEL_DELTA=.38f;
+    static final float LOWER_Y=.43f, RAISE_Y=.35f;
 
     Act act = Act.EXPLORE;
     boolean joined, lowered;
@@ -16,6 +19,8 @@ final class CurtainStory {
     float opening, progress, pullHeight=.5f;
     private float joinedGap;
     private long leftRaised=-1, rightRaised=-1;
+    // The last cue survives closing the camera, but never carries into a replay.
+    int callingSide=1;
     static final int MAX_SAMPLE_MS = 260;
     long changedAt;
     private long since = -1, previous = -1;
@@ -28,6 +33,7 @@ final class CurtainStory {
         act = next;
         opening = next.ordinal() >= Act.BECKON.ordinal() ? 1 : 0;
         joined = lowered = false;
+        callingSide=1;
         pullHeight=.5f;
         changedAt = now;
         interrupt();
@@ -67,9 +73,9 @@ final class CurtainStory {
             }
             case PART -> {
                 float gap = b == null ? 0 : Math.abs(b.x - a.x);
-                boolean level = b != null && Math.abs(b.y - a.y) < .38f;
+                boolean level = b != null && Math.abs(b.y - a.y) < LEVEL_DELTA;
                 if (!joined) {
-                    if (hold(level && gap <= .36f, now, 180)) {
+                    if (hold(level && gap <= JOIN_GAP, now, 180)) {
                         joined = true;
                         joinedGap=gap;
                         resetHold();
@@ -77,17 +83,17 @@ final class CurtainStory {
                 } else {
                     if (level) {
                         joinedGap=Math.min(joinedGap,gap);
-                        opening=unit((gap-joinedGap)/(.50f-joinedGap));
+                        opening=unit((gap-joinedGap)/(OPEN_GAP-joinedGap));
                         pullHeight=(a.y()+b.y())*.5f;
                     }
-                    if (hold(level && gap >= .50f, now, 270)) restore(Act.BECKON, now);
+                    if (hold(level && gap >= OPEN_GAP, now, 270)) restore(Act.BECKON, now);
                 }
             }
             case BECKON -> {
                 // Both hands must start below the raised zone to avoid an accidental curtain call.
                 float highest = b == null ? a.y : Math.min(a.y, b.y);
                 if (!lowered) {
-                    if (hold(highest >= .43f, now, 160)) {
+                    if (hold(highest >= LOWER_Y, now, 160)) {
                         lowered = true;
                         resetHold();
                     }
@@ -96,7 +102,11 @@ final class CurtainStory {
                     rightRaised=raisedSince(r,rightRaised,now);
                     long first=leftRaised<0 ? rightRaised : rightRaised<0 ? leftRaised : Math.min(leftRaised,rightRaised);
                     progress=first<0 ? 0 : unit((now-first)/330f);
-                    if (progress>=1) restore(Act.FINALE,now);
+                    if (progress>=1) {
+                        int side=leftRaised==first && rightRaised!=first ? -1 : 1;
+                        restore(Act.FINALE,now);
+                        callingSide=side;
+                    }
                 }
             }
             case FINALE -> { }
@@ -106,7 +116,7 @@ final class CurtainStory {
     // Entry and release use separate boundaries. The animation reads the same latch.
     private static long raisedSince(Finger f,long start,long now) {
         if (f==null || f.y()>=.38f) return -1;
-        return start<0 && f.y()<=.35f ? now : start;
+        return start<0 && f.y()<=RAISE_Y ? now : start;
     }
 
     boolean waving(int side) { return (side<0 ? leftRaised : rightRaised)>=0; }
@@ -116,7 +126,7 @@ final class CurtainStory {
         if (f==null) return false;
         return switch(act) {
             case EXPLORE -> atFalls(f);
-            case PART -> left!=null && right!=null && Math.abs(left.y()-right.y())<.38f && (joined || progress>0);
+            case PART -> left!=null && right!=null && Math.abs(left.y()-right.y())<LEVEL_DELTA && (joined || progress>0);
             case BECKON -> lowered ? waving(side) : progress>0;
             case FINALE -> false;
         };
@@ -124,7 +134,7 @@ final class CurtainStory {
 
     static boolean atFalls(Finger f) {
         if (f == null || !f.extended) return false;
-        return Math.hypot((f.x - LIGHT_X)/.085f, (f.y - LIGHT_Y)/.16f) <= 1;
+        return Math.hypot((f.x - LIGHT_X)/LIGHT_RX, (f.y - LIGHT_Y)/LIGHT_RY) <= 1;
     }
 
     private boolean hold(boolean matches, long time, long duration) {

@@ -46,8 +46,8 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("waterfallPreview")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(3)
-            output.versionName.set('1.0.1')
+            output.versionCode.set(8)
+            output.versionName.set('1.0.6')
         }
     }
 }
