@@ -1513,14 +1513,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "format": "uri",
-                "description": "封面地址，缺省或为 null 时使用内置插画"
+                "format": "uri-reference",
+                "description": "封面地址，可为相对路径（如 /images/heritage/heritage-07.jpg）或完整 URL；缺省或为 null 时使用内置插画"
               },
               {
                 "type": "null"
               }
             ],
-            "x-implementation-status": "planned"
+            "x-implementation-status": "implemented"
           },
           "features": {
             "type": "string",

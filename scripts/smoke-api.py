@@ -55,8 +55,15 @@ for endpoint in ("/api/heritage", "/api/me/favorites"):
     assert "X-Total-Count" in api_paths[endpoint]["get"]["responses"]["200"]["headers"]
 assert {"put", "delete"} <= api_paths["/api/me/favorites/{heritageId}"].keys()
 entries = call("GET", "/api/heritage")["data"]
-assert len(entries) >= 6
+assert len(entries) >= 56, len(entries)
 assert call("GET", "/api/heritage/" + str(entries[0]["id"]))["data"]["description"]
+by_id = {entry["id"]: entry for entry in entries}
+cover_url = by_id[7]["coverUrl"]
+assert cover_url and cover_url.startswith("/images/heritage/"), cover_url
+with urllib.request.urlopen(urllib.parse.urljoin(base + "/", cover_url), timeout=8) as cover:
+    assert cover.status == 200 and cover.headers.get_content_type() == "image/jpeg"
+    assert cover.read(3) == b"\xff\xd8\xff"
+call("GET", "/images/heritage/does-not-exist.jpg", status=404)
 
 # 搜索覆盖三个字段，分页须保留原有数组结构。
 for keyword in ("  皮影戏  ", "华县", "一盏灯"):

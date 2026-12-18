@@ -56,7 +56,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rules -> rules
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/heritage", "/api/heritage/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/heritage", "/api/heritage/*", "/images/heritage/*").permitAll()
                         .anyRequest().hasAuthority("SCOPE_member"))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)

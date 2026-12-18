@@ -13,7 +13,7 @@
 ## 当前状态
 
 - Android 客户端提供账号注册和登录、非遗目录与详情、皮影戏台和展馆、皮影设计和个人作品管理。
-- 后端使用 Spring Boot 和 MySQL，已支持图鉴搜索、分页和账号收藏。已有数据库可重跑 [初始化脚本](database/init.sql) 创建收藏表。
+- 后端使用 Spring Boot 和 MySQL，已支持 56 条非遗目录（7–56 号附[官方来源](docs/非遗数据来源.md)与公开封面图）、搜索分页和账号收藏。已有数据库可重跑 [初始化脚本](database/init.sql) 兼容升级，已有账号、收藏和作品数据会保留。
 - 当前可调用接口见 [OpenAPI 快照](docs/openapi.json)，开发和联调使用 [统一 OpenAPI](docs/openapi-contract.json)。`contracts/` 保留团队早期接口草案和示例数据。
 
 ## 仓库结构

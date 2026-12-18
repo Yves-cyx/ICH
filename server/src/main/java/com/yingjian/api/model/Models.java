@@ -28,6 +28,7 @@ public final class Models {
         public String summary;
         public String description;
         public String artKey;
+        public String coverUrl;
     }
 
     @TableName("puppet_work")
