@@ -24,6 +24,20 @@ public final class Models {
 
     public static class Token { public String token; }
 
+    public static class InterestRequest {
+        public final String primary;
+        public final String secondary;
+        public final List<Long> favoriteIds;
+        public final List<String> venues;
+
+        public InterestRequest(String primary, String secondary, List<Long> favoriteIds, List<String> venues) {
+            this.primary = primary;
+            this.secondary = secondary;
+            this.favoriteIds = favoriteIds;
+            this.venues = venues;
+        }
+    }
+
     @Entity(tableName = "heritage")
     public static class Heritage {
         @PrimaryKey public long id;

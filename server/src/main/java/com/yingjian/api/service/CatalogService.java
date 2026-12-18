@@ -1,8 +1,10 @@
 package com.yingjian.api.service;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.yingjian.api.mapper.HeritageMapper;
 import com.yingjian.api.model.Models.Heritage;
 import com.yingjian.api.model.Models.HeritagePage;
+import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,11 @@ public class CatalogService {
         var items = heritage.search(pattern, category, pagination.size(), pagination.offset());
         Long total = pagination.enabled() ? heritage.countMatches(pattern, category) : null;
         return new HeritagePage(items, total);
+    }
+
+    public List<Heritage> byIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return heritage.selectList(Wrappers.<Heritage>query().in("id", ids).orderByAsc("id"));
     }
 
     public Heritage detail(long id) {

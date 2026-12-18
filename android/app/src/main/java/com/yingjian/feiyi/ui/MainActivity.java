@@ -1,7 +1,9 @@
 package com.yingjian.feiyi.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.Editable;
@@ -9,8 +11,11 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -22,13 +27,17 @@ import com.google.android.material.snackbar.Snackbar;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.databinding.*;
+import com.yingjian.feiyi.feature.craft.CraftWorks;
+import com.yingjian.feiyi.navigation.AppNavigator;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private static final int CATALOG_SLOTS = 50;
-    private enum Experience { STAGE, GALLERY, CREATE }
+    private enum Experience { STAGE, CREATE }
+    private enum MyPage { HOME, FAVORITES, WORKS }
 
     private ActivityMainBinding shell;
     private FeiyiViewModel model;
@@ -36,20 +45,52 @@ public final class MainActivity extends AppCompatActivity {
     private PageDiscoverBinding discover;
     private PageStageBinding stage;
     private PageProfileBinding profile;
+    private PageMyCollectionBinding collection;
     private PageDetailBinding detail;
     private CatalogAdapter catalogCards;
     private CatalogCoverLoader catalogCovers;
     private WorksAdapter workCards;
+    private LocalWorksAdapter localWorkCards;
+    private String pendingWorkExport;
     private boolean registering;
     private boolean lit;
     private boolean updatingStage;
     private boolean catalogRequested;
+    private boolean authRequested;
+    private boolean cloudWorks;
+    private MyPage myPage = MyPage.HOME;
     private int tab = R.id.tab_discover;
     private String catalogQuery = "";
     private Parcelable catalogPosition;
     private long detailId;
     private Experience experience = Experience.STAGE;
-    private final Work galleryFigure = new Work();
+    private final ActivityResultLauncher<String> chooseAvatar = registerForActivityResult(
+            new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null) return;
+                new Thread(() -> {
+                    Bitmap image = ProfileAvatar.decode(this, uri);
+                    runOnUiThread(() -> confirmAvatar(image));
+                }, "profile-avatar").start();
+            });
+    private final ActivityResultLauncher<Void> takeAvatar = registerForActivityResult(
+            new ActivityResultContracts.TakePicturePreview(), image -> {
+                if (image != null) confirmAvatar(image);
+            });
+    private final ActivityResultLauncher<String> exportWork = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("image/png"), destination -> {
+                String filename = pendingWorkExport;
+                pendingWorkExport = null;
+                if (destination == null || filename == null) return;
+                new Thread(() -> {
+                    boolean saved = CraftWorks.exportSaved(this, filename, destination);
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            Snackbar.make(shell.content, saved ? R.string.my_work_exported
+                                    : R.string.craft_work_save_failed, Snackbar.LENGTH_SHORT).show();
+                        }
+                    });
+                }, "work-export").start();
+            });
 
     @Override protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
@@ -64,12 +105,18 @@ public final class MainActivity extends AppCompatActivity {
             detailId = savedState.getLong("detail");
             registering = savedState.getBoolean("register");
             lit = savedState.getBoolean("lit");
-            experience = Experience.valueOf(savedState.getString("experience", Experience.STAGE.name()));
+            authRequested = savedState.getBoolean("myAuth");
+            cloudWorks = savedState.getBoolean("myCloud");
+            pendingWorkExport = savedState.getString("myWorkExport");
+            myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
+            experience = Experience.CREATE.name().equals(savedState.getString("experience"))
+                    ? Experience.CREATE : Experience.STAGE;
         }
         shell.navigation.setOnItemSelectedListener(item -> {
             detailId = 0;
             int selected = item.getItemId();
             if (selected == R.id.tab_stage && tab != selected) experience = Experience.STAGE;
+            if (selected == R.id.tab_profile && tab != selected) myPage = MyPage.HOME;
             tab = selected;
             showTab();
             return true;
@@ -87,7 +134,12 @@ public final class MainActivity extends AppCompatActivity {
                     showTab();
                 } else if (auth != null && registering) {
                     setRegisterMode(false);
-                } else if (Boolean.TRUE.equals(model.signedIn.getValue()) && tab != R.id.tab_discover) {
+                } else if (auth != null) {
+                    authRequested = false;
+                    showTab();
+                } else if (tab == R.id.tab_profile && myPage != MyPage.HOME) {
+                    openMyPage(MyPage.HOME);
+                } else if (tab != R.id.tab_discover) {
                     shell.navigation.setSelectedItemId(R.id.tab_discover);
                 } else {
                     finish();
@@ -99,15 +151,11 @@ public final class MainActivity extends AppCompatActivity {
 
     private void observeModel() {
         model.signedIn.observe(this, signedIn -> {
-            if (!signedIn) {
-                catalogRequested = false;
-                detailId = 0;
-                tab = R.id.tab_discover;
+            if (!signedIn && authRequested) {
                 showAuth();
-                catalogQuery = "";
-                catalogPosition = null;
                 return;
             }
+            if (signedIn) authRequested = false;
             if (detailId != 0) showDetail(detailId);
             else {
                 if (shell.navigation.getSelectedItemId() == tab) showTab();
@@ -122,12 +170,14 @@ public final class MainActivity extends AppCompatActivity {
         model.authError.observe(this, error -> {
             if (auth != null) showText(auth.error, error);
         });
-        model.catalog.observe(this, ignored -> renderCatalog());
-        model.catalogNote.observe(this, ignored -> renderCatalog());
+        model.catalog.observe(this, ignored -> { renderCatalog(); renderCollection(); });
+        model.catalogNote.observe(this, ignored -> { renderCatalog(); renderCollection(); });
         model.detail.observe(this, ignored -> renderDetail());
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
-        model.works.observe(this, ignored -> renderProfile());
+        model.works.observe(this, ignored -> renderCollection());
+        model.worksNote.observe(this, ignored -> renderCollection());
+        model.worksLoading.observe(this, ignored -> renderCollection());
         model.profileNote.observe(this, ignored -> renderProfile());
         model.message.observe(this, message -> {
             if (message == null) return;
@@ -161,6 +211,12 @@ public final class MainActivity extends AppCompatActivity {
             hideKeyboard();
             model.authenticate(value(auth.username).trim(), value(auth.password), registering);
         });
+        auth.guestAccess.setOnClickListener(view -> {
+            authRequested = false;
+            registering = false;
+            hideKeyboard();
+            showTab();
+        });
         showText(auth.error, model.authError.getValue());
         auth.submit.setEnabled(!Boolean.TRUE.equals(model.busy.getValue()));
         replace(auth.getRoot(), false);
@@ -177,13 +233,15 @@ public final class MainActivity extends AppCompatActivity {
         visible(shell.toolbar, true);
         visible(shell.navigation, true);
         shell.toolbar.setNavigationIcon(null);
+        shell.toolbar.setNavigationOnClickListener(null);
         shell.toolbar.setTitle(R.string.app_name);
         if (tab == R.id.tab_stage) {
             shell.toolbar.setTitle(R.string.experience);
             showExperience();
         } else if (tab == R.id.tab_profile) {
             shell.toolbar.setTitle(R.string.profile);
-            showProfile();
+            if (myPage == MyPage.HOME) showProfile();
+            else showCollection();
         } else {
             showDiscover();
         }
@@ -324,7 +382,8 @@ public final class MainActivity extends AppCompatActivity {
     private void showExperience() {
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
-        stage.gallery.setOnClickListener(view -> setExperience(Experience.GALLERY));
+        stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
+        stage.workshop.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
         stage.light.setOnClickListener(view -> {
             lit = !lit;
@@ -335,7 +394,7 @@ public final class MainActivity extends AppCompatActivity {
         stage.shape.setOnCheckedStateChangeListener((group, checked) -> {
             if (updatingStage || checked.isEmpty()) return;
             int id = checked.get(0);
-            currentFigure().shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
+            model.draft.shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
             renderStage();
         });
         stage.palette.setOnCheckedStateChangeListener((group, checked) -> {
@@ -362,6 +421,10 @@ public final class MainActivity extends AppCompatActivity {
         });
         stage.saveWork.setOnClickListener(view -> {
             hideKeyboard();
+            if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
+                requestSignIn();
+                return;
+            }
             model.saveWork();
         });
         stage.newWork.setOnClickListener(view -> {
@@ -377,8 +440,6 @@ public final class MainActivity extends AppCompatActivity {
         renderStage();
     }
 
-    private Work currentFigure() { return experience == Experience.CREATE ? model.draft : galleryFigure; }
-
     private void move(float dx, float dy) {
         model.draft.x = ShadowArtView.clamp(model.draft.x + dx, .08f, .92f);
         model.draft.y = ShadowArtView.clamp(model.draft.y + dy, .22f, .78f);
@@ -389,16 +450,14 @@ public final class MainActivity extends AppCompatActivity {
         if (stage == null) return;
         boolean playing = experience == Experience.STAGE;
         boolean editing = experience == Experience.CREATE;
-        stage.heading.setText(playing ? R.string.stage_title : editing ? R.string.create_title : R.string.gallery_title);
-        stage.description.setText(playing ? R.string.stage_copy : editing ? R.string.create_copy : R.string.gallery_copy);
+        stage.heading.setText(playing ? R.string.stage_title : R.string.create_title);
+        stage.description.setText(playing ? R.string.stage_copy : R.string.create_copy);
         select(stage.stage, playing);
-        select(stage.gallery, experience == Experience.GALLERY);
         select(stage.create, editing);
         visible(stage.light, playing);
-        visible(stage.characters, !playing);
-        visible(stage.galleryInfo, experience == Experience.GALLERY);
+        visible(stage.characters, editing);
         visible(stage.editor, editing);
-        Work work = currentFigure();
+        Work work = model.draft;
         if (playing) {
             work = new Work();
             work.name = "host";
@@ -407,11 +466,6 @@ public final class MainActivity extends AppCompatActivity {
         stage.stageView.showWork(work, !playing || lit, editing);
         updatingStage = true;
         stage.shape.check("warrior".equals(work.shape) ? R.id.warrior : "lady".equals(work.shape) ? R.id.lady : R.id.scholar);
-        stage.galleryInfo.setText(switch (work.shape) {
-            case "warrior" -> "武生 · 对称的盔翎与扎靠，突出动作的力度。";
-            case "lady" -> "花旦 · 花冠和袖口常见镂刻纹样。";
-            default -> "书生 · 方巾与长衫，轮廓舒展。";
-        });
         if (editing) {
             stage.palette.check("indigo".equals(work.palette) ? R.id.indigo : "amber".equals(work.palette) ? R.id.amber : R.id.cinnabar);
             stage.rotation.setValue(Math.round(work.angle));
@@ -430,33 +484,214 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showProfile() {
         profile = PageProfileBinding.inflate(getLayoutInflater(), shell.content, false);
-        workCards = new WorksAdapter(this::workMenu);
-        profile.works.setLayoutManager(new LinearLayoutManager(this));
-        profile.works.setAdapter(workCards);
-        profile.edit.setOnClickListener(view -> editProfile());
-        profile.retry.setOnClickListener(view -> model.loadProfile());
-        profile.logout.setOnClickListener(view -> {
-            registering = false;
-            model.logout();
+        profile.avatarAction.setOnClickListener(view -> chooseAvatarSource());
+        profile.edit.setOnClickListener(view -> {
+            if (Boolean.TRUE.equals(model.signedIn.getValue())) editProfile();
+            else requestSignIn();
         });
+        profile.favorites.setOnClickListener(view -> openMyPage(MyPage.FAVORITES));
+        profile.myWorks.setOnClickListener(view -> {
+            cloudWorks = false;
+            openMyPage(MyPage.WORKS);
+        });
+        profile.personality.setOnClickListener(view -> {
+            startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
+        });
+        profile.assistant.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.my_assistant).setMessage(R.string.my_assistant_pending)
+                .setPositiveButton(android.R.string.ok, null).show());
+        profile.settings.setOnClickListener(view -> showSettings());
         replace(profile.getRoot(), true);
         renderProfile();
+        renderAvatar(ProfileAvatar.load(this));
         model.loadProfile();
     }
 
     private void renderProfile() {
         if (profile == null) return;
         Profile person = model.profile.getValue();
-        profile.name.setText(person == null ? "访客" : person.nickname);
-        profile.account.setText(person == null ? "" : getString(R.string.account_label, person.username));
+        boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
+        if (person == null) profile.name.setText(signedIn ? R.string.my_member : R.string.my_visitor);
+        else profile.name.setText(person.nickname);
+        showText(profile.account, person == null ? null : getString(R.string.account_label, person.username));
         showText(profile.bio, person == null ? null : person.bio);
-        profile.edit.setEnabled(person != null);
+        profile.edit.setText(signedIn ? R.string.edit_profile : R.string.login);
+        profile.edit.setEnabled(!signedIn || person != null);
+    }
+
+    private void openMyPage(MyPage page) {
+        myPage = page;
+        showTab();
+    }
+
+    private void showCollection() {
+        boolean works = myPage == MyPage.WORKS;
+        shell.toolbar.setTitle(works ? R.string.my_works : R.string.catalog_favorite);
+        shell.toolbar.setNavigationIcon(R.drawable.ic_back);
+        shell.toolbar.setNavigationContentDescription(R.string.back);
+        shell.toolbar.setNavigationOnClickListener(view -> openMyPage(MyPage.HOME));
+        collection = PageMyCollectionBinding.inflate(getLayoutInflater(), shell.content, false);
+        visible(collection.source, works);
+        if (works) {
+            collection.cards.setLayoutManager(new LinearLayoutManager(this));
+            workCards = new WorksAdapter(this::workMenu);
+            collection.cards.setAdapter(workCards);
+            int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
+            collection.localCards.setLayoutManager(new GridLayoutManager(this, columns));
+            localWorkCards = new LocalWorksAdapter(this::previewLocalWork);
+            collection.localCards.setAdapter(localWorkCards);
+            collection.source.check(cloudWorks ? R.id.cloud : R.id.local);
+            collection.source.addOnButtonCheckedListener((group, id, checked) -> {
+                if (!checked) return;
+                cloudWorks = id == R.id.cloud;
+                if (cloudWorks) model.loadWorks();
+                renderCollection();
+            });
+        } else {
+            collection.cards.setLayoutManager(new GridLayoutManager(this, 2));
+            collection.cards.setAdapter(new CatalogAdapter(catalogCovers, entry -> showDetail(entry.id)));
+            if (!catalogRequested) {
+                catalogRequested = true;
+                model.loadCatalog();
+            }
+        }
+        replace(collection.getRoot(), true);
+        if (works && cloudWorks) model.loadWorks();
+        renderCollection();
+    }
+
+    private void renderCollection() {
+        if (collection == null) return;
+        visible(collection.action, false);
+        if (myPage == MyPage.FAVORITES) {
+            var favorites = new ArrayList<CatalogAdapter.Slot>();
+            for (Heritage entry : model.favorites()) favorites.add(new CatalogAdapter.Slot(entry.id, entry));
+            ((CatalogAdapter) collection.cards.getAdapter()).submitList(favorites);
+            showText(collection.note, favorites.isEmpty() ? getString(R.string.my_empty_favorites) : null);
+            if (favorites.isEmpty()) {
+                collection.action.setText(R.string.my_visit_catalog);
+                collection.action.setOnClickListener(view -> shell.navigation.setSelectedItemId(R.id.tab_discover));
+                visible(collection.action, true);
+            }
+            return;
+        }
+
+        visible(collection.cards, cloudWorks);
+        visible(collection.localCards, !cloudWorks);
+        if (!cloudWorks) {
+            var localWorks = CraftWorks.listSaved(this);
+            localWorkCards.submitList(Arrays.asList(localWorks));
+            showText(collection.note, localWorks.length == 0 ? getString(R.string.craft_no_works) : null);
+            if (localWorks.length == 0) {
+                collection.action.setText(R.string.craft_workshop);
+                collection.action.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
+                visible(collection.action, true);
+            }
+            return;
+        }
+
+        if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
+            workCards.submitList(Collections.emptyList());
+            showText(collection.note, getString(R.string.my_login_for_cloud));
+            collection.action.setText(R.string.login);
+            collection.action.setOnClickListener(view -> requestSignIn());
+            visible(collection.action, true);
+            return;
+        }
         List<Work> works = model.works.getValue() == null ? Collections.emptyList() : model.works.getValue();
         workCards.submitList(works);
-        String note = model.profileNote.getValue();
-        if (note == null && works.isEmpty()) note = getString(R.string.profile_empty);
-        showText(profile.message, note);
-        visible(profile.retry, model.profileNote.getValue() != null);
+        String note = model.worksNote.getValue();
+        if (Boolean.TRUE.equals(model.worksLoading.getValue())) note = getString(R.string.my_loading_cloud);
+        else if (note == null && works.isEmpty()) note = getString(R.string.my_empty_cloud);
+        showText(collection.note, note);
+        collection.action.setText(R.string.reload);
+        collection.action.setOnClickListener(view -> model.loadWorks());
+        visible(collection.action, model.worksNote.getValue() != null);
+    }
+
+    private void previewLocalWork(CraftWorks.SavedWork work) {
+        CraftWorks.showPreview(this, work, () -> {
+            pendingWorkExport = work.file().getName();
+            exportWork.launch(work.title() + ".png");
+        });
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (collection != null && myPage == MyPage.WORKS && !cloudWorks) renderCollection();
+    }
+
+    private void requestSignIn() {
+        registering = false;
+        authRequested = true;
+        showAuth();
+    }
+
+    private void showSettings() {
+        boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_settings)
+                .setItems(new CharSequence[]{getText(signedIn ? R.string.logout : R.string.login),
+                        getText(R.string.my_about)}, (dialog, index) -> {
+                    if (index == 1) {
+                        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_about)
+                                .setMessage(R.string.my_about_summary)
+                                .setPositiveButton(android.R.string.ok, null).show();
+                    } else if (signedIn) {
+                        model.logout();
+                    } else requestSignIn();
+                }).show();
+    }
+
+    private void chooseAvatarSource() {
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_local_avatar)
+                .setItems(new CharSequence[]{getText(R.string.my_take_photo), getText(R.string.my_choose_photo)},
+                        (dialog, index) -> {
+                            try {
+                                if (index == 0) takeAvatar.launch(null);
+                                else chooseAvatar.launch("image/*");
+                            } catch (android.content.ActivityNotFoundException unavailable) {
+                                Snackbar.make(shell.content, R.string.my_avatar_failed, Snackbar.LENGTH_SHORT).show();
+                            }
+                        }).show();
+    }
+
+    private void saveAvatar(Bitmap image) {
+        boolean saved = image != null && ProfileAvatar.store(this, image);
+        runOnUiThread(() -> {
+            if (isDestroyed() || isFinishing()) return;
+            if (saved) renderAvatar(ProfileAvatar.load(this));
+            else Snackbar.make(shell.content, R.string.my_avatar_failed, Snackbar.LENGTH_SHORT).show();
+        });
+    }
+
+    private void confirmAvatar(Bitmap image) {
+        if (isFinishing() || isDestroyed()) return;
+        if (image == null) {
+            Snackbar.make(shell.content, R.string.my_avatar_failed, Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        int side = Math.min(image.getWidth(), image.getHeight());
+        Bitmap square = Bitmap.createBitmap(image, (image.getWidth() - side) / 2,
+                (image.getHeight() - side) / 2, side, side);
+        var preview = new ImageView(this);
+        preview.setImageBitmap(square);
+        preview.setAdjustViewBounds(true);
+        preview.setMaxHeight(Math.round(260 * getResources().getDisplayMetrics().density));
+        preview.setContentDescription(getString(R.string.my_avatar_preview));
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_avatar_preview)
+                .setView(preview).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (dialog, which) ->
+                        new Thread(() -> saveAvatar(square), "profile-avatar").start())
+                .show();
+    }
+
+    private void renderAvatar(Bitmap image) {
+        if (profile == null) return;
+        profile.avatar.setScaleType(image == null ? ImageView.ScaleType.CENTER_INSIDE : ImageView.ScaleType.CENTER_CROP);
+        profile.avatar.setImageTintList(image == null ? ColorStateList.valueOf(MaterialColors.getColor(profile.avatar,
+                com.google.android.material.R.attr.colorPrimary)) : null);
+        if (image == null) profile.avatar.setImageResource(R.drawable.ic_profile);
+        else profile.avatar.setImageBitmap(image);
     }
 
     private void editProfile() {
@@ -500,6 +735,7 @@ public final class MainActivity extends AppCompatActivity {
         discover = null;
         stage = null;
         profile = null;
+        collection = null;
         detail = null;
     }
 
@@ -540,6 +776,10 @@ public final class MainActivity extends AppCompatActivity {
         out.putLong("detail", detailId);
         out.putBoolean("register", registering);
         out.putBoolean("lit", lit);
+        out.putBoolean("myAuth", authRequested);
+        out.putBoolean("myCloud", cloudWorks);
+        out.putString("myWorkExport", pendingWorkExport);
+        out.putString("myPage", myPage.name());
         out.putString("experience", experience.name());
         super.onSaveInstanceState(out);
     }

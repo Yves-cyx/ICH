@@ -21,6 +21,8 @@ interface FeiyiApi {
     Call<Envelope<Void>> addFavorite(@Header("Authorization") String bearer, @Path("heritageId") long heritageId);
     @DELETE("api/me/favorites/{heritageId}")
     Call<Envelope<Void>> removeFavorite(@Header("Authorization") String bearer, @Path("heritageId") long heritageId);
+    @POST("api/ai/interest-recommendation") Call<Envelope<String>> recommendInterest(
+            @Header("Authorization") String bearer, @Body InterestRequest input);
     @GET("api/works") Call<Envelope<List<Work>>> works(@Header("Authorization") String bearer);
     @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body Work input);
     @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body Work input);
