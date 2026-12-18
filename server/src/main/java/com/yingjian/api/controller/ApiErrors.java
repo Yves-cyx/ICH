@@ -9,8 +9,12 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -23,8 +27,14 @@ public class ApiErrors {
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, ConstraintViolationException.class,
-            MethodArgumentTypeMismatchException.class})
+            MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class, MultipartException.class})
     ResponseEntity<Envelope<Void>> malformed(Exception error) { return fail(400, "请求参数无效"); }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<Envelope<Void>> tooLarge(MaxUploadSizeExceededException error) {
+        return fail(413, "文件大小超过限制");
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Envelope<Void>> business(ResponseStatusException error) {
@@ -40,7 +50,7 @@ public class ApiErrors {
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    ResponseEntity<Envelope<Void>> wrongMedia(Exception error) { return fail(415, "请使用 JSON 提交数据"); }
+    ResponseEntity<Envelope<Void>> wrongMedia(Exception error) { return fail(415, "请求媒体类型不受支持"); }
 
     @ExceptionHandler(DuplicateKeyException.class)
     ResponseEntity<Envelope<Void>> duplicate(Exception error) { return fail(409, "该账号已注册"); }

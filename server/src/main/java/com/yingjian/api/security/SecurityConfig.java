@@ -2,6 +2,7 @@ package com.yingjian.api.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.yingjian.api.mapper.MemberMapper;
 import com.yingjian.api.model.Models.Envelope;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
@@ -14,6 +15,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
@@ -31,9 +36,27 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey key) {
+    JwtDecoder jwtDecoder(SecretKey key, MemberMapper members) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(ISSUER));
+        OAuth2TokenValidator<Jwt> versionCheck = jwt -> {
+            Object rawVersion = jwt.getClaim("ver");
+            if (!(rawVersion instanceof Number versionNumber)) {
+                return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "请重新登录", null));
+            }
+            long memberId;
+            try {
+                memberId = Long.parseLong(jwt.getSubject());
+            } catch (RuntimeException invalidSubject) {
+                return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "请重新登录", null));
+            }
+            Long currentVersion = members.selectTokenVersion(memberId);
+            if (currentVersion == null || currentVersion != versionNumber.longValue()) {
+                return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "请重新登录", null));
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(ISSUER), versionCheck));
         return decoder;
     }
 
@@ -56,7 +79,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rules -> rules
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/heritage", "/api/heritage/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/heritage", "/api/heritage/*",
+                                "/images/heritage/*", "/api/heritage-personality/questions").permitAll()
                         .anyRequest().hasAuthority("SCOPE_member"))
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)

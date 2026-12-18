@@ -3,8 +3,10 @@ package com.yingjian.api.model;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.util.List;
 
 public final class Models {
     private Models() {}
@@ -16,10 +18,15 @@ public final class Models {
         public String passwordHash;
         public String nickname;
         public String bio;
+        public Long tokenVersion;
     }
 
+    public record HeritageSource(String title, String url) {}
+
+    public record HeritageExperience(String type, String assetId) {}
+
     @TableName("heritage")
-    public static class Heritage {
+    public static class HeritageRow {
         @TableId public Long id;
         public String title;
         public String category;
@@ -27,6 +34,26 @@ public final class Models {
         public String summary;
         public String description;
         public String artKey;
+        public String coverUrl;
+        public String features;
+        public String background;
+        public String sources;
+        public String experiences;
+    }
+
+    public static class Heritage {
+        public Long id;
+        public String title;
+        public String category;
+        public String region;
+        public String summary;
+        public String description;
+        public String artKey;
+        public String coverUrl;
+        @JsonInclude(JsonInclude.Include.NON_NULL) public String features;
+        @JsonInclude(JsonInclude.Include.NON_NULL) public String background;
+        public List<HeritageSource> sources;
+        public List<HeritageExperience> experiences;
     }
 
     @TableName("puppet_work")
@@ -41,9 +68,26 @@ public final class Models {
         public BigDecimal angle;
     }
 
+    @TableName("craft_work")
+    public static class CraftWork {
+        @TableId(type = IdType.AUTO) public Long id;
+        public Long ownerId;
+        public String clientId;
+        public String kind;
+        public String title;
+        public String createdAt;
+        public Integer schemaVersion;
+        public String storageKey;
+        public Long sizeBytes;
+    }
+
     public record Credentials(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9_]{3,24}", message = "账号须为 3 至 24 位字母、数字或下划线") String username,
             @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String password) {}
+
+    public record PasswordChange(
+            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String currentPassword,
+            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String newPassword) {}
 
     public record ProfileInput(
             @NotBlank @Size(max = 24) String nickname,
@@ -63,12 +107,78 @@ public final class Models {
 
     public record Token(String token) {}
 
+    public record HeritagePage(List<Heritage> items, Long totalCount) {}
+
     public record WorkCard(Long id, String name, String shape, String palette,
                            BigDecimal x, BigDecimal y, BigDecimal angle) {
         public WorkCard(Work work) {
             this(work.id, work.name, work.shape, work.palette, work.x, work.y, work.angle);
         }
     }
+
+    public record CraftWorkCard(Long id, String clientId, String kind, String title,
+                                String createdAt, int schemaVersion, String imageUrl, long sizeBytes) {
+        public CraftWorkCard(CraftWork work) {
+            this(work.id, work.clientId, work.kind, work.title, work.createdAt,
+                    work.schemaVersion == null ? 1 : work.schemaVersion,
+                    "/api/craft-works/" + work.id + "/image",
+                    work.sizeBytes == null ? 0L : work.sizeBytes);
+        }
+    }
+
+    public record CraftWorkPage(List<CraftWorkCard> items, Long totalCount) {}
+
+    public record CraftWorkUpload(CraftWorkCard work, boolean created) {}
+
+    @TableName("member_preferences")
+    public static class MemberPreferencesRow {
+        @TableId public Long memberId;
+        public String themeMode;
+        public String accentColor;
+        public Boolean assistantEnabled;
+        public String responseStyle;
+    }
+
+    public record Appearance(String themeMode, String accentColor) {}
+
+    public record Assistant(boolean enabled, String responseStyle) {}
+
+    public record Preferences(Appearance appearance, Assistant assistant) {}
+
+    @TableName("member_personality")
+    public static class MemberPersonalityRow {
+        @TableId public Long memberId;
+        public String quizVersion;
+        public String choicesJson;
+        public String scoresJson;
+        public String primaryAxis;
+        public String secondaryAxis;
+        public String typeCode;
+        public String title;
+        public String description;
+        public String completedAt;
+    }
+
+    public record PersonalityOption(String id, String text) {}
+
+    public record PersonalityQuestion(String id, String text, List<PersonalityOption> options) {}
+
+    public record PersonalityQuiz(String quizVersion, List<PersonalityQuestion> questions) {}
+
+    public record PersonalityAnswer(String questionId, String optionId) {}
+
+    public record PersonalityAnswers(String quizVersion, List<PersonalityAnswer> answers) {}
+
+    public record PersonalityResult(
+            String quizVersion,
+            String typeCode,
+            String title,
+            String description,
+            String completedAt,
+            String primaryAxis,
+            String secondaryAxis,
+            List<Integer> scores,
+            List<Integer> choices) {}
 
     public record Envelope<T>(int code, String message, T data) {
         public static <T> Envelope<T> ok(T data) { return new Envelope<>(0, "成功", data); }

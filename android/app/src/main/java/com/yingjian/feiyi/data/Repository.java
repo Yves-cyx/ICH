@@ -8,12 +8,18 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.yingjian.feiyi.BuildConfig;
 import com.yingjian.feiyi.data.Models.*;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Response;
@@ -25,14 +31,14 @@ public final class Repository implements AutoCloseable {
     private final HeritageDatabase cache;
     private final FeiyiApi api;
     private final Gson gson = new Gson();
-    private final SharedPreferences favorites;
+    private final SharedPreferences preferenceCache;
 
     public Repository(Context context) {
         sessions = new SessionStore(context);
-        favorites = context.getSharedPreferences("catalog_favorites", Context.MODE_PRIVATE);
+        preferenceCache = context.getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
-                .addMigrations(HeritageDatabase.ADD_COVER_URL).build();
-        OkHttpClient http = new OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build();
+                .addMigrations(HeritageDatabase.ADD_COVER_URL, HeritageDatabase.ADD_DETAIL_FIELDS).build();
+        OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
         api = new Retrofit.Builder().baseUrl(BuildConfig.API_URL).client(http)
                 .addConverterFactory(GsonConverterFactory.create(gson)).build().create(FeiyiApi.class);
     }
@@ -51,13 +57,30 @@ public final class Repository implements AutoCloseable {
     public List<Heritage> cachedCatalog() { return cache.catalog().read(); }
 
     public List<Heritage> refreshCatalog() throws IOException {
-        List<Heritage> entries = require(api.catalog());
+        List<Heritage> entries = require(api.catalog(null, null, null, null));
         // 更新整个公共目录，读者不会看到被清空的中间态。
         cache.runInTransaction(() -> {
             cache.catalog().clear();
             cache.catalog().write(entries);
         });
         return entries;
+    }
+
+    public HeritagePage searchCatalog(String keyword, String category, Integer page, Integer size) throws IOException {
+        // 搜索只返回匹配结果，避免用筛选后的列表覆盖整个离线目录。
+        return readPage(api.catalog(keyword, category, page, size));
+    }
+
+    public HeritagePage listFavorites(String token, Integer page, Integer size) throws IOException {
+        return readPage(api.favorites(bearer(token), page, size));
+    }
+
+    public void addFavorite(String token, long heritageId) throws IOException {
+        require(api.addFavorite(bearer(token), heritageId));
+    }
+
+    public void removeFavorite(String token, long heritageId) throws IOException {
+        require(api.removeFavorite(bearer(token), heritageId));
     }
 
     public Heritage cachedDetail(long id) { return cache.catalog().detail(id); }
@@ -81,21 +104,57 @@ public final class Repository implements AutoCloseable {
         }
     }
 
-    public boolean isLocalFavorite(String account, long id) {
-        return !account.isEmpty() && favorites.getBoolean(account + "/" + id, false);
-    }
-
-    public void setLocalFavorite(String account, long id, boolean selected) {
-        String key = account + "/" + id;
-        SharedPreferences.Editor editor = favorites.edit();
-        if (selected) editor.putBoolean(key, true);
-        else editor.remove(key);
-        editor.apply();
-    }
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
     public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
+    public void changePassword(String token, String currentPassword, String newPassword) throws IOException {
+        require(api.changePassword(bearer(token), new PasswordChange(currentPassword, newPassword)));
+    }
+
+    public Preferences cachedPreferences() {
+        return new Preferences(
+                new Appearance(
+                        preferenceCache.getString("themeMode", "system"),
+                        preferenceCache.getString("accentColor", "cinnabar")),
+                new Assistant(
+                        preferenceCache.getBoolean("assistantEnabled", false),
+                        preferenceCache.getString("responseStyle", "brief")));
+    }
+
+    public void cachePreferences(Preferences prefs) {
+        Preferences value = prefs == null ? Preferences.defaults() : prefs;
+        preferenceCache.edit()
+                .putString("themeMode", value.themeMode())
+                .putString("accentColor", value.accentColor())
+                .putBoolean("assistantEnabled", value.assistantEnabled())
+                .putString("responseStyle", value.responseStyle())
+                .apply();
+    }
+
+    public Preferences preferences(String token) throws IOException {
+        Preferences loaded = require(api.preferences(bearer(token)));
+        cachePreferences(loaded);
+        return loaded;
+    }
+
+    public Preferences updatePreferences(String token, Preferences patch) throws IOException {
+        Preferences updated = require(api.updatePreferences(bearer(token), patch));
+        cachePreferences(updated);
+        return updated;
+    }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
+    }
+
+    public PersonalityQuiz personalityQuiz() throws IOException {
+        return require(api.personalityQuiz());
+    }
+
+    public PersonalityResult myPersonality(String token) throws IOException {
+        return require(api.myPersonality(bearer(token)));
+    }
+
+    public PersonalityResult submitPersonality(String token, String quizVersion, List<PersonalityAnswer> answers) throws IOException {
+        return require(api.submitPersonality(bearer(token), new PersonalityAnswers(quizVersion, answers)));
     }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
@@ -103,12 +162,72 @@ public final class Repository implements AutoCloseable {
     }
     public void deleteWork(String token, long id) throws IOException { require(api.delete(bearer(token), id)); }
 
+    public CraftWork uploadCraftWork(String token, String clientId, String kind, String title,
+                                     String createdAt, File file) throws IOException {
+        MediaType text = MediaType.get("text/plain; charset=utf-8");
+        MultipartBody.Part image = MultipartBody.Part.createFormData(
+                "image", file.getName(), RequestBody.create(file, MediaType.get("image/png")));
+        return require(api.uploadCraftWork(
+                bearer(token),
+                RequestBody.create(clientId, text),
+                RequestBody.create(kind, text),
+                RequestBody.create(title, text),
+                RequestBody.create(createdAt, text),
+                RequestBody.create("1", text),
+                image));
+    }
+
+    public CraftWorkPage listCraftWorks(String token, String kind, Integer page, Integer size) throws IOException {
+        Response<Envelope<List<CraftWork>>> response = api.craftWorks(bearer(token), kind, page, size).execute();
+        List<CraftWork> items = require(response);
+        String totalCount = response.headers().get("X-Total-Count");
+        return new CraftWorkPage(items, totalCount == null ? null : Long.valueOf(totalCount));
+    }
+
+    public byte[] downloadCraftWorkImage(String token, long id) throws IOException {
+        Response<ResponseBody> response = api.craftWorkImage(bearer(token), id).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new Failure(response.code(), readErrorMessage(response));
+        }
+        try (ResponseBody body = response.body();
+             InputStream input = body.byteStream();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > 12 * 1024 * 1024) throw new Failure(413, "图片大小超过限制");
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
+        }
+    }
+
+    public void deleteCraftWork(String token, long id) throws IOException {
+        require(api.deleteCraftWork(bearer(token), id));
+    }
+
     private String bearer(String token) { return "Bearer " + token; }
 
+    private HeritagePage readPage(Call<Envelope<List<Heritage>>> call) throws IOException {
+        Response<Envelope<List<Heritage>>> response = call.execute();
+        List<Heritage> items = require(response);
+        String totalCount = response.headers().get("X-Total-Count");
+        return new HeritagePage(items, totalCount == null ? null : Long.valueOf(totalCount));
+    }
+
     private <T> T require(Call<Envelope<T>> call) throws IOException {
-        Response<Envelope<T>> response = call.execute();
+        return require(call.execute());
+    }
+
+    private <T> T require(Response<Envelope<T>> response) throws IOException {
         Envelope<T> body = response.body();
         if (response.isSuccessful() && body != null && body.code == 0) return body.data;
+        throw new Failure(response.code(), readErrorMessage(response));
+    }
+
+    private String readErrorMessage(Response<?> response) {
         String message = "请求失败，请稍后再试";
         try (ResponseBody error = response.errorBody()) {
             if (error != null) {
@@ -118,7 +237,7 @@ public final class Repository implements AutoCloseable {
         } catch (RuntimeException ignored) {
             // 网关返回 HTML 等非 JSON 内容时使用默认提示。
         }
-        throw new Failure(response.code(), message);
+        return message;
     }
 
     @Override public void close() { cache.close(); }

@@ -6,6 +6,10 @@ spring:
     url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/feiyi}
     username: ${DB_USER:feiyi}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
@@ -13,3 +17,7 @@ mybatis-plus:
     banner: false
 app:
   jwt-secret: ${JWT_SECRET}
+  craft-works:
+    storage-dir: ${CRAFT_WORKS_DIR:./data/craft-works}
+    max-per-member: ${CRAFT_WORKS_MAX_PER_MEMBER:50}
+    max-file-bytes: ${CRAFT_WORKS_MAX_FILE_BYTES:10485760}

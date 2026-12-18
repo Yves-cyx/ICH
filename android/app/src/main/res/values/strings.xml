@@ -68,6 +68,13 @@
     <string name="catalog_empty_slot">内容待补充</string>
     <string name="catalog_detail_title">非遗详情</string>
     <string name="catalog_intro">非遗介绍</string>
+    <string name="catalog_features">工艺与表演特点</string>
+    <string name="catalog_background">文化背景</string>
+    <string name="catalog_experiences">相关体验</string>
+    <string name="catalog_experience_stage">进入皮影戏台</string>
+    <string name="catalog_experience_viewer">打开 3D 展馆</string>
+    <string name="catalog_experience_drawing">进入手工工坊</string>
+    <string name="catalog_sources">参考来源</string>
     <string name="catalog_detail_loading">正在读取介绍…</string>
     <string name="catalog_detail_missing">介绍待补充</string>
     <string name="catalog_favorite">收藏</string>

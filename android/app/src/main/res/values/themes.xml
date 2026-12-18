@@ -18,6 +18,22 @@
     <style name="Theme.Yingjian" parent="Theme.Yingjian.Base">
         <item name="android:navigationBarColor">@color/legacy_navigation_bar</item>
     </style>
+    <style name="ThemeOverlay.Yingjian.Indigo" parent="">
+        <item name="colorPrimary">@color/accent_indigo</item>
+        <item name="colorOnPrimary">@color/accent_indigo_on</item>
+        <item name="colorPrimaryContainer">@color/accent_indigo_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_indigo_on_container</item>
+        <item name="colorSecondaryContainer">@color/accent_indigo_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_indigo_on_container</item>
+    </style>
+    <style name="ThemeOverlay.Yingjian.Amber" parent="">
+        <item name="colorPrimary">@color/accent_amber</item>
+        <item name="colorOnPrimary">@color/accent_amber_on</item>
+        <item name="colorPrimaryContainer">@color/accent_amber_container</item>
+        <item name="colorOnPrimaryContainer">@color/accent_amber_on_container</item>
+        <item name="colorSecondaryContainer">@color/accent_amber_container</item>
+        <item name="colorOnSecondaryContainer">@color/accent_amber_on_container</item>
+    </style>
     <style name="Feiyi.Headline" parent="TextAppearance.Material3.HeadlineMedium">
         <item name="android:fontFamily">serif</item>
         <item name="android:textColor">?attr/colorOnSurface</item>

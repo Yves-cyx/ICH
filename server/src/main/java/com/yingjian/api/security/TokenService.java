@@ -11,11 +11,11 @@ public class TokenService {
 
     public TokenService(JwtEncoder encoder) { this.encoder = encoder; }
 
-    public String issue(long memberId) {
+    public String issue(long memberId, long tokenVersion) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(SecurityConfig.ISSUER)
                 .subject(Long.toString(memberId)).issuedAt(now).expiresAt(now.plusSeconds(43200))
-                .claim("scope", "member").build();
+                .claim("scope", "member").claim("ver", tokenVersion).build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
     }

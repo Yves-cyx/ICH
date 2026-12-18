@@ -24,6 +24,15 @@ public final class Models {
 
     public static class Token { public String token; }
 
+    public static class PasswordChange {
+        public final String currentPassword;
+        public final String newPassword;
+        public PasswordChange(String currentPassword, String newPassword) {
+            this.currentPassword = currentPassword;
+            this.newPassword = newPassword;
+        }
+    }
+
     public static class InterestRequest {
         public final String primary;
         public final String secondary;
@@ -38,6 +47,16 @@ public final class Models {
         }
     }
 
+    public static class HeritageSource {
+        public String title;
+        public String url;
+    }
+
+    public static class HeritageExperience {
+        public String type;
+        public String assetId;
+    }
+
     @Entity(tableName = "heritage")
     public static class Heritage {
         @PrimaryKey public long id;
@@ -48,6 +67,21 @@ public final class Models {
         public String description;
         public String artKey;
         public String coverUrl;
+        public String features;
+        public String background;
+        public List<HeritageSource> sources;
+        public List<HeritageExperience> experiences;
+    }
+
+    public static final class HeritagePage {
+        public final List<Heritage> items;
+        // 未传分页参数时，服务端不会返回总数响应头。
+        public final Long totalCount;
+
+        HeritagePage(List<Heritage> items, Long totalCount) {
+            this.items = items;
+            this.totalCount = totalCount;
+        }
     }
 
     public static class Profile {
@@ -77,5 +111,122 @@ public final class Models {
             duplicate.angle = angle;
             return duplicate;
         }
+    }
+
+    public static class CraftWork {
+        public long id;
+        public String clientId;
+        public String kind;
+        public String title;
+        public String createdAt;
+        public int schemaVersion;
+        public String imageUrl;
+        public long sizeBytes;
+    }
+
+    public static final class CraftWorkPage {
+        public final List<CraftWork> items;
+        public final Long totalCount;
+
+        CraftWorkPage(List<CraftWork> items, Long totalCount) {
+            this.items = items;
+            this.totalCount = totalCount;
+        }
+    }
+
+    public static class Appearance {
+        public String themeMode;
+        public String accentColor;
+        public Appearance() {}
+        public Appearance(String themeMode, String accentColor) {
+            this.themeMode = themeMode;
+            this.accentColor = accentColor;
+        }
+    }
+
+    public static class Assistant {
+        public Boolean enabled;
+        public String responseStyle;
+        public Assistant() {}
+        public Assistant(Boolean enabled, String responseStyle) {
+            this.enabled = enabled;
+            this.responseStyle = responseStyle;
+        }
+    }
+
+    public static class Preferences {
+        public Appearance appearance;
+        public Assistant assistant;
+        public Preferences() {}
+        public Preferences(Appearance appearance, Assistant assistant) {
+            this.appearance = appearance;
+            this.assistant = assistant;
+        }
+
+        public static Preferences defaults() {
+            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(false, "brief"));
+        }
+
+        public String themeMode() {
+            return appearance != null && appearance.themeMode != null ? appearance.themeMode : "system";
+        }
+
+        public String accentColor() {
+            return appearance != null && appearance.accentColor != null ? appearance.accentColor : "cinnabar";
+        }
+
+        public boolean assistantEnabled() {
+            return assistant != null && Boolean.TRUE.equals(assistant.enabled);
+        }
+
+        public String responseStyle() {
+            return assistant != null && assistant.responseStyle != null ? assistant.responseStyle : "brief";
+        }
+    }
+
+    public static class PersonalityOption {
+        public String id;
+        public String text;
+    }
+
+    public static class PersonalityQuestion {
+        public String id;
+        public String text;
+        public List<PersonalityOption> options;
+    }
+
+    public static class PersonalityQuiz {
+        public String quizVersion;
+        public List<PersonalityQuestion> questions;
+    }
+
+    public static class PersonalityAnswer {
+        public final String questionId;
+        public final String optionId;
+        public PersonalityAnswer(String questionId, String optionId) {
+            this.questionId = questionId;
+            this.optionId = optionId;
+        }
+    }
+
+    public static class PersonalityAnswers {
+        public final String quizVersion;
+        public final List<PersonalityAnswer> answers;
+        public PersonalityAnswers(String quizVersion, List<PersonalityAnswer> answers) {
+            this.quizVersion = quizVersion;
+            this.answers = answers;
+        }
+    }
+
+    public static class PersonalityResult {
+        public String quizVersion;
+        public String typeCode;
+        public String title;
+        public String description;
+        public String completedAt;
+        public String primaryAxis;
+        public String secondaryAxis;
+        public List<Integer> scores;
+        public List<Integer> choices;
     }
 }
