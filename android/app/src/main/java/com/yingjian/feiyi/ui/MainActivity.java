@@ -61,6 +61,7 @@ public final class MainActivity extends AppCompatActivity {
     private boolean updatingStage;
     private boolean catalogRequested;
     private boolean authRequested;
+    private boolean assistantAfterLogin;
     private boolean cloudWorks;
     private MyPage myPage = MyPage.HOME;
     private int tab = R.id.tab_discover;
@@ -69,6 +70,14 @@ public final class MainActivity extends AppCompatActivity {
     private long detailId;
     private String appliedAccent = "cinnabar";
     private Experience experience = Experience.STAGE;
+    private final ActivityResultLauncher<Intent> assistant = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_FIRST_USER) return;
+                assistantAfterLogin = true;
+                authRequested = true;
+                registering = false;
+                model.logout();
+            });
     private final ActivityResultLauncher<String> chooseAvatar = registerForActivityResult(
             new ActivityResultContracts.GetContent(), uri -> {
                 if (uri == null) return;
@@ -116,6 +125,7 @@ public final class MainActivity extends AppCompatActivity {
             registering = savedState.getBoolean("register");
             lit = savedState.getBoolean("lit");
             authRequested = savedState.getBoolean("myAuth");
+            assistantAfterLogin = savedState.getBoolean("assistantAfterLogin");
             cloudWorks = savedState.getBoolean("myCloud");
             pendingWorkExport = savedState.getString("myWorkExport");
             myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
@@ -146,6 +156,7 @@ public final class MainActivity extends AppCompatActivity {
                     setRegisterMode(false);
                 } else if (auth != null) {
                     authRequested = false;
+                    assistantAfterLogin = false;
                     showTab();
                 } else if (tab == R.id.tab_profile && myPage != MyPage.HOME) {
                     openMyPage(MyPage.HOME);
@@ -170,6 +181,10 @@ public final class MainActivity extends AppCompatActivity {
             else {
                 if (shell.navigation.getSelectedItemId() == tab) showTab();
                 else shell.navigation.setSelectedItemId(tab);
+            }
+            if (signedIn && assistantAfterLogin) {
+                assistantAfterLogin = false;
+                assistant.launch(new Intent(this, AssistantActivity.class));
             }
         });
         model.busy.observe(this, busy -> {
@@ -236,6 +251,7 @@ public final class MainActivity extends AppCompatActivity {
         });
         auth.guestAccess.setOnClickListener(view -> {
             authRequested = false;
+            assistantAfterLogin = false;
             registering = false;
             hideKeyboard();
             showTab();
@@ -595,9 +611,7 @@ public final class MainActivity extends AppCompatActivity {
         profile.personality.setOnClickListener(view -> {
             startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
         });
-        profile.assistant.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.my_assistant).setMessage(R.string.my_assistant_pending)
-                .setPositiveButton(android.R.string.ok, null).show());
+        profile.assistant.setOnClickListener(view -> openAssistant());
         profile.settings.setOnClickListener(view -> showSettings());
         replace(profile.getRoot(), true);
         renderProfile();
@@ -778,6 +792,20 @@ public final class MainActivity extends AppCompatActivity {
         registering = false;
         authRequested = true;
         showAuth();
+    }
+
+    private void openAssistant() {
+        if (Boolean.TRUE.equals(model.signedIn.getValue())) {
+            assistant.launch(new Intent(this, AssistantActivity.class));
+            return;
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_assistant)
+                .setMessage(R.string.assistant_login_prompt)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.login, (dialog, which) -> {
+                    assistantAfterLogin = true;
+                    requestSignIn();
+                }).show();
     }
 
     private void showSettings() {
@@ -1018,6 +1046,7 @@ public final class MainActivity extends AppCompatActivity {
         out.putBoolean("register", registering);
         out.putBoolean("lit", lit);
         out.putBoolean("myAuth", authRequested);
+        out.putBoolean("assistantAfterLogin", assistantAfterLogin);
         out.putBoolean("myCloud", cloudWorks);
         out.putString("myWorkExport", pendingWorkExport);
         out.putString("myPage", myPage.name());

@@ -1,0 +1,17 @@
+<resources>
+    <string name="assistant_greeting">你好，我是小影</string>
+    <string name="assistant_focus">可以问我一项非遗是什么、怎么做，或者从哪里开始了解。</string>
+    <string name="assistant_try_shadow">皮影戏的影人是怎么动起来的？</string>
+    <string name="assistant_try_craft">木活字印刷要经过哪些步骤？</string>
+    <string name="assistant_input_hint">问问小影</string>
+    <string name="assistant_send">发送</string>
+    <string name="assistant_waiting">小影正在回复…</string>
+    <string name="assistant_edit_question">编辑问题</string>
+    <string name="assistant_login_prompt">登录后就可以向小影提问。</string>
+    <string name="assistant_login_expired">登录已失效，请重新登录。</string>
+    <string name="assistant_network_error">暂时连不上问答服务，请检查网络后重试。</string>
+    <string name="assistant_no_answer">小影暂时没有回复，请重试。</string>
+    <string name="assistant_truncated">这条回复已达到长度上限，可以继续追问。</string>
+    <string name="assistant_author_user">你</string>
+    <string name="assistant_author_bot">小影</string>
+</resources>

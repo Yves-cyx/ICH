@@ -156,6 +156,12 @@ public final class Repository implements AutoCloseable {
     public PersonalityResult submitPersonality(String token, String quizVersion, List<PersonalityAnswer> answers) throws IOException {
         return require(api.submitPersonality(bearer(token), new PersonalityAnswers(quizVersion, answers)));
     }
+
+    public ChatAnswer chat(String token, List<ChatTurn> messages) throws IOException {
+        Call<Envelope<ChatAnswer>> call = api.chat(bearer(token), new ChatInput(messages));
+        call.timeout().timeout(25, TimeUnit.SECONDS);
+        return require(call);
+    }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
         return require(work.id == 0 ? api.create(bearer(token), work) : api.edit(bearer(token), work.id, work));
