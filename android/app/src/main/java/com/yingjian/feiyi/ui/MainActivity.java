@@ -170,8 +170,12 @@ public final class MainActivity extends AppCompatActivity {
         model.authError.observe(this, error -> {
             if (auth != null) showText(auth.error, error);
         });
-        model.catalog.observe(this, ignored -> { renderCatalog(); renderCollection(); });
-        model.catalogNote.observe(this, ignored -> { renderCatalog(); renderCollection(); });
+        model.catalog.observe(this, ignored -> renderCatalog());
+        model.catalogNote.observe(this, ignored -> renderCatalog());
+        model.favoriteIds.observe(this, ignored -> renderDetail());
+        model.favoriteItems.observe(this, ignored -> renderCollection());
+        model.favoritesNote.observe(this, ignored -> renderCollection());
+        model.favoritesLoading.observe(this, ignored -> renderCollection());
         model.detail.observe(this, ignored -> renderDetail());
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
@@ -327,18 +331,18 @@ public final class MainActivity extends AppCompatActivity {
         detail = PageDetailBinding.inflate(getLayoutInflater(), shell.content, false);
         detail.detailBack.setOnClickListener(view -> getOnBackPressedDispatcher().onBackPressed());
         detail.favorite.setOnClickListener(view -> {
-            if (!model.canSaveLocalFavorite()) {
-                Snackbar.make(detail.getRoot(), R.string.catalog_favorite_error, Snackbar.LENGTH_SHORT).show();
+            if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
+                requestSignIn();
                 return;
             }
-            boolean selected = model.toggleFavorite(id);
-            renderFavorite(selected);
-            Snackbar.make(detail.getRoot(), selected ? R.string.catalog_saved_on_device
-                    : R.string.catalog_removed_on_device, Snackbar.LENGTH_SHORT).show();
+            Heritage entry = model.detail.getValue();
+            if (entry == null || entry.id != id) return;
+            model.toggleFavorite(entry);
         });
         detail.retry.setOnClickListener(view -> model.openHeritage(id));
         replace(detail.getRoot(), true);
         model.openHeritage(id);
+        model.ensureFavoritesLoaded();
         renderDetail();
     }
 
@@ -505,6 +509,7 @@ public final class MainActivity extends AppCompatActivity {
         renderProfile();
         renderAvatar(ProfileAvatar.load(this));
         model.loadProfile();
+        model.ensureFavoritesLoaded();
     }
 
     private void renderProfile() {
@@ -550,13 +555,10 @@ public final class MainActivity extends AppCompatActivity {
         } else {
             collection.cards.setLayoutManager(new GridLayoutManager(this, 2));
             collection.cards.setAdapter(new CatalogAdapter(catalogCovers, entry -> showDetail(entry.id)));
-            if (!catalogRequested) {
-                catalogRequested = true;
-                model.loadCatalog();
-            }
         }
         replace(collection.getRoot(), true);
         if (works && cloudWorks) model.loadWorks();
+        if (!works) model.loadFavorites();
         renderCollection();
     }
 
@@ -564,11 +566,30 @@ public final class MainActivity extends AppCompatActivity {
         if (collection == null) return;
         visible(collection.action, false);
         if (myPage == MyPage.FAVORITES) {
+            CatalogAdapter adapter = (CatalogAdapter) collection.cards.getAdapter();
+            if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
+                adapter.submitList(Collections.emptyList());
+                showText(collection.note, getString(R.string.my_login_for_favorites));
+                collection.action.setText(R.string.login);
+                collection.action.setOnClickListener(view -> requestSignIn());
+                visible(collection.action, true);
+                return;
+            }
             var favorites = new ArrayList<CatalogAdapter.Slot>();
             for (Heritage entry : model.favorites()) favorites.add(new CatalogAdapter.Slot(entry.id, entry));
-            ((CatalogAdapter) collection.cards.getAdapter()).submitList(favorites);
-            showText(collection.note, favorites.isEmpty() ? getString(R.string.my_empty_favorites) : null);
-            if (favorites.isEmpty()) {
+            adapter.submitList(favorites);
+            String note = model.favoritesNote.getValue();
+            if (Boolean.TRUE.equals(model.favoritesLoading.getValue())) {
+                note = getString(R.string.my_loading_favorites);
+            } else if (note == null && favorites.isEmpty()) {
+                note = getString(R.string.my_empty_favorites);
+            }
+            showText(collection.note, note);
+            if (model.favoritesNote.getValue() != null) {
+                collection.action.setText(R.string.reload);
+                collection.action.setOnClickListener(view -> model.loadFavorites());
+                visible(collection.action, true);
+            } else if (favorites.isEmpty() && !Boolean.TRUE.equals(model.favoritesLoading.getValue())) {
                 collection.action.setText(R.string.my_visit_catalog);
                 collection.action.setOnClickListener(view -> shell.navigation.setSelectedItemId(R.id.tab_discover));
                 visible(collection.action, true);

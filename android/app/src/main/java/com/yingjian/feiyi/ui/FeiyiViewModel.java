@@ -11,7 +11,10 @@ import com.yingjian.feiyi.data.Repository;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -26,7 +29,11 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<String> profileNote = new MutableLiveData<>();
     final MutableLiveData<String> worksNote = new MutableLiveData<>();
     final MutableLiveData<Boolean> worksLoading = new MutableLiveData<>(false);
+    final MutableLiveData<String> favoritesNote = new MutableLiveData<>();
+    final MutableLiveData<Boolean> favoritesLoading = new MutableLiveData<>(false);
     final MutableLiveData<List<Heritage>> catalog = new MutableLiveData<>(Collections.emptyList());
+    final MutableLiveData<List<Heritage>> favoriteItems = new MutableLiveData<>(Collections.emptyList());
+    final MutableLiveData<Set<Long>> favoriteIds = new MutableLiveData<>(Collections.emptySet());
     final MutableLiveData<Heritage> detail = new MutableLiveData<>();
     final MutableLiveData<Profile> profile = new MutableLiveData<>();
     final MutableLiveData<List<Work>> works = new MutableLiveData<>(Collections.emptyList());
@@ -36,8 +43,10 @@ public final class FeiyiViewModel extends AndroidViewModel {
     private final Repository repository;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Set<Long> togglingFavorites = new HashSet<>();
     private String session;
     private String favoriteAccount;
+    private boolean favoritesLoaded;
     private int generation;
     private int pending;
     private long openDetail;
@@ -48,6 +57,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         session = repository.session();
         favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
+        if (!session.isEmpty()) loadFavorites(false);
     }
 
     void authenticate(String username, String password, boolean register) {
@@ -60,7 +70,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
         execute(() -> repository.authenticate(username, password, register), token -> {
             session = token;
             favoriteAccount = repository.localFavoriteAccount(token);
+            clearFavorites();
             signedIn.setValue(true);
+            loadFavorites(false);
         }, error -> authError.setValue(explain(error)));
     }
 
@@ -73,6 +85,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         works.setValue(Collections.emptyList());
         worksNote.setValue(null);
         worksLoading.setValue(false);
+        clearFavorites();
         draft = new Work();
         signedIn.setValue(false);
     }
@@ -106,24 +119,90 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
-    boolean canSaveLocalFavorite() { return !favoriteAccount.isEmpty(); }
-
-    boolean isFavorite(long id) { return repository.isLocalFavorite(favoriteAccount, id); }
+    boolean isFavorite(long id) {
+        Set<Long> ids = favoriteIds.getValue();
+        return ids != null && ids.contains(id);
+    }
 
     String profileScope() { return favoriteAccount; }
 
     List<Heritage> favorites() {
-        List<Heritage> items = new ArrayList<>();
-        for (Heritage item : catalog.getValue()) {
-            if (isFavorite(item.id)) items.add(item);
-        }
-        return items;
+        List<Heritage> items = favoriteItems.getValue();
+        return items == null ? Collections.emptyList() : items;
     }
 
-    boolean toggleFavorite(long id) {
-        boolean selected = !isFavorite(id);
-        repository.setLocalFavorite(favoriteAccount, id, selected);
-        return selected;
+    void ensureFavoritesLoaded() {
+        if (!session.isEmpty() && !favoritesLoaded) loadFavorites(false);
+    }
+
+    void loadFavorites() { loadFavorites(true); }
+
+    private void loadFavorites(boolean reportError) {
+        if (session.isEmpty() || Boolean.TRUE.equals(favoritesLoading.getValue())) return;
+        favoritesNote.setValue(null);
+        favoritesLoading.setValue(true);
+        String token = session;
+        execute(() -> repository.listFavorites(token, null, null).items, items -> {
+            Set<Long> ids = new LinkedHashSet<>(items.size());
+            for (Heritage item : items) ids.add(item.id);
+            favoriteItems.setValue(Collections.unmodifiableList(new ArrayList<>(items)));
+            favoriteIds.setValue(Collections.unmodifiableSet(ids));
+            favoritesLoaded = true;
+            favoritesLoading.setValue(false);
+        }, error -> {
+            favoritesLoading.setValue(false);
+            if (isUnauthorized(error)) {
+                expireSession();
+            } else {
+                favoritesNote.setValue(explain(error));
+                if (reportError) message.setValue(explain(error));
+            }
+        });
+    }
+
+    void toggleFavorite(Heritage entry) {
+        if (session.isEmpty() || entry == null || !togglingFavorites.add(entry.id)) return;
+        boolean add = !isFavorite(entry.id);
+        long id = entry.id;
+        String token = session;
+        execute(() -> {
+            if (add) repository.addFavorite(token, id);
+            else repository.removeFavorite(token, id);
+            return add;
+        }, saved -> {
+            togglingFavorites.remove(id);
+            applyFavoriteChange(entry, saved);
+            message.setValue(saved ? "已收藏" : "已取消收藏");
+        }, error -> {
+            togglingFavorites.remove(id);
+            handlePrivateError(error);
+        });
+    }
+
+    private void applyFavoriteChange(Heritage entry, boolean saved) {
+        Set<Long> ids = new LinkedHashSet<>(favoriteIds.getValue() == null
+                ? Collections.emptySet() : favoriteIds.getValue());
+        List<Heritage> items = new ArrayList<>();
+        for (Heritage existing : favorites()) {
+            if (existing.id != entry.id) items.add(existing);
+        }
+        if (saved) {
+            ids.add(entry.id);
+            items.add(0, entry);
+        } else {
+            ids.remove(entry.id);
+        }
+        favoriteIds.setValue(Collections.unmodifiableSet(ids));
+        favoriteItems.setValue(Collections.unmodifiableList(items));
+    }
+
+    private void clearFavorites() {
+        togglingFavorites.clear();
+        favoritesLoaded = false;
+        favoritesLoading.setValue(false);
+        favoritesNote.setValue(null);
+        favoriteItems.setValue(Collections.emptyList());
+        favoriteIds.setValue(Collections.emptySet());
     }
 
     private void publishDetail(int requestGeneration, long id, Heritage entry) {
@@ -188,10 +267,19 @@ public final class FeiyiViewModel extends AndroidViewModel {
         }, this::handlePrivateError);
     }
 
+    private boolean isUnauthorized(Exception error) {
+        return error instanceof Repository.Failure failure && failure.status == 401;
+    }
+
+    private void expireSession() {
+        logout();
+        authError.setValue("登录已过期，请重新登录");
+        message.setValue("登录已过期，请重新登录");
+    }
+
     private void handlePrivateError(Exception error) {
-        if (error instanceof Repository.Failure failure && failure.status == 401) {
-            logout();
-            authError.setValue("登录已过期，请重新登录");
+        if (isUnauthorized(error)) {
+            expireSession();
         } else {
             profileNote.setValue(explain(error));
             message.setValue(explain(error));

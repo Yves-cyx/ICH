@@ -1,7 +1,6 @@
 package com.yingjian.feiyi.data;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Base64;
 import androidx.room.Room;
 import com.google.gson.Gson;
@@ -25,11 +24,9 @@ public final class Repository implements AutoCloseable {
     private final HeritageDatabase cache;
     private final FeiyiApi api;
     private final Gson gson = new Gson();
-    private final SharedPreferences favorites;
 
     public Repository(Context context) {
         sessions = new SessionStore(context);
-        favorites = context.getSharedPreferences("catalog_favorites", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
                 .addMigrations(HeritageDatabase.ADD_COVER_URL).build();
         OkHttpClient http = new OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build();
@@ -98,17 +95,6 @@ public final class Repository implements AutoCloseable {
         }
     }
 
-    public boolean isLocalFavorite(String account, long id) {
-        return !account.isEmpty() && favorites.getBoolean(account + "/" + id, false);
-    }
-
-    public void setLocalFavorite(String account, long id, boolean selected) {
-        String key = account + "/" + id;
-        SharedPreferences.Editor editor = favorites.edit();
-        if (selected) editor.putBoolean(key, true);
-        else editor.remove(key);
-        editor.apply();
-    }
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
     public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
     public String recommendInterest(String token, InterestRequest input) throws IOException {

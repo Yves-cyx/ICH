@@ -12,6 +12,8 @@
     <string name="my_member">已登录</string>
     <string name="my_guest_access">以访客身份进入</string>
     <string name="my_login_for_cloud">登录后查看云端作品</string>
+    <string name="my_login_for_favorites">登录后查看云端收藏</string>
+    <string name="my_loading_favorites">正在读取云端收藏…</string>
     <string name="my_settings">设置</string>
     <string name="my_local">本机</string>
     <string name="my_cloud">云端</string>
