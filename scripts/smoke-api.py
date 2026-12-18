@@ -51,6 +51,9 @@ def register():
 
 api_paths = call("GET", "/v3/api-docs")["paths"]
 assert "/api/works/{id}" in api_paths
+recommend = "/api/ai/interest-recommendation"
+assert {"bearerAuth": []} in api_paths[recommend]["post"]["security"]
+call("POST", recommend, {}, status=401)
 for endpoint in ("/api/heritage", "/api/me/favorites"):
     assert "X-Total-Count" in api_paths[endpoint]["get"]["responses"]["200"]["headers"]
 assert {"put", "delete"} <= api_paths["/api/me/favorites/{heritageId}"].keys()
@@ -90,6 +93,8 @@ for invalid in ({"page": 0}, {"size": 51}, {"page": ""}, {"size": ""}, {"keyword
 call("GET", "/api/me", status=401)
 assert call("GET", "/api/me", token="invalid", status=401)["code"] == 401
 token = register()
+# Invalid input must fail before any external recommendation provider is called.
+call("POST", recommend, {"primary": "ART", "favoriteIds": [], "venues": []}, token, status=400)
 other = register()
 
 favorites = "/api/me/favorites"

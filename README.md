@@ -10,6 +10,21 @@
 4. 查看 [功能清单](docs/功能清单.md) 和 [统一接口文档](docs/接口文档.md)，了解完成状态和联调方式。
 5. 按 [协作流程](CONTRIBUTING.md) 开分支、提 PR、合并交接。
 
+## 集成版离线检查
+
+主应用可直接以访客身份进入「体验」，选择原皮影戏台、花果山水帘洞、3D 展馆、创作或手作工坊。首次离线安装没有图鉴缓存，查看在线目录、登录和云端作品需要后端。
+
+在仓库根目录运行以下 PowerShell 命令即可检查 11 个核心接口和保留的 3 个收藏接口，并构建三个版本。首次构建需要下载依赖。
+
+```powershell
+py -3 scripts/check-api.py
+Set-Location android
+.\gradlew.bat :app:assembleDebug :app:assembleWaterfallPreview :app:assembleRelease
+.\gradlew.bat :app:testDebugUnitTest :app:testWaterfallPreviewUnitTest :app:testReleaseUnitTest
+```
+
+APK 位于 `android/app/build/outputs/apk/`。主应用 Debug 和 Release 共用包名。Release 默认未签名，安装前需签名。独立版 `waterfallPreview` 使用单独的包名，可以与主应用并存。
+
 ## 水帘洞手势戏台测试
 
 测试手机可安装独立预览包，无需登录。参见[真机测试流程与排错](docs/水帘洞真机测试.md)和[构建及素材说明](docs/水帘洞手势戏台.md)。
@@ -18,7 +33,7 @@
 
 - Android 客户端提供账号注册和登录、非遗目录与详情、皮影戏台和展馆、皮影设计和个人作品管理。
 - 后端使用 Spring Boot 和 MySQL，已支持 56 条非遗目录（7–56 号附[官方来源](docs/非遗数据来源.md)与公开封面图）、搜索分页和账号收藏。已有数据库可重跑 [初始化脚本](database/init.sql) 兼容升级，已有账号、收藏和作品数据会保留。
-- 当前可调用接口见 [OpenAPI 快照](docs/openapi.json)，开发和联调使用 [统一 OpenAPI](docs/openapi-contract.json)。`contracts/` 保留团队早期接口草案和示例数据。
+- 已实现的接口声明见 [OpenAPI 快照](docs/openapi.json)，开发和联调使用 [统一 OpenAPI](docs/openapi-contract.json)。其中 `planned` 表示规划项。图鉴搜索和收藏页面继续使用本机数据，服务端搜索与账号收藏已提供 Android 数据层方法。`contracts/` 保留团队早期接口草案和示例数据。
 
 ## 仓库结构
 

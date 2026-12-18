@@ -110,13 +110,16 @@ public final class Repository implements AutoCloseable {
         editor.apply();
     }
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
-    public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
+    public Profile saveProfile(String token, Profile input) throws IOException {
+        return require(api.saveProfile(bearer(token), new ProfileInput(input)));
+    }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
     }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
-        return require(work.id == 0 ? api.create(bearer(token), work) : api.edit(bearer(token), work.id, work));
+        WorkInput input = new WorkInput(work);
+        return require(work.id == 0 ? api.create(bearer(token), input) : api.edit(bearer(token), work.id, input));
     }
     public void deleteWork(String token, long id) throws IOException { require(api.delete(bearer(token), id)); }
 

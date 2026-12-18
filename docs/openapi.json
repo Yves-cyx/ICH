@@ -15,7 +15,7 @@
         "tags": [
           "work-controller"
         ],
-        "operationId": "update",
+        "operationId": "updateWork",
         "parameters": [
           {
             "name": "id",
@@ -23,7 +23,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -59,7 +60,7 @@
         "tags": [
           "work-controller"
         ],
-        "operationId": "delete",
+        "operationId": "deleteWork",
         "parameters": [
           {
             "name": "id",
@@ -67,7 +68,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -95,7 +97,7 @@
         "tags": [
           "profile-controller"
         ],
-        "operationId": "get",
+        "operationId": "getMyProfile",
         "responses": {
           "200": {
             "description": "OK",
@@ -118,7 +120,7 @@
         "tags": [
           "profile-controller"
         ],
-        "operationId": "update_1",
+        "operationId": "updateMyProfile",
         "requestBody": {
           "content": {
             "application/json": {
@@ -162,7 +164,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -197,7 +200,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -225,7 +229,7 @@
         "tags": [
           "work-controller"
         ],
-        "operationId": "list",
+        "operationId": "listMyWorks",
         "responses": {
           "200": {
             "description": "OK",
@@ -248,7 +252,7 @@
         "tags": [
           "work-controller"
         ],
-        "operationId": "create",
+        "operationId": "createWork",
         "requestBody": {
           "content": {
             "application/json": {
@@ -361,8 +365,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 50,
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ],
@@ -408,7 +412,8 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 80
             }
           },
           {
@@ -416,7 +421,12 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "表演",
+                "工艺",
+                "音乐"
+              ]
             }
           },
           {
@@ -434,8 +444,8 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 50,
-              "minimum": 1
+              "minimum": 1,
+              "maximum": 50
             }
           }
         ],
@@ -468,7 +478,7 @@
         "tags": [
           "catalog-controller"
         ],
-        "operationId": "detail",
+        "operationId": "getHeritage",
         "parameters": [
           {
             "name": "id",
@@ -476,7 +486,8 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "format": "int64"
+              "format": "int64",
+              "minimum": 1
             }
           }
         ],
@@ -493,6 +504,43 @@
           }
         }
       }
+    },
+    "/api/ai/interest-recommendation": {
+      "post": {
+        "tags": [
+          "interest-recommendation-controller"
+        ],
+        "operationId": "recommendInterest",
+        "summary": "根据兴趣和收藏生成观展建议",
+        "description": "建议不可用时返回成功，data 为 null，客户端继续使用本地推荐。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeString"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -503,17 +551,24 @@
           "name": {
             "type": "string",
             "maxLength": 32,
-            "minLength": 0
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "shape": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "scholar|warrior|lady"
+            "enum": [
+              "scholar",
+              "warrior",
+              "lady"
+            ]
           },
           "palette": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "cinnabar|indigo|amber"
+            "enum": [
+              "cinnabar",
+              "indigo",
+              "amber"
+            ]
           },
           "x": {
             "type": "number",
@@ -545,7 +600,7 @@
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -553,34 +608,68 @@
           "data": {
             "$ref": "#/components/schemas/WorkCard"
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "WorkCard": {
         "type": "object",
         "properties": {
           "id": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "minimum": 1
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "shape": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "scholar",
+              "warrior",
+              "lady"
+            ]
           },
           "palette": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "cinnabar",
+              "indigo",
+              "amber"
+            ]
           },
           "x": {
-            "type": "number"
+            "type": "number",
+            "maximum": 0.92,
+            "minimum": 0.08
           },
           "y": {
-            "type": "number"
+            "type": "number",
+            "maximum": 0.78,
+            "minimum": 0.22
           },
           "angle": {
-            "type": "number"
+            "type": "number",
+            "maximum": 45,
+            "minimum": -45
           }
-        }
+        },
+        "required": [
+          "id",
+          "name",
+          "shape",
+          "palette",
+          "x",
+          "y",
+          "angle"
+        ]
       },
       "ProfileInput": {
         "type": "object",
@@ -588,7 +677,8 @@
           "nickname": {
             "type": "string",
             "maxLength": 24,
-            "minLength": 0
+            "minLength": 1,
+            "pattern": "\\S"
           },
           "bio": {
             "type": "string",
@@ -606,7 +696,7 @@
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -614,7 +704,12 @@
           "data": {
             "$ref": "#/components/schemas/Profile"
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "Profile": {
         "type": "object",
@@ -628,33 +723,48 @@
           "bio": {
             "type": "string"
           }
-        }
+        },
+        "required": [
+          "username",
+          "nickname",
+          "bio"
+        ]
       },
       "EnvelopeVoid": {
         "type": "object",
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
           },
-          "data": {}
-        }
+          "data": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "Credentials": {
         "type": "object",
         "properties": {
           "username": {
             "type": "string",
-            "minLength": 1,
-            "pattern": "[A-Za-z0-9_]{3,24}"
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_]{3,24}$",
+            "maxLength": 24
           },
           "password": {
             "type": "string",
             "maxLength": 72,
-            "minLength": 8
+            "minLength": 8,
+            "format": "password",
+            "description": "至少 8 个字符，最多 72 个 UTF-8 字节"
           }
         },
         "required": [
@@ -667,7 +777,7 @@
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -675,7 +785,12 @@
           "data": {
             "$ref": "#/components/schemas/Token"
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "Token": {
         "type": "object",
@@ -683,14 +798,17 @@
           "token": {
             "type": "string"
           }
-        }
+        },
+        "required": [
+          "token"
+        ]
       },
       "EnvelopeListWorkCard": {
         "type": "object",
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -701,14 +819,19 @@
               "$ref": "#/components/schemas/WorkCard"
             }
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "EnvelopeListHeritage": {
         "type": "object",
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -719,14 +842,20 @@
               "$ref": "#/components/schemas/Heritage"
             }
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       },
       "Heritage": {
         "type": "object",
         "properties": {
           "id": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "minimum": 1
           },
           "title": {
             "type": "string"
@@ -747,16 +876,35 @@
             "type": "string"
           },
           "coverUrl": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri-reference",
+                "description": "封面地址，可为相对路径（如 /images/heritage/heritage-07.jpg）或完整 URL；缺省或为 null 时使用内置插画"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-implementation-status": "implemented"
           }
-        }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "region",
+          "summary",
+          "description",
+          "artKey"
+        ]
       },
       "EnvelopeHeritage": {
         "type": "object",
         "properties": {
           "code": {
             "type": "integer",
-            "format": "int32"
+            "const": 0
           },
           "message": {
             "type": "string"
@@ -764,7 +912,99 @@
           "data": {
             "$ref": "#/components/schemas/Heritage"
           }
-        }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
+      },
+      "InterestRequest": {
+        "type": "object",
+        "properties": {
+          "primary": {
+            "type": "string",
+            "enum": [
+              "CRAFT",
+              "ART",
+              "OPERA",
+              "MUSIC",
+              "CUSTOMS",
+              "GAMES"
+            ]
+          },
+          "secondary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CRAFT",
+                  "ART",
+                  "OPERA",
+                  "MUSIC",
+                  "CUSTOMS",
+                  "GAMES"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favoriteIds": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          "venues": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "enum": [
+                "CERAMICS",
+                "SILK",
+                "OPERA",
+                "SPORTS",
+                "CRAFTS"
+              ]
+            }
+          }
+        },
+        "required": [
+          "primary",
+          "favoriteIds",
+          "venues"
+        ]
+      },
+      "EnvelopeString": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 180
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
       }
     },
     "securitySchemes": {
