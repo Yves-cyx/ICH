@@ -51,6 +51,13 @@ public final class PersonalityActivity extends AppCompatActivity {
     private ArrayList<String> favoriteTitles;
     private final List<Long> favoriteIds = new ArrayList<>();
     private String requesting;
+    private HeritageArt cover;
+    private Radar radar;
+    private InterestPortrait portrait;
+    public static final class PosterProvider extends androidx.core.content.FileProvider {}
+    private final androidx.activity.result.ActivityResultLauncher<String> savePoster = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png"),
+            uri -> { if (uri != null && saved != null) exportPoster(uri); });
 
     static Intent intent(Context context, String scope, List<Heritage> favorites) {
         int[] favoriteScores = new int[LABELS.length];
@@ -63,14 +70,14 @@ public final class PersonalityActivity extends AppCompatActivity {
             if (favorite.title != null && !favorite.title.trim().isEmpty()) titles.add(favorite.title);
             if (i < ids.length) ids[i] = favorite.id;
         }
-        return new Intent(context, PersonalityActivity.class).putExtra("scope", scope)
+        return new Intent(context, PersonalityActivity.class).putExtra(Passport.OWNER, scope)
                 .putExtra("favoriteScores", favoriteScores).putExtra("favoriteIds", ids)
                 .putStringArrayListExtra("favoriteTitles", titles);
     }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        scope = getIntent().getStringExtra("scope");
+        scope = Passport.owner(this);
         if (scope == null || scope.isEmpty()) scope = "guest";
         saved = readResult();
         if (state != null) {
@@ -128,6 +135,73 @@ public final class PersonalityActivity extends AppCompatActivity {
         scroll.scrollTo(0, 0);
     }
 
+    private android.graphics.Bitmap poster() {
+        var image = android.graphics.Bitmap.createBitmap(1080, 1530, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(image);
+        c.drawColor(0xfffbf5e7);
+        cover.drawCover(c, 36, 36, 2.8f);
+        c.save();
+        c.translate(0, 468);
+        radar.drawChart(c, 3, 540, 323, 1, true);
+        c.restore();
+        var text = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        text.setColor(0xff392822);
+        text.setTextSize(38);
+        c.save();
+        c.translate(84, 1130);
+        String quote = portrait.invitation();
+        android.text.StaticLayout.Builder.obtain(quote, 0, quote.length(), text, 912)
+                .setLineSpacing(12,1).build().draw(c);
+        c.restore();
+        text.setColor(0xffa1392e);
+        text.setTextSize(34);
+        c.drawLine(84,1310,996,1310,text);
+        c.drawText("下一站   /   " + portrait.topic(),84,1380,text);
+        var venues = InterestVenues.select(InterestQuiz.score(saved).scores(), favoriteScores, favoriteTitles);
+        if (!venues.isEmpty()) {
+            text.setColor(0xff533d30);
+            text.setTextSize(36);
+            c.drawText(venues.get(0).name(),84,1450,text);
+        }
+        return image;
+    }
+
+    private void exportPoster(Uri destination) {
+        var image = poster();
+        new Thread(() -> {
+            try {
+                java.io.File file = null;
+                if (destination == null) {
+                    var folder = new java.io.File(getCacheDir(), "portrait-share");
+                    if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException();
+                    java.io.File[] old = folder.listFiles();
+                    if (old != null) for (var f : old) {
+                        if (f.lastModified() < System.currentTimeMillis() - 86400000L) f.delete();
+                    }
+                    file = java.io.File.createTempFile("portrait-", ".png", folder);
+                }
+                try (var out = file == null ? getContentResolver().openOutputStream(destination)
+                        : new java.io.FileOutputStream(file)) {
+                    if (out == null || !image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out))
+                        throw new IOException();
+                }
+                Uri share = file == null ? null : androidx.core.content.FileProvider.getUriForFile(
+                        this, getPackageName() + ".portrait", file);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (share == null) Snackbar.make(content, "海报已保存", Snackbar.LENGTH_SHORT).show();
+                    else startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(Intent.EXTRA_STREAM, share).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "分享海报"));
+                });
+            } catch (IOException | SecurityException | IllegalArgumentException failure) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed())
+                        Snackbar.make(content, "海报导出失败，请重试", Snackbar.LENGTH_SHORT).show();
+                });
+            } finally { image.recycle(); }
+        }, "portrait-export").start();
+    }
+
     private void begin() {
         choices = new int[InterestQuiz.QUESTIONS.length];
         Arrays.fill(choices, -1);
@@ -179,15 +253,24 @@ public final class PersonalityActivity extends AppCompatActivity {
     }
 
     private void showResult() {
+        Passport.earn(this, Passport.Stamp.QUIZ);
         InterestQuiz.Result result = InterestQuiz.score(saved);
-        addText(getString(R.string.my_quiz_primary, getText(LABELS[result.primary().ordinal()])), R.style.Feiyi_Headline);
-        if (result.secondary() != null) {
-            addText(getString(R.string.my_quiz_secondary, getText(LABELS[result.secondary().ordinal()])), R.style.Feiyi_Copy);
-        }
-        addText(getString(R.string.my_quiz_interest_profile), com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
-        addRadar(result.scores(), 3);
+        int axis = result.primary().ordinal();
+        portrait = InterestPortrait.forAxis(result.primary());
+        String subtitle = getString(LABELS[axis]);
+        if (result.secondary() != null) subtitle += "  ·  " + getString(LABELS[result.secondary().ordinal()]);
+        cover = new HeritageArt(this, axis, portrait.title(), subtitle);
+        content.addView(cover, new LinearLayout.LayoutParams(-1, dp(146)));
+        addText(portrait.invitation(), R.style.Feiyi_Copy).setPadding(0,dp(6),0,0);
+        radar = addRadar(result.scores(), 3);
         showRecommendations(result);
-        showFavorites();
+        addButton(R.string.portrait_export, () -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("我的非遗人格海报")
+                .setItems(new String[]{"保存 PNG 到本机", "分享海报"}, (dialog, index) -> {
+                    if (index == 0) savePoster.launch("遗境智游-" + portrait.title() + ".png");
+                    else exportPoster(null);
+                }).show());
+        if (!favoriteTitles.isEmpty()) showFavorites();
         addButton(R.string.my_quiz_redo, this::begin);
     }
 
@@ -202,6 +285,10 @@ public final class PersonalityActivity extends AppCompatActivity {
                 com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
         TextView intro = addText(followed.length() == 0 ? getString(R.string.my_recommendation_intro, primary)
                 : getString(R.string.my_recommendation_favorites, primary, followed), R.style.Feiyi_Copy);
+        var guide = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        guide.setText("问小影  ·  " + portrait.topic());
+        guide.setOnClickListener(v -> Guide.open(this, portrait.topic()));
+        content.addView(guide, new LinearLayout.LayoutParams(-2,-2));
         if (venues.isEmpty()) return;
         addVenue(content, venues.get(0), true);
         if (venues.size() > 1) {
@@ -221,7 +308,9 @@ public final class PersonalityActivity extends AppCompatActivity {
             content.addView(toggle, margin);
             content.addView(additional, new LinearLayout.LayoutParams(-1, -2));
         }
-        if (!scope.equals("guest")) personalizeRecommendations(result, venues, heading, intro);
+        boolean canPersonalize = com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST
+                ? DirectDeepSeek.configured() : !scope.equals("guest");
+        if (canPersonalize) personalizeRecommendations(result, venues, heading, intro);
     }
 
     private void addVenue(LinearLayout parent, InterestVenues.Venue venue, boolean primary) {
@@ -275,11 +364,25 @@ public final class PersonalityActivity extends AppCompatActivity {
         }
         if (signature.equals(requesting)) return;
         requesting = signature;
+        String directContext = com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST
+                ? buildDirectContext(result, venues) : "";
         new Thread(() -> {
-            try (var repository = new Repository(getApplicationContext())) {
-                String token = repository.session();
-                if (token.isEmpty() || !scope.equals(repository.localFavoriteAccount(token))) return;
-                String message = repository.recommendInterest(token, input);
+            try {
+                String message;
+                if (com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST) {
+                    var answer = DirectDeepSeek.complete(List.of(
+                            new com.yingjian.feiyi.data.Models.ChatTurn("system",
+                                    "用中文写一段80字以内的非遗观展建议。关联兴趣和收藏。仅提及给定的场馆，"
+                                    + "避免补充未经提供的展期、票务和开放时间。只输出正文。"),
+                            new com.yingjian.feiyi.data.Models.ChatTurn("user", directContext)), 192);
+                    message = answer.truncated ? null : answer.content;
+                } else {
+                    try (var repository = new Repository(getApplicationContext())) {
+                        String token = repository.session();
+                        if (token.isEmpty() || !scope.equals(repository.localFavoriteAccount(token))) return;
+                        message = repository.recommendInterest(token, input);
+                    }
+                }
                 if (message == null || message.trim().isEmpty()) return;
                 cache.edit().putString("signature", signature).putString("intro", message).apply();
                 runOnUiThread(() -> {
@@ -289,8 +392,18 @@ public final class PersonalityActivity extends AppCompatActivity {
                 });
             } catch (IOException unavailable) {
                 // The venue cards and local explanation remain available.
+            } finally {
+                runOnUiThread(() -> { if (signature.equals(requesting)) requesting = null; });
             }
         }, "interest-recommendation").start();
+    }
+
+    private String buildDirectContext(InterestQuiz.Result result, List<InterestVenues.Venue> venues) {
+        return "主倾向：" + getString(LABELS[result.primary().ordinal()])
+                + "；次倾向：" + (result.secondary() == null ? "无" : getString(LABELS[result.secondary().ordinal()]))
+                + "；收藏：" + (favoriteTitles.isEmpty() ? "暂无"
+                        : String.join("、", favoriteTitles.subList(0, Math.min(6, favoriteTitles.size()))))
+                + "；候选场馆：" + venues.stream().map(InterestVenues.Venue::name).collect(Collectors.joining("、"));
     }
 
     private void showFavorites() {
@@ -303,7 +416,7 @@ public final class PersonalityActivity extends AppCompatActivity {
         addRadar(favoriteScores, maximum);
     }
 
-    private void addRadar(int[] scores, int maximum) {
+    private Radar addRadar(int[] scores, int maximum) {
         int peak = Arrays.stream(scores).max().orElse(0);
         var description = new java.util.StringJoiner("，");
         for (int i = 0; i < scores.length; i++) {
@@ -315,6 +428,7 @@ public final class PersonalityActivity extends AppCompatActivity {
         radar.setContentDescription(description.toString());
         radar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         content.addView(radar, new LinearLayout.LayoutParams(-1, dp(230)));
+        return radar;
     }
 
     private void storeLocalResult(int[] picks) {
@@ -443,14 +557,22 @@ public final class PersonalityActivity extends AppCompatActivity {
             labels[5] = context.getString(R.string.my_interest_games_short);
         }
 
+        private long start;
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            float density = getResources().getDisplayMetrics().density;
-            float cx = getWidth() / 2f;
-            float cy = getHeight() / 2f;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (start == 0) start = now;
+            float t = Math.min(1f, (now - start) / 780f);
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) t = 1;
+            drawChart(canvas, getResources().getDisplayMetrics().density, getWidth()/2f, getHeight()/2f,
+                    1 - (1-t)*(1-t)*(1-t), false);
+            if (t < 1) postInvalidateOnAnimation();
+        }
+
+        private void drawChart(Canvas canvas, float density, float cx, float cy, float progress, boolean print) {
             float radius = Math.max(0, Math.min(cx - 53 * density, cy - 28 * density));
             paint.setStrokeWidth(density);
-            paint.setColor(outline);
+            paint.setColor(print ? 0xffdccab4 : outline);
             paint.setStyle(Paint.Style.STROKE);
             for (int ring = 1; ring <= 3; ring++) {
                 polygon(cx, cy, radius * ring / 3, false);
@@ -461,23 +583,23 @@ public final class PersonalityActivity extends AppCompatActivity {
                 canvas.drawLine(cx, cy, cx + radius * (float) Math.cos(angle),
                         cy + radius * (float) Math.sin(angle), paint);
             }
-            polygon(cx, cy, radius, true);
-            paint.setColor(fill);
+            polygon(cx, cy, radius * progress, true);
+            paint.setColor(print ? 0xfff2d6bb : fill);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawPath(path, paint);
-            paint.setColor(ink);
+            paint.setColor(print ? 0xffa1392e : ink);
             paint.setStrokeWidth(2 * density);
             paint.setStyle(Paint.Style.STROKE);
             canvas.drawPath(path, paint);
             paint.setStyle(Paint.Style.FILL);
             for (int i = 0; i < values.length; i++) {
                 if (values[i] == 0) continue;
-                float length = radius * values[i] / maximum;
+                float length = radius * progress * values[i] / maximum;
                 float x = cx + length * (float) Math.cos(angle(i));
                 float y = cy + length * (float) Math.sin(angle(i));
                 canvas.drawCircle(x, y, 3 * density, paint);
             }
-            paint.setColor(labelInk);
+            paint.setColor(print ? 0xff392822 : labelInk);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(12 * density);
             for (int i = 0; i < labels.length; i++) {

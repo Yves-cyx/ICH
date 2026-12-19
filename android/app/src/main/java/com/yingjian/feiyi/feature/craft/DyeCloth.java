@@ -45,17 +45,23 @@ final class DyeCloth {
     }
 
     Bitmap render(List<Knot> knots) {
-        return render(knots, !knots.isEmpty());
+        return render(knots, knots.isEmpty() ? 0f : 1f);
     }
 
     Bitmap renderWetCloth() {
-        return render(Collections.emptyList(), true);
+        return render(Collections.emptyList(), 1f);
     }
 
-    private Bitmap render(List<Knot> knots, boolean wet) {
+    private Bitmap render(List<Knot> knots, float depth) {
+        return render(knots, depth, null);
+    }
+
+    Bitmap render(List<Knot> knots, float depth, DyeExposure exposure) {
+        boolean wet = depth > 0;
         int[] pixels = new int[SIZE * SIZE];
         for (int row = 0; row < SIZE; row++) {
             float y = (row + .5f) / SIZE;
+            float strength = exposure == null ? 1 : exposure.strength(y);
             for (int col = 0; col < SIZE; col++) {
                 float x = (col + .5f) / SIZE;
                 int index = row * SIZE + col;
@@ -86,11 +92,18 @@ final class DyeCloth {
                     stain = Math.min(stain, clamp(resistance));
                 }
                 float density = clamp(stain - (wet ? texture * .0014f : 0f));
+                if (wet && depth < 1f) density *= penetration(x, y, depth);
                 int alpha = (int) (255 * clamp((edge * SIZE - 1.45f + texture * .055f) / 2.0f));
-                pixels[index] = color(density, texture, alpha);
+                pixels[index] = color(density * strength, texture, alpha);
             }
         }
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888);
+    }
+
+    static float penetration(float x, float y, float depth) {
+        if (depth <= 0) return 0;
+        float edge = .057f * (float) Math.sin(15 * x + y * 3) + .023f * (float) Math.cos(x * 39);
+        return smooth((y - 1f + 1.32f * depth + edge) / .23f);
     }
 
     private Bitmap gatheredCloth(boolean wet) {

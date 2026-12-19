@@ -120,9 +120,13 @@ public final class ViewerActivity extends Activity {
         back.setContentDescription(getText(R.string.viewer_return));
         back.setOnClickListener(view -> finish());
         headline.addView(back,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        brand=text("遗境智游  /  互动展馆",13,BLUE);
+        brand=text("互动展馆",13,BLUE);
         brand.setLetterSpacing(.075f);
         headline.addView(brand,new LinearLayout.LayoutParams(0,-2,1f));
+        TextView ask=control("问小影",12);
+        ask.setPadding(dp(8),0,dp(8),0);
+        ask.setOnClickListener(v -> com.yingjian.feiyi.ui.Guide.open(this,exhibit.title));
+        headline.addView(ask,new LinearLayout.LayoutParams(-2,dp(44)));
         provenance=control("展品资料",12);
         provenance.setPadding(dp(10),0,dp(10),0);
         provenance.setOnClickListener(view -> showProvenance());
@@ -866,6 +870,11 @@ public final class ViewerActivity extends Activity {
     private void onModelReady(Exhibit loaded,Bitmap[] images) {
         if(exhibit!=loaded || (loaded==Exhibit.PUPPET && puppetMode==PuppetMode.STAGE)) return;
         loading.setVisibility(View.GONE);
+        if (!isFinishing() && !isDestroyed()) {
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (Exhibit item : Exhibit.values()) ids.add(item.assetId);
+            com.yingjian.feiyi.ui.Passport.viewed(this, loaded.assetId, ids);
+        }
         if(loaded==Exhibit.PORCELAIN) {
             patternDetails=images;
             if(patternOpen) updatePatternCard();

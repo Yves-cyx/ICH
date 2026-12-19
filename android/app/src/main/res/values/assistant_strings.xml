@@ -14,4 +14,13 @@
     <string name="assistant_truncated">这条回复已达到长度上限，可以继续追问。</string>
     <string name="assistant_author_user">你</string>
     <string name="assistant_author_bot">小影</string>
+    <string name="assistant_direct_key">API Key</string>
+    <string name="assistant_direct_key_title">连接 DeepSeek</string>
+    <string name="assistant_direct_key_description">输入你的 DeepSeek API Key。这一版由手机直接发送问答请求，Key 仅在本次 App 进程中使用。</string>
+    <string name="assistant_direct_key_required">请粘贴完整的 API Key，去掉空格或换行。</string>
+    <string name="assistant_direct_key_invalid">DeepSeek 拒绝了此 Key。请在右上角更换 Key，再点重试。</string>
+    <string name="assistant_direct_balance">DeepSeek 账户余额不足，请检查后重试。</string>
+    <string name="assistant_direct_rate_limit">DeepSeek 请求过于频繁，请稍后重试。</string>
+    <string name="portrait_export">保存或分享人格海报</string>
+    <string name="guide_ask">问小影</string>
 </resources>

@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Path;
 import android.net.Uri;
 import android.os.Bundle;
+import com.yingjian.feiyi.ui.Passport;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -35,6 +36,8 @@ public final class PaperCutActivity extends AppCompatActivity {
         super.onCreate(state);
         binding = ActivityPaperCutBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.yingjian.feiyi.ui.Guide.attach(this, binding.toolbar, "剪纸");
+        CraftFeedback.bind(this, binding.toolbar, binding.paperCanvas);
         if (state != null) {
             ArrayList<float[]> cuts = new ArrayList<>();
             int count = state.getInt("cut_count");
@@ -81,6 +84,7 @@ public final class PaperCutActivity extends AppCompatActivity {
 
     private void renderControls() {
         PaperCutView paper = binding.paperCanvas;
+        if (paper.canSave()) Passport.earn(this, Passport.Stamp.PAPER);
         binding.instructions.setText(paper.instruction());
         binding.undo.setVisibility(paper.hasCuts() ? View.VISIBLE : View.INVISIBLE);
         binding.undo.setEnabled(paper.canUndo());

@@ -62,6 +62,7 @@ public final class MainActivity extends AppCompatActivity {
     private boolean catalogRequested;
     private boolean authRequested;
     private boolean assistantAfterLogin;
+    private String assistantTopic;
     private boolean cloudWorks;
     private MyPage myPage = MyPage.HOME;
     private int tab = R.id.tab_discover;
@@ -70,8 +71,24 @@ public final class MainActivity extends AppCompatActivity {
     private long detailId;
     private String appliedAccent = "cinnabar";
     private Experience experience = Experience.STAGE;
+    private final ActivityResultLauncher<Intent> passport = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                if (result.getData().getBooleanExtra("quiz", false)) {
+                    startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
+                } else {
+                    catalogQuery = "";
+                    catalogPosition = null;
+                    shell.navigation.setSelectedItemId(R.id.tab_discover);
+                }
+            });
     private final ActivityResultLauncher<Intent> assistant = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    long id = result.getData().getLongExtra("heritage", 0);
+                    if (id > 0 && detailId != id) showDetail(id);
+                    return;
+                }
                 if (result.getResultCode() != RESULT_FIRST_USER) return;
                 assistantAfterLogin = true;
                 authRequested = true;
@@ -126,6 +143,7 @@ public final class MainActivity extends AppCompatActivity {
             lit = savedState.getBoolean("lit");
             authRequested = savedState.getBoolean("myAuth");
             assistantAfterLogin = savedState.getBoolean("assistantAfterLogin");
+            assistantTopic = savedState.getString("assistantTopic");
             cloudWorks = savedState.getBoolean("myCloud");
             pendingWorkExport = savedState.getString("myWorkExport");
             myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
@@ -184,7 +202,7 @@ public final class MainActivity extends AppCompatActivity {
             }
             if (signedIn && assistantAfterLogin) {
                 assistantAfterLogin = false;
-                assistant.launch(new Intent(this, AssistantActivity.class));
+                launchGuide();
             }
         });
         model.busy.observe(this, busy -> {
@@ -374,6 +392,10 @@ public final class MainActivity extends AppCompatActivity {
             if (entry == null || entry.id != id) return;
             model.toggleFavorite(entry);
         });
+        detail.askGuide.setOnClickListener(v -> {
+            Heritage entry = model.detail.getValue();
+            if (entry != null && entry.id == id) openAssistant(entry.title);
+        });
         detail.retry.setOnClickListener(view -> model.openHeritage(id));
         replace(detail.getRoot(), true);
         model.openHeritage(id);
@@ -386,11 +408,13 @@ public final class MainActivity extends AppCompatActivity {
         Heritage entry = model.detail.getValue();
         String note = model.detailNote.getValue();
         boolean ready = entry != null && entry.id == detailId;
+        visible(detail.askGuide, ready);
         visible(detail.coverFrame, ready);
         visible(detail.introHeading, ready);
         visible(detail.title, ready);
         detail.favorite.setVisibility(ready ? View.VISIBLE : View.INVISIBLE);
         if (ready) {
+            Passport.earn(this, Passport.Stamp.READ);
             catalogCovers.bind(detail.cover, detail.art, entry);
             showText(detail.meta, CatalogAdapter.metaLabel(detail.getRoot(), entry));
             detail.title.setText(entry.title);
@@ -496,6 +520,7 @@ public final class MainActivity extends AppCompatActivity {
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
+        stage.askGuide.setOnClickListener(v -> openAssistant("皮影戏"));
         stage.waterfall.setOnClickListener(view -> AppNavigator.openWaterfall(this));
         stage.workshop.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
@@ -596,6 +621,8 @@ public final class MainActivity extends AppCompatActivity {
         button.setSelected(selected);
     }
 
+    String journeyOwner() { return model.profileScope(); }
+
     private void showProfile() {
         profile = PageProfileBinding.inflate(getLayoutInflater(), shell.content, false);
         profile.avatarAction.setOnClickListener(view -> chooseAvatarSource());
@@ -608,10 +635,11 @@ public final class MainActivity extends AppCompatActivity {
             cloudWorks = false;
             openMyPage(MyPage.WORKS);
         });
+        profile.passport.setOnClickListener(view -> passport.launch(Passport.next(this, PassportActivity.class)));
         profile.personality.setOnClickListener(view -> {
             startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
         });
-        profile.assistant.setOnClickListener(view -> openAssistant());
+        profile.assistant.setOnClickListener(view -> openAssistant(null));
         profile.settings.setOnClickListener(view -> showSettings());
         replace(profile.getRoot(), true);
         renderProfile();
@@ -622,6 +650,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderProfile() {
         if (profile == null) return;
+        profile.passport.setText("非遗探索护照    ·    " + Passport.count(Passport.book(this, model.profileScope())) + " 枚印章");
         Profile person = model.profile.getValue();
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
         if (person == null) profile.name.setText(signedIn ? R.string.my_member : R.string.my_visitor);
@@ -785,6 +814,7 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (profile != null) renderProfile();
         if (collection != null && myPage == MyPage.WORKS && !cloudWorks) renderCollection();
     }
 
@@ -794,9 +824,20 @@ public final class MainActivity extends AppCompatActivity {
         showAuth();
     }
 
-    private void openAssistant() {
-        if (Boolean.TRUE.equals(model.signedIn.getValue())) {
-            assistant.launch(new Intent(this, AssistantActivity.class));
+    private void launchGuide() {
+        Intent request = Guide.intent(this, assistantTopic);
+        Bundle titles = new Bundle();
+        for (Heritage item : model.catalog.getValue()) {
+            if (item.title != null && !item.title.trim().isEmpty() && titles.size() < 100)
+                titles.putLong(item.title, item.id);
+        }
+        assistant.launch(request.putExtra("guideCatalog", titles));
+    }
+
+    private void openAssistant(String title) {
+        assistantTopic = title;
+        if (com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST || Boolean.TRUE.equals(model.signedIn.getValue())) {
+            launchGuide();
             return;
         }
         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_assistant)
@@ -1047,6 +1088,7 @@ public final class MainActivity extends AppCompatActivity {
         out.putBoolean("lit", lit);
         out.putBoolean("myAuth", authRequested);
         out.putBoolean("assistantAfterLogin", assistantAfterLogin);
+        out.putString("assistantTopic", assistantTopic);
         out.putBoolean("myCloud", cloudWorks);
         out.putString("myWorkExport", pendingWorkExport);
         out.putString("myPage", myPage.name());

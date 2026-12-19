@@ -89,6 +89,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
     }
 
     void logout() {
+        AssistantViewModel.clearHistory();
         generation++;
         session = "";
         favoriteAccount = "guest";

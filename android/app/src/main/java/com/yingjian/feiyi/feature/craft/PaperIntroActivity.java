@@ -1,6 +1,6 @@
 package com.yingjian.feiyi.feature.craft;
 
-import android.content.Intent;
+import com.yingjian.feiyi.ui.Passport;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -16,15 +16,15 @@ public final class PaperIntroActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         binding.toolbar.setNavigationOnClickListener(view -> finish());
         binding.sample.showSample(PaperCutPattern.FLOWER);
-        binding.startLesson.setOnClickListener(view -> startActivity(new Intent(this, PaperCutActivity.class)
+        binding.startLesson.setOnClickListener(view -> startActivity(Passport.next(this, PaperCutActivity.class)
                 .putExtra(PaperCutActivity.EXTRA_LESSON, true)));
-        binding.startPaperCut.setOnClickListener(view -> startActivity(new Intent(this, PaperCutActivity.class)));
+        binding.startPaperCut.setOnClickListener(view -> startActivity(Passport.next(this, PaperCutActivity.class)));
         for (PaperCutPattern pattern : PaperCutPattern.values()) {
             ItemPaperReferenceBinding row = ItemPaperReferenceBinding.inflate(
                     getLayoutInflater(), binding.references, false);
             row.thumbnail.showSample(pattern);
             row.patternName.setText(pattern.title);
-            row.getRoot().setOnClickListener(view -> startActivity(new Intent(this, PaperCutActivity.class)
+            row.getRoot().setOnClickListener(view -> startActivity(Passport.next(this, PaperCutActivity.class)
                     .putExtra(PaperCutActivity.EXTRA_REFERENCE, pattern.ordinal())));
             binding.references.addView(row.getRoot());
         }

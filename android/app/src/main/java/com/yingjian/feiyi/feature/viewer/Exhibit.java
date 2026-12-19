@@ -1,6 +1,6 @@
 package com.yingjian.feiyi.feature.viewer;
 
-enum Exhibit {
+public enum Exhibit {
     PORCELAIN("kangxi-blue-white-vase", "青花瓷", "康熙青花人物纹瓶", "景德镇瓷 · 史密森尼国立亚洲艺术博物馆",
             "viewer/models/kangxi-blue-white-vase.glb"),
     LACQUER("qianlong-carved-lacquer-box", "雕漆", "乾隆雕漆龙纹盒", "清代宫廷雕漆 · 雅盖隆大学博物馆",
@@ -12,9 +12,9 @@ enum Exhibit {
     ENAMEL("fitzwilliam-cloisonne-censer", "景泰蓝", "清代掐丝珐琅香炉", "19 世纪初 · 菲茨威廉博物馆实物扫描",
             "viewer/models/fitzwilliam-cloisonne-censer.glb");
 
-    final String assetId;
-    final String label;
-    final String title;
+    public final String assetId;
+    public final String label;
+    public final String title;
     final String credit;
     final String asset;
 

@@ -2,6 +2,7 @@ package com.yingjian.feiyi.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.AssetManager;
 import android.util.Base64;
 import androidx.room.Room;
 import com.google.gson.Gson;
@@ -12,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
@@ -32,8 +34,10 @@ public final class Repository implements AutoCloseable {
     private final FeiyiApi api;
     private final Gson gson = new Gson();
     private final SharedPreferences preferenceCache;
+    private final AssetManager assets;
 
     public Repository(Context context) {
+        assets = context.getAssets();
         sessions = new SessionStore(context);
         preferenceCache = context.getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
@@ -57,13 +61,21 @@ public final class Repository implements AutoCloseable {
     public List<Heritage> cachedCatalog() { return cache.catalog().read(); }
 
     public List<Heritage> refreshCatalog() throws IOException {
-        List<Heritage> entries = require(api.catalog(null, null, null, null));
+        List<Heritage> entries = BuildConfig.BUNDLED_QA_CATALOG
+                ? readBundledCatalog() : require(api.catalog(null, null, null, null));
         // 更新整个公共目录，读者不会看到被清空的中间态。
         cache.runInTransaction(() -> {
             cache.catalog().clear();
             cache.catalog().write(entries);
         });
         return entries;
+    }
+
+    private List<Heritage> readBundledCatalog() throws IOException {
+        try (InputStreamReader reader = new InputStreamReader(
+                assets.open("qa-catalog.json"), StandardCharsets.UTF_8)) {
+            return java.util.Arrays.asList(gson.fromJson(reader, Heritage[].class));
+        }
     }
 
     public HeritagePage searchCatalog(String keyword, String category, Integer page, Integer size) throws IOException {

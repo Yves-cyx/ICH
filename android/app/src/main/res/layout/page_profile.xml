@@ -44,6 +44,9 @@
                 <TextView android:id="@+id/my_works"
                     style="@style/MyProfileRow" android:text="@string/my_works" android:drawableStart="@drawable/ic_my_works" />
                 <View style="@style/MyProfileDivider" />
+                <TextView android:id="@+id/passport"
+                    style="@style/MyProfileRow" android:text="非遗探索护照" android:drawableStart="@drawable/ic_passport" />
+                <View style="@style/MyProfileDivider" />
                 <TextView android:id="@+id/personality"
                     style="@style/MyProfileRow" android:text="@string/my_personality" android:drawableStart="@drawable/ic_my_radar" />
                 <View style="@style/MyProfileDivider" />

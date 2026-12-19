@@ -1,17 +1,16 @@
 package com.yingjian.feiyi.feature.craft;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
+import com.yingjian.feiyi.ui.Passport;
 import android.text.method.LinkMovementMethod;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.GridLayout;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
@@ -52,15 +51,18 @@ public final class WoodTypeActivity extends AppCompatActivity {
     private final ArrayList<WoodGlyph> letters = new ArrayList<>();
     private PoemLine line;
     private MenuItem lineMenu;
+    private String signature = "";
     private boolean busy;
     private boolean hasInk;
-    private ValueAnimator animation;
+    private CraftMotion animation;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         binding = ActivityWoodTypeBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.yingjian.feiyi.ui.Guide.attach(this, binding.toolbar, "木活字印刷");
+        CraftFeedback.bind(this, binding.toolbar, binding.printingBench);
         if (state != null) {
             line = PoemLine.find(state.getString("typeLine"));
             ArrayList<String> keys = state.getStringArrayList("typeGlyphKeys");
@@ -73,6 +75,8 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 if (glyph != null) letters.add(glyph);
             }
             stage = Stage.valueOf(state.getString("typeStage", Stage.COMPOSE.name()));
+            signature = state.getString("typeSignature", "");
+            binding.printingBench.setSeal(signature, 1f);
             float[] savedInk = state.getFloatArray("typeInk");
             if (savedInk != null) System.arraycopy(savedInk, 0, ink, 0, ink.length);
             for (float amount : ink) hasInk |= amount > 0f;
@@ -81,7 +85,8 @@ public final class WoodTypeActivity extends AppCompatActivity {
         lineMenu = binding.toolbar.getMenu().add(R.string.type_choose_line);
         lineMenu.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         lineMenu.setOnMenuItemClickListener(item -> {
-            showLinePicker();
+            if (stage == Stage.RESULT) chooseSeal();
+            else showLinePicker();
             return true;
         });
         binding.toolbar.getMenu().add(R.string.type_photo_title)
@@ -93,6 +98,11 @@ public final class WoodTypeActivity extends AppCompatActivity {
         populateDrawer();
         binding.printingBench.setInkListener(this::brush);
         binding.printingBench.setSwapListener(this::swap);
+        binding.printingBench.setRevealListener(progress -> {
+            if (!busy && stage == Stage.COVERED) {
+                animate(Stage.RESULT, Math.max(280L, (long) (1080L * (1 - progress))), (float) progress);
+            }
+        });
         binding.typeAdvance.setOnClickListener(view -> advance());
         binding.typeSecondary.setOnClickListener(view -> secondary());
         binding.typeEdit.setOnClickListener(view -> returnTo(Stage.COMPOSE));
@@ -145,6 +155,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
     private void addGlyph(WoodGlyph glyph) {
         if (stage != Stage.COMPOSE || letters.size() >= slotCount()) return;
         letters.add(glyph);
+        CraftFeedback.play(binding.printingBench, CraftFeedback.WOOD);
         refresh();
     }
 
@@ -290,7 +301,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 }
             }
             case INK -> {
-                if (hasInk) animate(Stage.COVERED, 650);
+                if (hasInk) animate(Stage.COVERED, 1550);
             }
             case COVERED -> animate(Stage.RESULT, 1050);
             case RESULT -> CraftWorks.chooseDestination(this, () -> save(null),
@@ -306,18 +317,68 @@ public final class WoodTypeActivity extends AppCompatActivity {
                 refresh();
             }
             case INK -> {
-                Arrays.fill(ink, 0, letters.size(), 1f);
-                hasInk = true;
+                busy = true;
                 refresh();
+                animation = new CraftMotion(binding.printingBench, 1350,
+                        t -> binding.printingBench.inkPass(t), () -> {
+                    Arrays.fill(ink, 0, letters.size(), 1f);
+                    hasInk = true;
+                    animation = null;
+                    busy = false;
+                    refresh();
+                });
             }
             case RESULT -> returnTo(Stage.INK);
             case COVERED -> { }
         }
     }
 
+    private void chooseSeal() {
+        if (busy) return;
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setHint(R.string.type_seal_hint);
+        input.setText(signature.isEmpty() ? getString(R.string.type_default_seal) : signature);
+        input.selectAll();
+        FrameLayout container = new FrameLayout(this);
+        container.setPadding(dp(24), dp(6), dp(24), 0);
+        container.addView(input);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.type_seal_title)
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.type_seal_press, null);
+        if (!signature.isEmpty()) builder.setNeutralButton(R.string.type_seal_remove, (d, which) -> {
+            signature = "";
+            binding.printingBench.setSeal("", 1f);
+            refresh();
+        });
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String value = input.getText().toString().trim();
+            if (!value.matches("[\\p{L}\\p{Nd}]{1,4}")) {
+                input.setError(getString(R.string.type_seal_hint));
+                return;
+            }
+            dialog.dismiss();
+            signature = value;
+            busy = true;
+            refresh();
+            binding.printingBench.setSeal(value, 0f);
+            animation = new CraftMotion(binding.printingBench, 830,
+                    t -> binding.printingBench.setSeal(value, t), () -> {
+                animation = null;
+                busy = false;
+                refresh();
+            });
+        });
+    }
+
     private void returnTo(Stage next) {
         if (busy) return;
         stage = next;
+        signature = "";
+        binding.printingBench.setSeal("", 1f);
         Arrays.fill(ink, 0f);
         hasInk = false;
         refresh();
@@ -326,6 +387,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
     private void swap(int from, int to) {
         if (stage != Stage.COMPOSE || busy || from == to) return;
         Collections.swap(letters, from, to);
+        CraftFeedback.play(binding.printingBench, CraftFeedback.WOOD);
         refresh();
         binding.printingBench.announceForAccessibility(getString(R.string.type_swap_done,
                 letters.get(to).label(), letters.get(from).label()));
@@ -340,27 +402,29 @@ public final class WoodTypeActivity extends AppCompatActivity {
     }
 
     private void animate(Stage next, long duration) {
+        animate(next, duration, 0f);
+    }
+
+    private void animate(Stage next, long duration, float from) {
+        CraftFeedback.play(binding.printingBench, CraftFeedback.PAPER);
         stage = next;
         busy = true;
         refresh();
-        redraw(0f);
-        animation = ValueAnimator.ofFloat(0f, 1f);
-        animation.setDuration(duration);
-        animation.addUpdateListener(value -> redraw((float) value.getAnimatedValue()));
-        animation.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animator) {
-                animation = null;
-                busy = false;
-                refresh();
-            }
+        redraw(from);
+        animation = new CraftMotion(binding.printingBench, duration,
+                t -> redraw(from + (1 - from) * CraftMotion.ease(t)), () -> {
+            animation = null;
+            busy = false;
+            refresh();
         });
-        animation.start();
     }
 
     private void refresh() {
+        if (!busy && stage == Stage.RESULT) Passport.earn(this, Passport.Stamp.TYPE);
         boolean composing = stage == Stage.COMPOSE;
-        lineMenu.setVisible(composing);
+        lineMenu.setVisible(composing || stage == Stage.RESULT);
+        lineMenu.setEnabled(!busy);
+        lineMenu.setTitle(composing ? R.string.type_choose_line : R.string.type_seal_title);
         binding.typeDrawer.setVisibility(composing ? View.VISIBLE : View.GONE);
         for (int i = 0; i < binding.typeDrawer.getChildCount(); i++) {
             View key = binding.typeDrawer.getChildAt(i);
@@ -445,13 +509,13 @@ public final class WoodTypeActivity extends AppCompatActivity {
         state.putStringArrayList("typeGlyphKeys", keys);
         if (line != null) state.putString("typeLine", line.id());
         state.putString("typeStage", stage.name());
+        state.putString("typeSignature", signature);
         state.putFloatArray("typeInk", ink.clone());
     }
 
     @Override
     protected void onDestroy() {
         if (animation != null) {
-            animation.removeAllListeners();
             animation.cancel();
         }
         writer.shutdown();
