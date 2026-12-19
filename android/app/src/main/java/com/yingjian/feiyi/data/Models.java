@@ -84,6 +84,35 @@ public final class Models {
         }
     }
 
+    // Request bodies only include fields that can be changed by the user.
+    static final class ProfileInput {
+        final String nickname;
+        final String bio;
+
+        ProfileInput(Profile profile) {
+            nickname = profile.nickname;
+            bio = profile.bio;
+        }
+    }
+
+    static final class WorkInput {
+        final String name;
+        final String shape;
+        final String palette;
+        final float x;
+        final float y;
+        final float angle;
+
+        WorkInput(Work work) {
+            name = work.name;
+            shape = work.shape;
+            palette = work.palette;
+            x = work.x;
+            y = work.y;
+            angle = work.angle;
+        }
+    }
+
     public static class Profile {
         public String username;
         public String nickname;

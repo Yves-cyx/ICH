@@ -16,6 +16,11 @@
     <string name="my_guest_access">以访客身份进入</string>
     <string name="my_login_for_cloud">登录后查看云端作品</string>
     <string name="my_login_for_favorites">登录后查看云端收藏</string>
+    <string name="my_local_favorite">本机收藏</string>
+    <string name="my_guest_favorites">这里保留了访客的本机收藏。登录后可查看账号的云端收藏。</string>
+    <string name="my_local_favorites">有 %1$d 条旧版收藏仅保存在本机。打开详情，点「本机收藏」即可上传。</string>
+    <string name="my_local_favorite_prompt">这是本账号的旧版本机收藏。上传后可在其他设备查看。</string>
+    <string name="my_guest_favorite_prompt">这是访客的本机收藏，不会上传到账号。</string>
     <string name="my_loading_favorites">正在读取云端收藏…</string>
     <string name="my_settings">设置</string>
     <string name="my_preferences">外观与助手偏好</string>

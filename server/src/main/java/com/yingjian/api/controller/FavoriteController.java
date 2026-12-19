@@ -42,14 +42,16 @@ public class FavoriteController {
 
     @PutMapping("/{heritageId}")
     @Operation(operationId = "addMyFavorite", summary = "收藏非遗条目")
-    Envelope<Void> add(@AuthenticationPrincipal Jwt jwt, @PathVariable long heritageId) {
+    Envelope<Void> add(@AuthenticationPrincipal Jwt jwt,
+                       @Parameter(schema = @Schema(minimum = "1")) @PathVariable long heritageId) {
         favorites.add(memberId(jwt), heritageId);
         return Envelope.ok(null);
     }
 
     @DeleteMapping("/{heritageId}")
     @Operation(operationId = "removeMyFavorite", summary = "取消收藏")
-    Envelope<Void> remove(@AuthenticationPrincipal Jwt jwt, @PathVariable long heritageId) {
+    Envelope<Void> remove(@AuthenticationPrincipal Jwt jwt,
+                          @Parameter(schema = @Schema(minimum = "1")) @PathVariable long heritageId) {
         favorites.remove(memberId(jwt), heritageId);
         return Envelope.ok(null);
     }

@@ -180,7 +180,10 @@ public final class MainActivity extends AppCompatActivity {
         model.authError.observe(this, error -> {
             if (auth != null) showText(auth.error, error);
         });
-        model.catalog.observe(this, ignored -> renderCatalog());
+        model.catalog.observe(this, ignored -> {
+            renderCatalog();
+            if (myPage == MyPage.FAVORITES) renderCollection();
+        });
         model.catalogNote.observe(this, ignored -> renderCatalog());
         model.favoriteIds.observe(this, ignored -> renderDetail());
         model.favoriteItems.observe(this, ignored -> renderCollection());
@@ -350,13 +353,11 @@ public final class MainActivity extends AppCompatActivity {
         detail = PageDetailBinding.inflate(getLayoutInflater(), shell.content, false);
         detail.detailBack.setOnClickListener(view -> getOnBackPressedDispatcher().onBackPressed());
         detail.favorite.setOnClickListener(view -> {
-            if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
-                requestSignIn();
-                return;
-            }
             Heritage entry = model.detail.getValue();
             if (entry == null || entry.id != id) return;
-            model.toggleFavorite(entry);
+            if (model.isLegacyFavorite(id)) showLegacyFavorite(entry);
+            else if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
+            else model.setCloudFavorite(entry, !model.isFavorite(id));
         });
         detail.retry.setOnClickListener(view -> model.openHeritage(id));
         replace(detail.getRoot(), true);
@@ -463,11 +464,31 @@ public final class MainActivity extends AppCompatActivity {
         visible(detail.sourcesList, any);
     }
 
+    private void showLegacyFavorite(Heritage entry) {
+        String scope = model.profileScope();
+        boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
+        var dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(entry.title)
+                .setMessage(signedIn ? R.string.my_local_favorite_prompt : R.string.my_guest_favorite_prompt)
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.catalog_unfavorite,
+                        (d, action) -> model.resolveLegacyFavorite(entry, scope, false));
+        if (signedIn) {
+            dialog.setPositiveButton(R.string.my_upload_cloud,
+                    (d, action) -> model.resolveLegacyFavorite(entry, scope, true));
+        }
+        dialog.show();
+    }
+
     private void renderFavorite(boolean selected) {
         var button = detail.favorite;
+        boolean local = model.isLegacyFavorite(detailId);
+        selected = selected || local;
         button.setSelected(selected);
-        button.setText(selected ? R.string.catalog_favorited : R.string.catalog_favorite);
-        button.setContentDescription(getString(selected ? R.string.catalog_unfavorite : R.string.catalog_favorite));
+        button.setText(local ? R.string.my_local_favorite
+                : selected ? R.string.catalog_favorited : R.string.catalog_favorite);
+        button.setContentDescription(getString(local ? R.string.my_local_favorite
+                : selected ? R.string.catalog_unfavorite : R.string.catalog_favorite));
         button.setIconResource(selected ? R.drawable.ic_catalog_bookmark_filled : R.drawable.ic_catalog_bookmark);
         int tint = MaterialColors.getColor(button, selected
                 ? com.google.android.material.R.attr.colorPrimary
@@ -593,7 +614,9 @@ public final class MainActivity extends AppCompatActivity {
             openMyPage(MyPage.WORKS);
         });
         profile.personality.setOnClickListener(view -> {
-            startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
+            // Only confirmed cloud IDs may be used for an authenticated recommendation.
+            var entries = Boolean.TRUE.equals(model.signedIn.getValue()) ? model.favorites() : model.localFavorites();
+            startActivity(PersonalityActivity.intent(this, model.profileScope(), entries));
         });
         profile.assistant.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.my_assistant).setMessage(R.string.my_assistant_pending)
@@ -662,20 +685,27 @@ public final class MainActivity extends AppCompatActivity {
         visible(collection.action, false);
         if (myPage == MyPage.FAVORITES) {
             CatalogAdapter adapter = (CatalogAdapter) collection.cards.getAdapter();
-            if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
-                adapter.submitList(Collections.emptyList());
-                showText(collection.note, getString(R.string.my_login_for_favorites));
+            boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
+            var local = model.localFavorites();
+            var favorites = new ArrayList<CatalogAdapter.Slot>();
+            if (signedIn) {
+                for (Heritage entry : model.favorites()) favorites.add(new CatalogAdapter.Slot(entry.id, entry));
+            }
+            for (Heritage entry : local) favorites.add(new CatalogAdapter.Slot(entry.id, entry));
+            adapter.submitList(favorites);
+            if (!signedIn) {
+                showText(collection.note, getString(local.isEmpty() ? R.string.my_login_for_favorites
+                        : R.string.my_guest_favorites));
                 collection.action.setText(R.string.login);
                 collection.action.setOnClickListener(view -> requestSignIn());
                 visible(collection.action, true);
                 return;
             }
-            var favorites = new ArrayList<CatalogAdapter.Slot>();
-            for (Heritage entry : model.favorites()) favorites.add(new CatalogAdapter.Slot(entry.id, entry));
-            adapter.submitList(favorites);
             String note = model.favoritesNote.getValue();
             if (Boolean.TRUE.equals(model.favoritesLoading.getValue())) {
                 note = getString(R.string.my_loading_favorites);
+            } else if (note == null && !local.isEmpty()) {
+                note = getString(R.string.my_local_favorites, local.size());
             } else if (note == null && favorites.isEmpty()) {
                 note = getString(R.string.my_empty_favorites);
             }

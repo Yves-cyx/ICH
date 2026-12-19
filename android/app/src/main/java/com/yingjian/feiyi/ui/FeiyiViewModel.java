@@ -1,6 +1,7 @@
 package com.yingjian.feiyi.ui;
 
 import android.app.Application;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
@@ -48,6 +49,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
     Work draft = new Work();
 
     private final Repository repository;
+    private final LegacyFavorites legacyFavorites;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> togglingFavorites = new HashSet<>();
@@ -61,6 +63,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
     public FeiyiViewModel(@NonNull Application app) {
         super(app);
         repository = new Repository(app);
+        var old = app.getSharedPreferences("catalog_favorites", Context.MODE_PRIVATE);
+        legacyFavorites = new LegacyFavorites(key -> old.getBoolean(key, false),
+                key -> old.edit().remove(key).apply());
         session = repository.session();
         favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
@@ -140,6 +145,12 @@ public final class FeiyiViewModel extends AndroidViewModel {
         return ids != null && ids.contains(id);
     }
 
+    boolean isLegacyFavorite(long id) { return legacyFavorites.contains(favoriteAccount, id); }
+
+    List<Heritage> localFavorites() {
+        return legacyFavorites.localItems(favoriteAccount, catalog.getValue());
+    }
+
     String profileScope() { return favoriteAccount; }
 
     List<Heritage> favorites() {
@@ -161,6 +172,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         execute(() -> repository.listFavorites(token, null, null).items, items -> {
             Set<Long> ids = new LinkedHashSet<>(items.size());
             for (Heritage item : items) ids.add(item.id);
+            legacyFavorites.acknowledge(favoriteAccount, items);
             favoriteItems.setValue(Collections.unmodifiableList(new ArrayList<>(items)));
             favoriteIds.setValue(Collections.unmodifiableSet(ids));
             favoritesLoaded = true;
@@ -176,9 +188,20 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
-    void toggleFavorite(Heritage entry) {
+    void resolveLegacyFavorite(Heritage entry, String scope, boolean upload) {
+        // A login change or cloud refresh may have happened while the dialog was open.
+        if (!scope.equals(favoriteAccount) || !isLegacyFavorite(entry.id) || togglingFavorites.contains(entry.id)) return;
+        if (upload) {
+            setCloudFavorite(entry, true);
+        } else {
+            legacyFavorites.discard(scope, entry.id);
+            applyFavoriteChange(entry, false);
+            message.setValue("已取消本机收藏");
+        }
+    }
+
+    void setCloudFavorite(Heritage entry, boolean add) {
         if (session.isEmpty() || entry == null || !togglingFavorites.add(entry.id)) return;
-        boolean add = !isFavorite(entry.id);
         long id = entry.id;
         String token = session;
         execute(() -> {
@@ -187,6 +210,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
             return add;
         }, saved -> {
             togglingFavorites.remove(id);
+            legacyFavorites.discard(favoriteAccount, id);
             applyFavoriteChange(entry, saved);
             message.setValue(saved ? "已收藏" : "已取消收藏");
         }, error -> {

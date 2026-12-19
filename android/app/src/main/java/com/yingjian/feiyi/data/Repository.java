@@ -105,7 +105,9 @@ public final class Repository implements AutoCloseable {
     }
 
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
-    public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
+    public Profile saveProfile(String token, Profile input) throws IOException {
+        return require(api.saveProfile(bearer(token), new ProfileInput(input)));
+    }
     public void changePassword(String token, String currentPassword, String newPassword) throws IOException {
         require(api.changePassword(bearer(token), new PasswordChange(currentPassword, newPassword)));
     }
@@ -158,7 +160,8 @@ public final class Repository implements AutoCloseable {
     }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
-        return require(work.id == 0 ? api.create(bearer(token), work) : api.edit(bearer(token), work.id, work));
+        WorkInput input = new WorkInput(work);
+        return require(work.id == 0 ? api.create(bearer(token), input) : api.edit(bearer(token), work.id, input));
     }
     public void deleteWork(String token, long id) throws IOException { require(api.delete(bearer(token), id)); }
 

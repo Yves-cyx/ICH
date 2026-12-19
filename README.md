@@ -10,6 +10,20 @@
 4. 查看 [功能清单](docs/功能清单.md) 和 [统一接口文档](docs/接口文档.md)，了解完成状态和联调方式。
 5. 按 [协作流程](CONTRIBUTING.md) 开分支、提 PR、合并交接。
 
+## 集成检查与打包
+
+在仓库根目录运行以下 PowerShell 命令。接口声明检查不需要启动后端。注册、同步和首次加载图鉴需要可用的服务。未联网时可直接进入「体验」。
+
+```powershell
+py -3 scripts/check-api.py
+Set-Location android
+.\gradlew.bat :app:assembleDebug :app:assembleWaterfallPreview :app:assembleRelease
+.\gradlew.bat :app:testDebugUnitTest :app:testWaterfallPreviewUnitTest :app:testReleaseUnitTest
+.\gradlew.bat :app:lintDebug :app:lintWaterfallPreview :app:lintRelease
+```
+
+APK 在 `android/app/build/outputs/apk/`。Debug 和 Release 共用包名，Release 默认未签名。独立版可以与主应用并存。详见 [24 项接口文档](docs/接口文档.md)。
+
 ## 水帘洞手势戏台测试
 
 测试手机可安装独立预览包，无需登录。参见[真机测试流程与排错](docs/水帘洞真机测试.md)和[构建及素材说明](docs/水帘洞手势戏台.md)。
