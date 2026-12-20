@@ -61,6 +61,19 @@ final class CatalogCoverLoader {
         if (url != null && url.equals(image.getTag())) return;
 
         image.setTag(url);
+        int localCover = entry == null || entry.artKey == null ? 0 : switch (entry.artKey) {
+            case "tie_dye" -> R.drawable.craft_dye_photo;
+            case "wood_type" -> R.drawable.craft_type_photo;
+            case "carved_lacquer" -> R.drawable.catalog_lacquer;
+            default -> 0;
+        };
+        if (url == null && localCover != 0) {
+            art.setVisibility(View.GONE);
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setImageResource(localCover);
+            image.setVisibility(View.VISIBLE);
+            return;
+        }
         boolean hasArtwork = entry != null && entry.artKey != null && !entry.artKey.trim().isEmpty();
         if (hasArtwork) art.setArtwork(entry.artKey);
         art.setVisibility(hasArtwork ? View.VISIBLE : View.GONE);

@@ -60,12 +60,25 @@ for endpoint in ("/api/heritage", "/api/me/favorites", "/api/craft-works"):
     assert "X-Total-Count" in api_paths[endpoint]["get"]["responses"]["200"]["headers"]
 assert {"put", "delete"} <= api_paths["/api/me/favorites/{heritageId}"].keys()
 entries = call("GET", "/api/heritage")["data"]
-assert len(entries) >= 56, len(entries)
+assert len(entries) >= 59, len(entries)
 assert call("GET", "/api/heritage/" + str(entries[0]["id"]))["data"]["description"]
 by_id = {entry["id"]: entry for entry in entries}
 assert by_id[1]["features"] and by_id[1]["background"]
 assert any(e["type"] == "stage" for e in by_id[1]["experiences"])
 assert any(e["type"] == "viewer" and e["assetId"] == "shadow-figure" for e in by_id[1]["experiences"])
+for entry_id, kind, asset in (
+    (3, "drawing", "paper_cut"),
+    (5, "viewer", "kangxi-blue-white-vase"),
+    (6, "viewer", "met-prince-lu-guqin"),
+    (25, "viewer", "fitzwilliam-cloisonne-censer"),
+    (57, "drawing", "tie_dye"),
+    (58, "drawing", "wood_type"),
+    (59, "viewer", "qianlong-carved-lacquer-box"),
+):
+    detail = call("GET", f"/api/heritage/{entry_id}")["data"]
+    link = {"type": kind, "assetId": asset}
+    assert link in by_id[entry_id]["experiences"] and link in detail["experiences"], (entry_id, asset)
+assert by_id[59]["artKey"] == "carved_lacquer" and by_id[59].get("coverUrl") is None
 assert by_id[7]["sources"] and by_id[7]["sources"][0]["url"].startswith("https://")
 cover_url = by_id[7]["coverUrl"]
 assert cover_url and cover_url.startswith("/images/heritage/"), cover_url

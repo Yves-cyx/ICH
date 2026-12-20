@@ -70,6 +70,8 @@ public final class FeiyiViewModel extends AndroidViewModel {
         favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
         preferences.setValue(repository.cachedPreferences());
+        // Read the public catalog before any account sync can block the I/O worker.
+        execute(repository::cachedCatalog, catalog::setValue, error -> catalogNote.setValue(explain(error)));
         if (!session.isEmpty()) {
             loadFavorites(false);
             loadPreferences();
@@ -112,25 +114,26 @@ public final class FeiyiViewModel extends AndroidViewModel {
     }
 
     void loadCatalog() {
-        int requestGeneration = generation;
         catalogNote.setValue(null);
-        execute(() -> {
-            var cached = repository.cachedCatalog();
-            if (!cached.isEmpty()) main.post(() -> {
-                if (generation == requestGeneration) catalog.setValue(cached);
-            });
-            return repository.refreshCatalog();
-        }, entries -> {
+        execute(repository::refreshCatalog, entries -> {
             catalog.setValue(entries);
-            if (entries.isEmpty()) catalogNote.setValue("目录暂时没有内容");
+            catalogNote.setValue(entries.isEmpty() ? "目录暂时没有内容" : null);
         }, error -> catalogNote.setValue(catalog.getValue().isEmpty()
                 ? explain(error) : "离线浏览 · 正在显示上次加载的目录"));
     }
 
     void openHeritage(long id) {
         openDetail = id;
-        detail.setValue(null);
         detailNote.setValue(null);
+        // The catalog already contains the full Room rows. Opening one should
+        // not wait behind a pending network refresh on the single I/O worker.
+        for (Heritage entry : catalog.getValue()) {
+            if (entry.id == id && entry.description != null && !entry.description.isEmpty()) {
+                detail.setValue(entry);
+                return;
+            }
+        }
+        detail.setValue(null);
         int requestGeneration = generation;
         execute(() -> {
             Heritage cached = repository.cachedDetail(id);

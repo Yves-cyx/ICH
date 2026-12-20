@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -32,6 +33,8 @@ import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.databinding.*;
 import com.yingjian.feiyi.feature.craft.CraftWorks;
 import com.yingjian.feiyi.navigation.AppNavigator;
+import com.yingjian.feiyi.navigation.ExperienceLinks;
+import com.yingjian.feiyi.navigation.ExperienceLinks.Target;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,13 +42,14 @@ import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private static final int CATALOG_SLOTS = 50;
-    private enum Experience { STAGE, CREATE }
+    private enum Experience { HOME, STAGE, CREATE }
     private enum MyPage { HOME, FAVORITES, WORKS }
 
     private ActivityMainBinding shell;
     private FeiyiViewModel model;
     private PageAuthBinding auth;
     private PageDiscoverBinding discover;
+    private PageExploreBinding explore;
     private PageStageBinding stage;
     private PageProfileBinding profile;
     private PageMyCollectionBinding collection;
@@ -68,7 +72,9 @@ public final class MainActivity extends AppCompatActivity {
     private Parcelable catalogPosition;
     private long detailId;
     private String appliedAccent = "cinnabar";
-    private Experience experience = Experience.STAGE;
+    private Experience experience = Experience.HOME;
+    private int exploreScroll;
+    private int detailScroll;
     private final ActivityResultLauncher<String> chooseAvatar = registerForActivityResult(
             new ActivityResultContracts.GetContent(), uri -> {
                 if (uri == null) return;
@@ -119,13 +125,15 @@ public final class MainActivity extends AppCompatActivity {
             cloudWorks = savedState.getBoolean("myCloud");
             pendingWorkExport = savedState.getString("myWorkExport");
             myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
-            experience = Experience.CREATE.name().equals(savedState.getString("experience"))
-                    ? Experience.CREATE : Experience.STAGE;
+            experience = Experience.valueOf(savedState.getString("experience", Experience.HOME.name()));
+            exploreScroll = savedState.getInt("exploreScroll");
+            detailScroll = savedState.getInt("detailScroll");
+            shell.navigation.setSelectedItemId(tab);
         }
         shell.navigation.setOnItemSelectedListener(item -> {
             detailId = 0;
             int selected = item.getItemId();
-            if (selected == R.id.tab_stage && tab != selected) experience = Experience.STAGE;
+            experience = Experience.HOME;
             if (selected == R.id.tab_profile && tab != selected) myPage = MyPage.HOME;
             tab = selected;
             showTab();
@@ -139,13 +147,17 @@ public final class MainActivity extends AppCompatActivity {
         });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (detailId != 0) {
-                    detailId = 0;
-                    showTab();
-                } else if (auth != null && registering) {
+                if (auth != null && registering) {
                     setRegisterMode(false);
                 } else if (auth != null) {
                     authRequested = false;
+                    showCurrentPage();
+                } else if (experience != Experience.HOME) {
+                    hideKeyboard();
+                    experience = Experience.HOME;
+                    showCurrentPage();
+                } else if (detailId != 0) {
+                    detailId = 0;
                     showTab();
                 } else if (tab == R.id.tab_profile && myPage != MyPage.HOME) {
                     openMyPage(MyPage.HOME);
@@ -166,11 +178,7 @@ public final class MainActivity extends AppCompatActivity {
                 return;
             }
             if (signedIn) authRequested = false;
-            if (detailId != 0) showDetail(detailId);
-            else {
-                if (shell.navigation.getSelectedItemId() == tab) showTab();
-                else shell.navigation.setSelectedItemId(tab);
-            }
+            showCurrentPage();
         });
         model.busy.observe(this, busy -> {
             visible(shell.progress, busy);
@@ -241,7 +249,7 @@ public final class MainActivity extends AppCompatActivity {
             authRequested = false;
             registering = false;
             hideKeyboard();
-            showTab();
+            showCurrentPage();
         });
         showText(auth.error, model.authError.getValue());
         auth.submit.setEnabled(!Boolean.TRUE.equals(model.busy.getValue()));
@@ -254,6 +262,13 @@ public final class MainActivity extends AppCompatActivity {
         auth.switchMode.setText(enabled ? R.string.back_to_login : R.string.register);
     }
 
+    // The studio can sit above the experience home, a catalog entry or a saved work.
+    private void showCurrentPage() {
+        if (experience != Experience.HOME) openStudio(experience);
+        else if (detailId != 0) showDetail(detailId);
+        else showTab();
+    }
+
     private void showTab() {
         clearPage();
         visible(shell.toolbar, true);
@@ -262,8 +277,7 @@ public final class MainActivity extends AppCompatActivity {
         shell.toolbar.setNavigationOnClickListener(null);
         shell.toolbar.setTitle(R.string.app_name);
         if (tab == R.id.tab_stage) {
-            shell.toolbar.setTitle(R.string.experience);
-            showExperience();
+            showExplore();
         } else if (tab == R.id.tab_profile) {
             shell.toolbar.setTitle(R.string.profile);
             if (myPage == MyPage.HOME) showProfile();
@@ -347,6 +361,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showDetail(long id) {
         clearPage();
+        if (detailId != id) detailScroll = 0;
         detailId = id;
         visible(shell.toolbar, false);
         visible(shell.navigation, false);
@@ -388,7 +403,13 @@ public final class MainActivity extends AppCompatActivity {
             boolean hasBackground = entry.background != null && !entry.background.trim().isEmpty();
             visible(detail.backgroundHeading, hasBackground);
             showText(detail.background, hasBackground ? entry.background.trim() : null);
-            renderDetailExperiences(entry.experiences);
+            renderDetailExperiences(entry);
+            if (detailScroll > 0) {
+                var scroll = detail.detailScroll;
+                int y = detailScroll;
+                detailScroll = 0;
+                scroll.post(() -> scroll.scrollTo(0, y));
+            }
             renderDetailSources(entry.sources);
             renderFavorite(model.isFavorite(detailId));
         } else {
@@ -406,36 +427,40 @@ public final class MainActivity extends AppCompatActivity {
         visible(detail.retry, note != null);
     }
 
-    private void renderDetailExperiences(List<HeritageExperience> experiences) {
-        detail.experiencesList.removeAllViews();
-        boolean has = experiences != null && !experiences.isEmpty();
-        visible(detail.experiencesHeading, has);
-        visible(detail.experiencesList, has);
-        if (!has) return;
-        for (HeritageExperience exp : experiences) {
-            if (exp == null || exp.type == null) continue;
-            var button = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            if ("stage".equals(exp.type)) {
-                button.setText(R.string.catalog_experience_stage);
-                button.setOnClickListener(v -> {
-                    detailId = 0;
-                    experience = Experience.STAGE;
-                    shell.navigation.setSelectedItemId(R.id.tab_stage);
+    private void renderDetailExperiences(Heritage entry) {
+        List<ExperienceLinks.Link> links = ExperienceLinks.forEntry(entry);
+        LinearLayout list = detail.experiencesList;
+        list.removeAllViews();
+        visible(detail.experiencesHeading, !links.isEmpty());
+        visible(list, !links.isEmpty());
+        var config = getResources().getConfiguration();
+        int columns = config.screenWidthDp >= 340 * config.fontScale ? 2 : 1;
+        int gap = Math.round(8 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < links.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            list.addView(row);
+            for (int j = i; j < Math.min(i + columns, links.size()); j++) {
+                var link = links.get(j);
+                var button = j == 0 ? new MaterialButton(this) : new MaterialButton(this, null,
+                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                button.setText(switch (link.target()) {
+                    case WATERFALL -> R.string.explore_play;
+                    case STAGE -> R.string.explore_stage;
+                    case CREATE -> R.string.explore_create;
+                    case VIEWER -> R.string.catalog_experience_viewer;
+                    case PAPER -> R.string.craft_paper_entry;
+                    case DYE -> R.string.explore_try_dye;
+                    case TYPE -> R.string.craft_type_title;
+                    case WORKSHOP -> R.string.catalog_experience_drawing;
                 });
-            } else if ("viewer".equals(exp.type)) {
-                button.setText(R.string.catalog_experience_viewer);
-                button.setOnClickListener(v -> AppNavigator.openViewer(this, exp.assetId));
-            } else if ("drawing".equals(exp.type)) {
-                button.setText(R.string.catalog_experience_drawing);
-                button.setOnClickListener(v -> AppNavigator.openCraftWorkshop(this));
-            } else {
-                continue;
+                button.setTag(link.target());
+                button.setPaddingRelative(gap, button.getPaddingTop(), gap, button.getPaddingBottom());
+                button.setOnClickListener(v -> openExperience(link.target(), link.assetId()));
+                var params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                if (j > i) params.setMarginStart(gap);
+                row.addView(button, params);
             }
-            detail.experiencesList.addView(button, new android.widget.LinearLayout.LayoutParams(-2, -2));
         }
-        boolean any = detail.experiencesList.getChildCount() > 0;
-        visible(detail.experiencesHeading, any);
-        visible(detail.experiencesList, any);
     }
 
     private void renderDetailSources(List<HeritageSource> sources) {
@@ -497,7 +522,56 @@ public final class MainActivity extends AppCompatActivity {
         button.setIconTint(ColorStateList.valueOf(tint));
     }
 
-    private void showExperience() {
+    private void showExplore() {
+        visible(shell.toolbar, false);
+        explore = PageExploreBinding.inflate(getLayoutInflater(), shell.content, false);
+        var config = getResources().getConfiguration();
+        // Keep enlarged text on the clear side of the artwork.
+        if (Math.min(560, config.screenWidthDp) < 342 * config.fontScale) {
+            explore.playTitle.setText(R.string.explore_waterfall_compact);
+            explore.galleryLabel.setText(R.string.explore_gallery_compact);
+            explore.createLabel.setText(R.string.explore_create_compact);
+            explore.playAction.setCompoundDrawablesRelative(null, null, null, null);
+            var params = (LinearLayout.LayoutParams) explore.playAction.getLayoutParams();
+            params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        }
+        explore.exploreWaterfall.setOnClickListener(v -> openExperience(Target.WATERFALL, null));
+        explore.exploreGallery.setOnClickListener(v -> openExperience(Target.VIEWER, null));
+        explore.exploreCreate.setOnClickListener(v -> openExperience(Target.CREATE, null));
+        explore.exploreWorkshop.setOnClickListener(v -> openExperience(Target.WORKSHOP, null));
+        explore.explorePaper.setOnClickListener(v -> openExperience(Target.PAPER, null));
+        explore.exploreDye.setOnClickListener(v -> openExperience(Target.DYE, null));
+        explore.exploreType.setOnClickListener(v -> openExperience(Target.TYPE, null));
+        explore.exploreStage.setOnClickListener(v -> openExperience(Target.STAGE, null));
+        var page = explore.getRoot();
+        replace(page, true);
+        if (exploreScroll > 0) page.post(() -> page.scrollTo(0, exploreScroll));
+    }
+
+    private void openExperience(Target target, String assetId) {
+        switch (target) {
+            case WATERFALL -> AppNavigator.openWaterfall(this);
+            case VIEWER -> AppNavigator.openViewer(this, assetId);
+            case CREATE -> openStudio(Experience.CREATE);
+            case STAGE -> openStudio(Experience.STAGE);
+            case WORKSHOP -> AppNavigator.openCraftWorkshop(this);
+            case PAPER -> AppNavigator.openPaper(this);
+            case DYE -> AppNavigator.openDye(this);
+            case TYPE -> AppNavigator.openType(this);
+        }
+    }
+
+    private void openStudio(Experience mode) {
+        clearPage();
+        experience = mode;
+        visible(shell.toolbar, true);
+        visible(shell.navigation, false);
+        shell.toolbar.setTitle(R.string.explore_studio);
+        shell.toolbar.setNavigationIcon(R.drawable.ic_back);
+        shell.toolbar.getNavigationIcon().mutate().setTint(MaterialColors.getColor(shell.toolbar,
+                com.google.android.material.R.attr.colorOnSurface));
+        shell.toolbar.setNavigationContentDescription(R.string.back);
+        shell.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
@@ -990,8 +1064,7 @@ public final class MainActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this).setTitle(work.name).setItems(choices, (dialog, index) -> {
             if (index == 0) {
                 model.draft = work.copy();
-                shell.navigation.setSelectedItemId(R.id.tab_stage);
-                setExperience(Experience.CREATE);
+                openStudio(Experience.CREATE);
             } else {
                 new MaterialAlertDialogBuilder(this).setTitle("删除这件皮影作品？")
                         .setNegativeButton(R.string.cancel, null)
@@ -1001,16 +1074,19 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void clearPage() {
-        rememberCatalogPosition();
+        rememberPosition();
         auth = null;
         discover = null;
+        explore = null;
         stage = null;
         profile = null;
         collection = null;
         detail = null;
     }
 
-    private void rememberCatalogPosition() {
+    private void rememberPosition() {
+        if (explore != null) exploreScroll = explore.getRoot().getScrollY();
+        if (detail != null) detailScroll = detail.detailScroll.getScrollY();
         if (discover != null && discover.items.getLayoutManager() != null) {
             catalogPosition = discover.items.getLayoutManager().onSaveInstanceState();
         }
@@ -1040,11 +1116,13 @@ public final class MainActivity extends AppCompatActivity {
     private String value(TextView field) { return field.getText() == null ? "" : field.getText().toString(); }
 
     @Override protected void onSaveInstanceState(Bundle out) {
-        rememberCatalogPosition();
+        rememberPosition();
         out.putInt("tab", tab);
         out.putString("catalogQuery", catalogQuery);
         out.putParcelable("catalogPosition", catalogPosition);
         out.putLong("detail", detailId);
+        out.putInt("detailScroll", detailScroll);
+        out.putInt("exploreScroll", exploreScroll);
         out.putBoolean("register", registering);
         out.putBoolean("lit", lit);
         out.putBoolean("myAuth", authRequested);

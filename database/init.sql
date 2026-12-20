@@ -253,6 +253,35 @@ UPDATE heritage
 SET cover_url = CONCAT('/images/heritage/heritage-', LPAD(id, 2, '0'), '.jpg')
 WHERE id BETWEEN 7 AND 56 AND cover_url IS NULL;
 
+-- 工坊和展馆条目的文字、来源和入口随新记录一起写入。旧库已有同 ID 时保留整条原记录。
+INSERT IGNORE INTO heritage
+  (id, title, category, region, summary, description, art_key, cover_url, features, background, sources, experiences)
+VALUES
+  (57, '白族扎染技艺', '工艺', '云南 · 大理',
+   '一针一线扎起白布，入靛染蓝，拆线见花。',
+   '在大理周城，白族手艺人先在白布上描出花样，沿着纹样缝扎，再把布浸入染缸。扎紧的地方不容易染上蓝色。拆开线结，原先藏在褶皱里的白色就成了花纹。',
+   'tie_dye', NULL,
+   '扎染常用植物蓝靛。线结的松紧、布料的叠法都会影响染液渗入的深浅。展开布面时，可以留意花纹边缘由蓝到白的过渡。',
+   '扎染古称“绞缬”。云南大理周城村以手工织染闻名，花草等自然形态常出现在当地的扎染纹样中。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-26 · 2006","url":"https://www.ihchina.cn/project_details/14304.html"}]' AS JSON),
+   CAST('[{"type":"drawing","assetId":"tie_dye"}]' AS JSON)),
+  (58, '木活字印刷技术', '工艺', '浙江 · 瑞安',
+   '一字一块木，排成一页，印完再拆开。',
+   '在瑞安东源村，谱师从字盘中捡出需要的木活字，逐行排成书版。校对后刷墨、覆纸、刷印，揭开纸张，一页宗谱便有了清晰的字迹。',
+   'wood_type', NULL,
+   '工匠把木料制成字模，逐字书写、雕刻。每个字都能单独取放，印完一页，拆下的字还可以用来排下一页。',
+   '东源村的木活字印刷与编修宗谱相伴。当地把用木活字编印宗谱的手艺称作“梓辑”。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-135 · 2008","url":"https://www.ihchina.cn/project_details/14566.html"},{"title":"中国活字印刷术资源采集成果 · 概述篇","url":"https://www.ihchina.cn/project_details/28312"}]' AS JSON),
+   CAST('[{"type":"drawing","assetId":"wood_type"}]' AS JSON)),
+  (59, '北京雕漆技艺', '工艺', '北京',
+   '层层髹漆，待漆层积厚，再下刀雕出起伏的纹样。',
+   '北京雕漆的花纹藏在一层层漆里。工匠在器物的胎体上反复涂刷天然漆，积出足够的厚度，再用刀刻出图案。转动展馆里的乾隆雕漆龙纹盒，看看光线掠过盒盖时，龙纹与底纹之间有哪些高低变化。',
+   'carved_lacquer', NULL,
+   '髹漆是把漆涂在器物表面。漆层积得越厚，雕刻时可利用的深度就越大。细看纹样的边缘，可以辨认出刀刻留下的转折。',
+   '元、明、清三代，南北各地的雕漆技法在北京交融。1904 年，萧乐安和李茂隆在北京开办雕漆作坊“继古斋”。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-50 · 2006","url":"https://www.ihchina.cn/project_details/14357.html"}]' AS JSON),
+   CAST('[{"type":"viewer","assetId":"qianlong-carved-lacquer-box"}]' AS JSON));
+
 -- 补齐非遗详情扩展字段（仅填充 NULL，保留已有人工编辑值）。
 UPDATE heritage SET features = COALESCE(features, '艺人隔着幕布操纵影偶，灯光把形象投在幕上，配合唱腔和乐器讲述故事。'), background = COALESCE(background, '流传于陕西 · 华县等地，2011 年列入联合国教科文组织人类非物质文化遗产代表作名录。皮影戏以兽皮或纸板制成的影偶为主角。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"stage","assetId":"shadow-figure"},{"type":"viewer","assetId":"shadow-figure"}]' AS JSON)) WHERE id = 1;
 UPDATE heritage SET features = COALESCE(features, '织造时，拽花工在织机上方提起经线，织手在下方按纹样配色穿梭，两人配合才能完成复杂图案。'), background = COALESCE(background, '南京云锦属工艺类传统非物质文化遗产，代表地区为江苏 · 南京。南京云锦以色彩层次丰富、纹样庄重著称。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 2;

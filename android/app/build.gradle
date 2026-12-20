@@ -15,8 +15,8 @@ android {
         // CameraX's x86_64 library even though Hand Landmarker has no matching binary.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86' }
         targetSdk = 34
-        versionCode = 4
-        versionName = '1.0.2'
+        versionCode = 5
+        versionName = '1.0.3'
         buildConfigField 'String', 'API_URL', "\"${configuredApi ?: 'https://127.0.0.1:8096/'}\""
     }
 
