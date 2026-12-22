@@ -143,6 +143,8 @@ public final class JourneyRunner extends Instrumentation {
             if (i%9 == 0) {
                 report((10*i)+" degrees, mean RGB delta "+change);
                 capture("orbit-"+(10*i));
+                String expected = i == 36 ? "正面 ·" : i == 18 ? "背面 ·" : "侧面 ·";
+                await(expected, 1000);
             }
             previous = now;
         }

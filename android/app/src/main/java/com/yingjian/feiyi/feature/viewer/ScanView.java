@@ -40,6 +40,11 @@ final class ScanView extends GLSurfaceView {
     private final ScanRenderer renderer;
     private final ScaleGestureDetector pinch;
     private final Runnable onGesture;
+    private Consumer<Camera> dragListener;
+
+    void onCameraDragged(Consumer<Camera> listener) {
+        dragListener=listener;
+    }
     private final int touchSlop;
     private ValueAnimator transition, focusTransition, puppetTransition;
     private int pointer=-1;
@@ -257,7 +262,9 @@ final class ScanView extends GLSurfaceView {
                         float sensitivity=.009f/getResources().getDisplayMetrics().density;
                         float yaw=(current.yaw-(x-lastX)*sensitivity)%TURN;
                         float pitch=clamp(current.pitch+(y-lastY)*sensitivity,-1.49f,1.49f);
-                        apply(new Camera(yaw,pitch,current.distance,current.center));
+                        Camera next=new Camera(yaw,pitch,current.distance,current.center);
+                        apply(next);
+                        if(dragListener!=null) dragListener.accept(next);
                         lastX=x; lastY=y;
                     }
                 }
