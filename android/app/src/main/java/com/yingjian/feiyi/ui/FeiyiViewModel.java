@@ -51,6 +51,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<List<CraftWork>> craftWorks = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Work> savedWork = new MutableLiveData<>();
     Work draft = new Work();
+    final LanternPlay play = new LanternPlay();
 
     private final Repository repository;
     private final LegacyFavorites legacyFavorites;
@@ -124,6 +125,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         worksLoading.setValue(false);
         clearFavorites();
         draft = new Work();
+        play.reset();
         signedIn.setValue(false);
     }
 

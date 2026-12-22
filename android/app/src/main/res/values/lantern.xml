@@ -1,0 +1,50 @@
+<resources>
+    <style name="LanternLink" parent="">
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="LanternSmall" parent="LanternLink">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+    <style name="LanternChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="chipCornerRadius">22dp</item>
+        <item name="chipStrokeWidth">0dp</item>
+    </style>
+    <string name="lantern_moving">拖动影人调整位置</string>
+    <string name="lantern_to_stage">登台试演 ↗</string>
+    <string name="lantern_to_create">皮影创作 ↗</string>
+    <string name="lantern_stage">灯影戏台</string>
+    <string name="lantern_bow">揖礼</string>
+    <string name="lantern_salute">亮相</string>
+    <string name="lantern_step">走场</string>
+    <string name="lantern_flip">翻面</string>
+    <string name="lantern_set">换景</string>
+    <string name="lantern_lit">暗灯</string>
+    <string name="lantern_dim">亮灯</string>
+    <string name="lantern_duet">对戏</string>
+    <string name="lantern_solo">独角</string>
+    <string name="lantern_reset">归位</string>
+    <string name="lantern_waterfall">水帘洞</string>
+    <string name="lantern_gallery">看展品</string>
+    <string name="lantern_workshop">去工坊</string>
+    <string name="lantern_play_hint">%1$s · 拖动影人，试一段身法。</string>
+    <string name="lantern_edit_hint">拖动影人摆好身段，选色、转动，再为作品题名。</string>
+    <string-array name="lantern_views">
+        <item>山水</item>
+        <item>素绢</item>
+        <item>月色</item>
+    </string-array>
+</resources>

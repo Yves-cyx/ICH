@@ -69,7 +69,6 @@ public final class MainActivity extends AppCompatActivity {
     private LocalWorksAdapter localWorkCards;
     private String pendingWorkExport;
     private boolean registering;
-    private boolean lit;
     private boolean updatingStage;
     private boolean catalogRequested;
     private boolean authRequested;
@@ -178,7 +177,6 @@ public final class MainActivity extends AppCompatActivity {
             tab = savedState.getInt("tab", R.id.tab_discover);
             detailId = savedState.getLong("detail");
             registering = savedState.getBoolean("register");
-            lit = savedState.getBoolean("lit");
             authRequested = savedState.getBoolean("myAuth");
             assistantAfterLogin = savedState.getBoolean("assistantAfterLogin");
             assistantTopic = savedState.getString("assistantTopic");
@@ -718,14 +716,42 @@ public final class MainActivity extends AppCompatActivity {
         shell.toolbar.setNavigationContentDescription(R.string.back);
         shell.toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
-        stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
+        LanternPlay play = model.play;
+        boolean landscape = getResources().getConfiguration().orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        stage.stageView.setClipToOutline(true);
+        if (landscape) {
+            stage.getRoot().setOrientation(LinearLayout.HORIZONTAL);
+            stage.stageView.setLayoutParams(new LinearLayout.LayoutParams(0, -1, .56f));
+            var params = new LinearLayout.LayoutParams(0, -1, .44f);
+            params.setMarginStart(Math.round(16 * getResources().getDisplayMetrics().density));
+            stage.controls.setLayoutParams(params);
+        }
+        stage.stage.setOnClickListener(view -> {
+            play.take(model.draft);
+            setExperience(Experience.STAGE);
+        });
+        stage.flip.setOnClickListener(v -> { play.flip(); renderStage(); });
+        stage.bow.setOnClickListener(v -> stage.stageView.animatePose(LanternPlay.Action.BOW));
+        stage.salute.setOnClickListener(v -> stage.stageView.animatePose(LanternPlay.Action.SALUTE));
+        stage.walk.setOnClickListener(v -> stage.stageView.animatePose(LanternPlay.Action.STEP));
+        stage.duet.setOnClickListener(v -> {
+            play.pair = !play.pair;
+            play.actor.x = play.pair ? .30f : .50f;
+            renderStage();
+        });
+        stage.scenePicker.setOnClickListener(v -> {
+            play.backdrop = (play.backdrop + 1) % getResources().getStringArray(R.array.lantern_views).length;
+            renderStage();
+        });
+        stage.resetStage.setOnClickListener(v -> { play.reset(); renderStage(); });
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
         stage.askGuide.setOnClickListener(v -> openAssistant("皮影戏"));
         stage.waterfall.setOnClickListener(view -> AppNavigator.openWaterfall(this));
         stage.workshop.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
         stage.light.setOnClickListener(view -> {
-            lit = !lit;
+            play.lit = !play.lit;
             renderStage();
             stage.stageView.setAlpha(.72f);
             stage.stageView.animate().alpha(1f).setDuration(240).start();
@@ -733,7 +759,8 @@ public final class MainActivity extends AppCompatActivity {
         stage.shape.setOnCheckedStateChangeListener((group, checked) -> {
             if (updatingStage || checked.isEmpty()) return;
             int id = checked.get(0);
-            model.draft.shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
+            Work changing = experience == Experience.STAGE ? play.actor : model.draft;
+            changing.shape = id == R.id.warrior ? "warrior" : id == R.id.lady ? "lady" : "scholar";
             renderStage();
         });
         stage.palette.setOnCheckedStateChangeListener((group, checked) -> {
@@ -775,7 +802,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void setExperience(Experience next) {
+        hideKeyboard();
         experience = next;
+        stage.controls.scrollTo(0, 0);
         renderStage();
     }
 
@@ -789,20 +818,21 @@ public final class MainActivity extends AppCompatActivity {
         if (stage == null) return;
         boolean playing = experience == Experience.STAGE;
         boolean editing = experience == Experience.CREATE;
-        stage.heading.setText(playing ? R.string.stage_title : R.string.create_title);
-        stage.description.setText(playing ? R.string.stage_copy : R.string.create_copy);
-        select(stage.stage, playing);
-        select(stage.create, editing);
-        visible(stage.light, playing);
-        visible(stage.characters, editing);
+        LanternPlay play = model.play;
+        stage.heading.setText(playing ? R.string.lantern_stage : R.string.create_title);
+        String backdrop = getResources().getStringArray(R.array.lantern_views)[play.backdrop];
+        stage.description.setText(playing ? getString(R.string.lantern_play_hint, backdrop)
+                : getString(R.string.lantern_edit_hint));
+        visible(stage.stage, editing);
+        visible(stage.create, playing);
+        visible(stage.performance, playing);
+        visible(stage.characters, true);
         visible(stage.editor, editing);
-        Work work = model.draft;
-        if (playing) {
-            work = new Work();
-            work.name = "host";
-            work.x = .36f;
-        }
-        stage.stageView.showWork(work, !playing || lit, editing);
+        stage.light.setText(play.lit ? R.string.lantern_lit : R.string.lantern_dim);
+        stage.duet.setText(play.pair ? R.string.lantern_solo : R.string.lantern_duet);
+        Work work = playing ? play.actor : model.draft;
+        if (playing) stage.stageView.perform(play);
+        else stage.stageView.showWork(work, true, true);
         updatingStage = true;
         stage.shape.check("warrior".equals(work.shape) ? R.id.warrior : "lady".equals(work.shape) ? R.id.lady : R.id.scholar);
         if (editing) {
@@ -812,13 +842,6 @@ public final class MainActivity extends AppCompatActivity {
             stage.saveWork.setEnabled(!Boolean.TRUE.equals(model.busy.getValue()));
         }
         updatingStage = false;
-    }
-
-    private void select(MaterialButton button, boolean selected) {
-        int fill = selected ? MaterialColors.getColor(button, com.google.android.material.R.attr.colorPrimaryContainer)
-                : MaterialColors.getColor(button, com.google.android.material.R.attr.colorSurface);
-        button.setBackgroundTintList(ColorStateList.valueOf(fill));
-        button.setSelected(selected);
     }
 
     String journeyOwner() { return model.profileScope(); }
@@ -1336,7 +1359,6 @@ public final class MainActivity extends AppCompatActivity {
         out.putInt("profileScroll", profileScroll);
         out.putInt("exploreScroll", exploreScroll);
         out.putBoolean("register", registering);
-        out.putBoolean("lit", lit);
         out.putBoolean("myAuth", authRequested);
         out.putBoolean("assistantAfterLogin", assistantAfterLogin);
         out.putString("assistantTopic", assistantTopic);
