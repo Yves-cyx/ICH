@@ -34,6 +34,7 @@ import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.databinding.*;
 import com.yingjian.feiyi.feature.craft.CraftWorks;
 import com.yingjian.feiyi.navigation.AppNavigator;
+import com.yingjian.feiyi.feature.sketch.SketchActivity;
 import com.yingjian.feiyi.navigation.ExperienceLinks;
 import com.yingjian.feiyi.navigation.ExperienceLinks.Target;
 import java.util.ArrayList;
@@ -745,6 +746,7 @@ public final class MainActivity extends AppCompatActivity {
             renderStage();
         });
         stage.resetStage.setOnClickListener(v -> { play.reset(); renderStage(); });
+        stage.openSketch.setOnClickListener(v -> startActivity(SketchActivity.intent(this, model.draft.shape, false)));
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
         stage.askGuide.setOnClickListener(v -> openAssistant("皮影戏"));
         stage.waterfall.setOnClickListener(view -> AppNavigator.openWaterfall(this));
@@ -824,6 +826,7 @@ public final class MainActivity extends AppCompatActivity {
         stage.description.setText(playing ? getString(R.string.lantern_play_hint, backdrop)
                 : getString(R.string.lantern_edit_hint));
         visible(stage.stage, editing);
+        visible(stage.openSketch, editing);
         visible(stage.create, playing);
         visible(stage.performance, playing);
         visible(stage.characters, true);
@@ -918,6 +921,7 @@ public final class MainActivity extends AppCompatActivity {
         collection = PageMyCollectionBinding.inflate(getLayoutInflater(), shell.content, false);
         visible(collection.source, works);
         if (works) {
+            collection.sketches.setOnClickListener(v -> startActivity(SketchActivity.intent(this, model.draft.shape, true)));
             collection.cards.setLayoutManager(new LinearLayoutManager(this));
             workCards = new WorksAdapter(this::workMenu);
             cloudCraftCards = new CloudCraftWorksAdapter(this::craftWorkMenu);
@@ -1003,6 +1007,7 @@ public final class MainActivity extends AppCompatActivity {
 
         visible(collection.cards, cloudWorks);
         visible(collection.localCards, !cloudWorks);
+        visible(collection.sketches, !cloudWorks);
         if (!cloudWorks) {
             var localWorks = CraftWorks.listSaved(this);
             localWorkCards.submitList(Arrays.asList(localWorks));

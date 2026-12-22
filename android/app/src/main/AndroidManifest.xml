@@ -49,6 +49,8 @@
             android:name=".feature.craft.PaperCutActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity android:name=".feature.sketch.SketchActivity"
+            android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".feature.viewer.ViewerActivity"
             android:exported="false"

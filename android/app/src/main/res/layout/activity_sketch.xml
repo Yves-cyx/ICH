@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
+        android:layout_width="match_parent" android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_back" app:navigationIconTint="?attr/colorOnSurface"
+        app:navigationContentDescription="@string/back" app:title="@string/ink_title"
+        app:titleTextAppearance="@style/Feiyi.Headline" />
+    <LinearLayout android:id="@+id/desk" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="8dp">
+        <FrameLayout android:id="@+id/mat" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:padding="4dp">
+            <com.yingjian.feiyi.feature.sketch.InkBoard android:id="@+id/board"
+                android:layout_gravity="center" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:elevation="2dp"
+                android:background="@drawable/lantern_back" android:saveEnabled="false"
+                android:contentDescription="@string/ink_paper" />
+        </FrameLayout>
+        <androidx.core.widget.NestedScrollView android:id="@+id/panel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:scrollbars="none">
+          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/label" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center" android:maxLines="1"
+                android:ellipsize="end" android:minHeight="48dp"
+                android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp"
+                android:fontFamily="@font/ich_song" android:text="@string/ink_title_hint"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:id="@+id/tools">
+                <TextView android:id="@+id/black" android:text="@string/ink_black" style="@style/InkTool" />
+                <TextView android:id="@+id/red" android:text="@string/ink_red" style="@style/InkTool" />
+                <TextView android:id="@+id/blue" android:text="@string/ink_blue" style="@style/InkTool" />
+                <TextView android:id="@+id/erase" android:text="@string/ink_eraser" style="@style/InkTool" />
+                <TextView android:id="@+id/undo" android:text="@string/ink_undo" style="@style/InkTool" />
+                <TextView android:id="@+id/redo" android:text="@string/ink_redo" style="@style/InkTool" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/width_text" android:layout_width="100dp"
+                    android:layout_height="wrap_content" android:textSize="13sp"
+                    android:text="@string/ink_width" android:textColor="?attr/colorOnSurfaceVariant" />
+                <com.google.android.material.slider.Slider android:id="@+id/brush_width"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:valueFrom="2" android:valueTo="38" android:stepSize="1"
+                    android:value="2" android:saveEnabled="false"
+                    android:contentDescription="@string/ink_width" app:tickVisible="false" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/opacity_text" android:layout_width="100dp"
+                    android:layout_height="wrap_content" android:textSize="13sp"
+                    android:text="@string/ink_strength" android:textColor="?attr/colorOnSurfaceVariant" />
+                <com.google.android.material.slider.Slider android:id="@+id/strength"
+                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:valueFrom="0" android:valueTo="100" android:stepSize="1"
+                    android:value="0" android:saveEnabled="false"
+                    android:contentDescription="@string/ink_strength" app:tickVisible="false" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:id="@+id/guide_title" android:text="@string/ink_guide" style="@style/InkTool" android:clickable="false" android:focusable="false" />
+                <TextView android:id="@+id/scholar" android:text="@string/scholar" style="@style/InkTool" />
+                <TextView android:id="@+id/warrior" android:text="@string/warrior" style="@style/InkTool" />
+                <TextView android:id="@+id/lady" android:text="@string/lady" style="@style/InkTool" />
+            </LinearLayout>
+          </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</LinearLayout>

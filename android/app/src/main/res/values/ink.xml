@@ -1,0 +1,26 @@
+<resources>
+    <style name="InkTool" parent="LanternLink">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+    </style>
+    <string name="ink_title">皮影临摹</string>
+    <string name="ink_width">笔锋粗细</string>
+    <string name="ink_strength">底稿浓淡</string>
+    <string name="ink_width_value">笔锋粗细  %1$d</string>
+    <string name="ink_opacity_value">底稿浓淡  %1$d%%</string>
+    <string name="ink_guide">底稿</string>
+    <string name="ink_black">墨</string>
+    <string name="ink_red">朱</string>
+    <string name="ink_blue">靛</string>
+    <string name="ink_eraser">橡皮</string>
+    <string name="ink_undo">撤销</string>
+    <string name="ink_redo">重做</string>
+    <string name="ink_paper">临摹画纸。在影人轮廓上滑动落笔。</string>
+    <string name="ink_title_hint">落笔后自动存稿</string>
+    <string name="ink_open">临摹 ↗</string>
+    <string name="ink_library">我的临摹草稿　↗</string>
+    <string name="ink_no_marks">先落一笔，再导出作品。</string>
+    <string name="ink_write_error">本机存稿失败，画面仍保留。请先导出或重试。</string>
+</resources>

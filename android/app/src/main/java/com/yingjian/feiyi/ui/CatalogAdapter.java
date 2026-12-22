@@ -72,6 +72,10 @@ final class CatalogAdapter extends ListAdapter<CatalogAdapter.Slot, CatalogAdapt
 
     static final class Card extends RecyclerView.ViewHolder {
         final ItemHeritageBinding views;
-        Card(ItemHeritageBinding views) { super(views.getRoot()); this.views = views; }
+        Card(ItemHeritageBinding views) {
+            super(views.getRoot());
+            this.views = views;
+            views.photoFrame.setClipToOutline(true);
+        }
     }
 }

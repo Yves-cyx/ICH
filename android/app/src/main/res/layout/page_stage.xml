@@ -7,7 +7,7 @@
     <com.yingjian.feiyi.ui.ShadowArtView android:id="@+id/stage_view"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="0.50" android:background="@drawable/lantern_back"
-        android:clipToOutline="true" android:contentDescription="@string/lantern_moving" />
+        android:contentDescription="@string/lantern_moving" />
 
     <androidx.core.widget.NestedScrollView android:id="@+id/controls"
         android:layout_width="match_parent" android:layout_height="0dp"
@@ -20,6 +20,9 @@
                 android:layout_weight="1" android:layout_height="wrap_content"
                 android:fontFamily="@font/ich_song" android:textColor="?attr/colorOnSurface"
                 android:textSize="23sp" android:layout_marginEnd="4dp" />
+            <TextView android:id="@+id/open_sketch" style="@style/LanternLink"
+                android:layout_width="wrap_content" android:layout_weight="0"
+                android:layout_marginEnd="10dp" android:text="@string/ink_open" />
             <TextView android:id="@+id/stage" style="@style/LanternLink"
                 android:layout_width="wrap_content" android:layout_weight="0"
                 android:text="@string/lantern_to_stage" />

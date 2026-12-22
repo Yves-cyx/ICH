@@ -33,7 +33,7 @@ public final class Passport {
     static final String OWNER = "journeyOwner";
     private static final String VISITS = "exhibits";
 
-    static String bookName(String scope) {
+    public static String bookName(String scope) {
         if (scope == null || scope.isEmpty()) scope = "guest";
         // The existing account namespace contains an API URL. Encode path separators as well as '%'.
         return "passport_v1_" + scope.replace("%", "%25").replace("/", "%2F").replace("\\", "%5C");
