@@ -48,6 +48,7 @@ public final class MainActivity extends AppCompatActivity {
     private enum MyPage { HOME, FAVORITES, WORKS, HISTORY }
 
     private ActivityMainBinding shell;
+    private Snackbar pageNotice;
     private FeiyiViewModel model;
     private PageAuthBinding auth;
     private PageDiscoverBinding discover;
@@ -298,9 +299,10 @@ public final class MainActivity extends AppCompatActivity {
         model.profileNote.observe(this, ignored -> renderProfile());
         model.message.observe(this, message -> {
             if (message == null) return;
-            Snackbar reminder = Snackbar.make(shell.content, message, Snackbar.LENGTH_LONG);
-            if (shell.navigation.isShown()) reminder.setAnchorView(shell.navigation);
-            reminder.show();
+            if (pageNotice != null) pageNotice.dismiss();
+            pageNotice = Snackbar.make(shell.content, message, Snackbar.LENGTH_LONG);
+            if (shell.navigation.isShown()) pageNotice.setAnchorView(shell.navigation);
+            pageNotice.show();
             model.message.setValue(null);
         });
         model.savedWork.observe(this, saved -> {
@@ -1295,6 +1297,11 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void clearPage() {
+        // A detail confirmation is anchored at the bottom while the tab bar is hidden.
+        if (pageNotice != null) {
+            pageNotice.dismiss();
+            pageNotice = null;
+        }
         rememberPosition();
         scene(Page.PLAIN, false);
         visible(shell.progress, false);
