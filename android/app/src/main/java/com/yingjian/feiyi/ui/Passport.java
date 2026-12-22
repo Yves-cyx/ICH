@@ -60,6 +60,19 @@ public final class Passport {
         Toast.makeText(from, "探索护照已盖章  ·  " + stamp.title, Toast.LENGTH_SHORT).show();
     }
 
+    static void read(Activity from, long id) {
+        SharedPreferences prefs = book(from, owner(from));
+        Set<String> opened = new HashSet<>(readEntries(prefs));
+        var editor = prefs.edit().putLong("seen_" + id, System.currentTimeMillis());
+        if (opened.add(Long.toString(id))) editor.putStringSet("read", opened);
+        editor.apply();
+        earn(from, Stamp.READ);
+    }
+
+    static Set<String> readEntries(SharedPreferences prefs) {
+        return prefs.getStringSet("read", java.util.Collections.emptySet());
+    }
+
     static Set<String> visits(SharedPreferences book) {
         return book.getStringSet(VISITS, java.util.Collections.emptySet());
     }

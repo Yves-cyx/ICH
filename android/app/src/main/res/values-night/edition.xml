@@ -1,0 +1,8 @@
+<resources>
+    <color name="edition_paper">#172226</color>
+    <color name="edition_ink">#FAF3E6</color>
+    <color name="edition_quiet">#C9C8BE</color>
+    <color name="edition_origin">#D6C9B8</color>
+    <color name="edition_accent">#F39D88</color>
+    <color name="edition_neutral">#303F40</color>
+</resources>

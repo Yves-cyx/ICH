@@ -10,14 +10,14 @@ import com.yingjian.feiyi.databinding.PageProfileBinding;
 /** Tap is equivalent to pulling the swatch. A short pull rolls back. */
 final class ClothRibbon implements View.OnTouchListener {
     private final PageProfileBinding ui;
-    private final SceneBackdrop scene;
+    private final ProfileFolio scene;
     private final float density;
     private final int slop;
     private boolean unfolded, dragging;
     private float start;
 
     @SuppressLint("ClickableViewAccessibility")
-    ClothRibbon(PageProfileBinding ui, SceneBackdrop scene) {
+    ClothRibbon(PageProfileBinding ui, ProfileFolio scene) {
         this.ui = ui;
         this.scene = scene;
         density = ui.ribbon.getResources().getDisplayMetrics().density;
@@ -35,6 +35,7 @@ final class ClothRibbon implements View.OnTouchListener {
                 unfolded ? R.drawable.ich_profile_up : R.drawable.ich_profile_down);
         ui.swatch.setScaleY(unfolded ? .8f : 1);
         scene.reveal(unfolded ? 1 : 0, true);
+        ui.getRoot().smoothScrollTo(0, 0);
     }
 
     @Override public boolean onTouch(View v, MotionEvent event) {

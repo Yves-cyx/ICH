@@ -10,7 +10,7 @@ import android.util.AtomicFile;
 import android.util.LruCache;
 import android.view.View;
 import android.widget.ImageView;
-import com.yingjian.feiyi.BuildConfig;
+import com.yingjian.feiyi.data.ApiEndpoint;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.data.Models.Heritage;
 import java.io.File;
@@ -39,7 +39,7 @@ final class CatalogCoverLoader {
 
     private final File directory;
     private final AssetManager assets;
-    private final HttpUrl baseUrl = HttpUrl.get(BuildConfig.API_URL);
+    private final HttpUrl baseUrl = HttpUrl.get(ApiEndpoint.url());
     private final Handler main = new Handler(Looper.getMainLooper());
     private final OkHttpClient http = new OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build();
     private final ExecutorService workers = Executors.newFixedThreadPool(2);
@@ -64,7 +64,14 @@ final class CatalogCoverLoader {
         if (url != null && url.equals(image.getTag())) return;
 
         image.setTag(url);
+        image.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         int localCover = entry == null || entry.artKey == null ? 0 : switch (entry.artKey) {
+            case "shadow" -> R.drawable.explore_puppet;
+            case "brocade" -> R.drawable.catalog_brocade;
+            case "porcelain" -> R.drawable.explore_vase;
+            case "paper" -> R.drawable.craft_paper_photo;
+            case "opera" -> R.drawable.catalog_kunqu;
+            case "guqin" -> R.drawable.catalog_guqin;
             case "tie_dye" -> R.drawable.craft_dye_photo;
             case "wood_type" -> R.drawable.craft_type_photo;
             case "carved_lacquer" -> R.drawable.catalog_lacquer;
@@ -72,7 +79,9 @@ final class CatalogCoverLoader {
         };
         if (url == null && localCover != 0) {
             art.setVisibility(View.GONE);
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            boolean transparent = localCover == R.drawable.explore_puppet || localCover == R.drawable.explore_vase;
+            image.setScaleType(transparent ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
+            if (transparent) image.setBackgroundColor(localCover == R.drawable.explore_vase ? 0xffd4ddd9 : 0xffe7dac5);
             image.setImageResource(localCover);
             image.setVisibility(View.VISIBLE);
             return;
@@ -126,11 +135,19 @@ final class CatalogCoverLoader {
     }
 
     private Bitmap load(HttpUrl url) throws IOException {
-        if (BuildConfig.BUNDLED_QA_CATALOG
-                && url.host().equals(baseUrl.host())
+        if (url.host().equals(baseUrl.host()) && url.query() == null
                 && url.encodedPath().matches("/images/heritage/heritage-\\d{2}\\.jpg")) {
-            try (InputStream input = assets.open(url.encodedPath().substring(1))) {
-                return BitmapFactory.decodeStream(input);
+            String path = url.encodedPath().substring(1);
+            try (InputStream input = assets.open(path)) {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeStream(input, null, bounds);
+                try (InputStream data = assets.open(path)) {
+                    Bitmap bundled = BitmapFactory.decodeStream(data, null, sampling(bounds));
+                    if (bundled != null) return bundled;
+                }
+            } catch (IOException missing) {
+                // Newly published covers may only exist on the server.
             }
         }
         String filename = ByteString.encodeUtf8(url.toString()).sha256().hex();
@@ -168,10 +185,14 @@ final class CatalogCoverLoader {
         BitmapFactory.decodeFile(file.getPath(), bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
 
+        return BitmapFactory.decodeFile(file.getPath(), sampling(bounds));
+    }
+
+    private BitmapFactory.Options sampling(BitmapFactory.Options bounds) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = 1;
         int edge = Math.max(bounds.outWidth, bounds.outHeight);
         while (edge / options.inSampleSize > MAX_BITMAP_EDGE) options.inSampleSize *= 2;
-        return BitmapFactory.decodeFile(file.getPath(), options);
+        return options;
     }
 }

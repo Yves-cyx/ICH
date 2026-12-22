@@ -1,9 +1,9 @@
 <resources>
     <string name="ich_profile_works">作品</string>
     <string name="ich_profile_unfold">展开纹样</string>
-    <string name="ich_profile_fold">看餐桌</string>
+    <string name="ich_profile_fold">看书案</string>
     <string name="ich_profile_unfold_vertical">展\n开\n纹\n样</string>
-    <string name="ich_profile_fold_vertical">看\n餐\n桌</string>
+    <string name="ich_profile_fold_vertical">看\n书\n案</string>
 
     <style name="ich_profile_avatar_shape" parent="">
         <item name="cornerSize">50%</item>

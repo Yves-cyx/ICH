@@ -18,7 +18,7 @@ import com.yingjian.feiyi.R;
 
 /** A single image behind the content, inset areas and navigation. */
 public final class SceneBackdrop extends View {
-    enum Page { COURT, WATER, TABLE, PLAIN }
+    enum Page { COURT, WATER, TABLE, PLAIN, FOLIO }
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Rect source = new Rect(), frame = new Rect();
     private final Path reveal = new Path();
@@ -42,7 +42,7 @@ public final class SceneBackdrop extends View {
         amount = 0;
         page = next;
         reading = textFirst;
-        if (next != Page.PLAIN && panels == null)
+        if (next != Page.PLAIN && next != Page.FOLIO && panels == null)
             panels = BitmapFactory.decodeResource(getResources(), R.drawable.ich_scenes);
         updateLight();
         invalidate();
@@ -73,7 +73,7 @@ public final class SceneBackdrop extends View {
     }
 
     private void updateLight() {
-        if (getHeight() == 0 || page == Page.PLAIN) return;
+        if (getHeight() == 0 || page == Page.PLAIN || page == Page.FOLIO) return;
         int base = night ? 0xff12242b : switch (page) {
             case WATER -> 0xffdfedf3;
             case TABLE -> 0xfff7f6f0;
@@ -133,8 +133,12 @@ public final class SceneBackdrop extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
+        if (page == Page.FOLIO) {
+            canvas.drawColor(getContext().getColor(R.color.folio_paper));
+            return;
+        }
         if (page == Page.PLAIN) {
-            canvas.drawColor(getContext().getColor(R.color.ich_paper));
+            canvas.drawColor(getContext().getColor(R.color.edition_paper));
             return;
         }
         drawPanel(canvas, panels, page.ordinal(), 3);

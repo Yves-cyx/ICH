@@ -7,7 +7,6 @@ import android.util.Base64;
 import androidx.room.Room;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.yingjian.feiyi.BuildConfig;
 import com.yingjian.feiyi.data.Models.*;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -42,8 +41,9 @@ public final class Repository implements AutoCloseable {
         preferenceCache = context.getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
                 .addMigrations(HeritageDatabase.ADD_COVER_URL, HeritageDatabase.ADD_DETAIL_FIELDS).build();
-        OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
-        api = new Retrofit.Builder().baseUrl(BuildConfig.API_URL).client(http)
+        OkHttpClient http = new OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS)
+                .readTimeout(24, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build();
+        api = new Retrofit.Builder().baseUrl(ApiEndpoint.url()).client(http)
                 .addConverterFactory(GsonConverterFactory.create(gson)).build().create(FeiyiApi.class);
     }
 
@@ -58,11 +58,15 @@ public final class Repository implements AutoCloseable {
 
     public void signOut() { sessions.clear(); }
 
-    public List<Heritage> cachedCatalog() { return cache.catalog().read(); }
+    public List<Heritage> cachedCatalog() throws IOException {
+        List<Heritage> entries = cache.catalog().read();
+        // Do not persist the seed on top of a server catalog. The next successful
+        // sync replaces the cache atomically, including server additions/removals.
+        return entries.isEmpty() ? readBundledCatalog() : entries;
+    }
 
     public List<Heritage> refreshCatalog() throws IOException {
-        List<Heritage> entries = BuildConfig.BUNDLED_QA_CATALOG
-                ? readBundledCatalog() : require(api.catalog(null, null, null, null));
+        List<Heritage> entries = require(api.catalog(null, null, null, null));
         // 更新整个公共目录，读者不会看到被清空的中间态。
         cache.runInTransaction(() -> {
             cache.catalog().clear();
@@ -73,7 +77,7 @@ public final class Repository implements AutoCloseable {
 
     private List<Heritage> readBundledCatalog() throws IOException {
         try (InputStreamReader reader = new InputStreamReader(
-                assets.open("qa-catalog.json"), StandardCharsets.UTF_8)) {
+                assets.open("heritage-catalog.json"), StandardCharsets.UTF_8)) {
             return java.util.Arrays.asList(gson.fromJson(reader, Heritage[].class));
         }
     }
@@ -110,7 +114,7 @@ public final class Repository implements AutoCloseable {
             byte[] payload = Base64.decode(jwt[1], Base64.URL_SAFE | Base64.NO_WRAP);
             JsonObject claims = gson.fromJson(new String(payload, StandardCharsets.UTF_8), JsonObject.class);
             String subject = claims.get("sub").getAsString();
-            return Long.parseLong(subject) > 0 ? BuildConfig.API_URL + "#" + subject : "";
+            return Long.parseLong(subject) > 0 ? ApiEndpoint.url() + "#" + subject : "";
         } catch (RuntimeException invalidToken) {
             return "";
         }

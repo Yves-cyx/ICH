@@ -15,9 +15,9 @@ android {
         // CameraX's x86_64 library even though Hand Landmarker has no matching binary.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86' }
         targetSdk = 34
-        versionCode = 5
-        versionName = '1.0.3'
-        buildConfigField 'boolean', 'BUNDLED_QA_CATALOG', 'false'
+        versionCode = 11
+        versionName = '1.1.0'
+        buildConfigField 'boolean', 'AUTO_LOCAL_SERVER', 'false'
         buildConfigField 'boolean', 'DIRECT_AI_TEST', 'false'
         buildConfigField 'String', 'API_URL', "\"${configuredApi ?: 'https://127.0.0.1:8096/'}\""
     }
@@ -29,9 +29,13 @@ android {
             applicationIdSuffix '.waterfall'
         }
         debug {
+            buildConfigField 'boolean', 'AUTO_LOCAL_SERVER', configuredApi ? 'false' : 'true'
             buildConfigField 'String', 'API_URL', "\"${configuredApi ?: 'http://10.0.2.2:8096/'}\""
         }
     }
+
+    // Share the seed photographs with the server without a second copy in Git.
+    sourceSets.main.assets.srcDir('../../server/src/main/resources/static')
 
     buildFeatures {
         viewBinding = true
@@ -48,8 +52,8 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("waterfallPreview")) { variant ->
         variant.outputs.each { output ->
-            output.versionCode.set(10)
-            output.versionName.set('1.0.8')
+            output.versionCode.set(11)
+            output.versionName.set('1.1.0')
         }
     }
 }

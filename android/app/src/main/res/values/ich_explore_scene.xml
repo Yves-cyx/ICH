@@ -2,7 +2,7 @@
 <resources>
     <string name="ich_explore_title">扎染工坊</string>
     <string name="ich_explore_directory">全部体验</string>
-    <string name="ich_explore_return">返回扎染工坊</string>
+    <string name="ich_explore_return">返回非遗体验</string>
     <string name="ich_explore_dip">入染</string>
     <string name="ich_explore_materials">棉布　·　蓝靛</string>
     <string name="ich_explore_instruction">轻点水滴，从扎结开始染一块蓝布。</string>

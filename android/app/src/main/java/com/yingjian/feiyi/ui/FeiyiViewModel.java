@@ -51,6 +51,8 @@ public final class FeiyiViewModel extends AndroidViewModel {
     private final Repository repository;
     private final LegacyFavorites legacyFavorites;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService catalogWorker = Executors.newSingleThreadExecutor();
+    private boolean refreshingCatalog;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> togglingFavorites = new HashSet<>();
     private String session;
@@ -71,7 +73,14 @@ public final class FeiyiViewModel extends AndroidViewModel {
         signedIn.setValue(!session.isEmpty());
         preferences.setValue(repository.cachedPreferences());
         // Read the public catalog before any account sync can block the I/O worker.
-        execute(repository::cachedCatalog, catalog::setValue, error -> catalogNote.setValue(explain(error)));
+        catalogWorker.execute(() -> {
+            try {
+                List<Heritage> local = repository.cachedCatalog();
+                main.post(() -> catalog.setValue(local));
+            } catch (Exception e) {
+                main.post(() -> catalogNote.setValue(explain(e)));
+            }
+        });
         if (!session.isEmpty()) {
             loadFavorites(false);
             loadPreferences();
@@ -114,13 +123,38 @@ public final class FeiyiViewModel extends AndroidViewModel {
         signedIn.setValue(false);
     }
 
+    boolean refreshingCatalog() { return refreshingCatalog; }
+
     void loadCatalog() {
+        // Public requests must never lock the login form, work controls or local browsing.
+        if (refreshingCatalog) return;
+        refreshingCatalog = true;
         catalogNote.setValue(null);
-        execute(repository::refreshCatalog, entries -> {
-            catalog.setValue(entries);
-            catalogNote.setValue(entries.isEmpty() ? "目录暂时没有内容" : null);
-        }, error -> catalogNote.setValue(catalog.getValue().isEmpty()
-                ? explain(error) : "离线浏览 · 正在显示上次加载的目录"));
+        catalogWorker.execute(() -> {
+            try {
+                List<Heritage> entries = repository.refreshCatalog();
+                main.post(() -> {
+                    refreshingCatalog = false;
+                    catalog.setValue(entries);
+                    catalogNote.setValue(entries.isEmpty() ? "目录暂时没有内容" : null);
+                    if (openDetail > 0) {
+                        for (Heritage entry : entries) {
+                            if (entry.id == openDetail) {
+                                detailNote.setValue(null);
+                                detail.setValue(entry);
+                                break;
+                            }
+                        }
+                    }
+                });
+            } catch (Exception failure) {
+                main.post(() -> {
+                    refreshingCatalog = false;
+                    catalogNote.setValue(catalog.getValue().isEmpty()
+                            ? explain(failure) : "离线浏览 · 使用本机图鉴");
+                });
+            }
+        });
     }
 
     void openHeritage(long id) {
@@ -462,8 +496,13 @@ public final class FeiyiViewModel extends AndroidViewModel {
     }
 
     @Override protected void onCleared() {
-        worker.execute(repository::close);
-        worker.shutdown();
+        generation++;
+        // Drain both queues before closing their shared Room instance.
+        catalogWorker.execute(() -> {
+            worker.execute(repository::close);
+            worker.shutdown();
+        });
+        catalogWorker.shutdown();
         super.onCleared();
     }
 

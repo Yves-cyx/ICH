@@ -53,7 +53,7 @@ public final class AssistantActivity extends AppCompatActivity {
         model = new ViewModelProvider(this).get(AssistantViewModel.class);
         topic = GuideTopic.describe(getIntent().getStringExtra("guideTopic"));
         model.bind(Passport.owner(this), topic);
-        messages = new MessagesAdapter(ProfileAvatar.load(this), getIntent().getBundleExtra("guideCatalog"));
+        messages = new MessagesAdapter(ProfileAvatar.load(this, Passport.owner(this)), getIntent().getBundleExtra("guideCatalog"));
         clear = page.toolbar.getMenu().add("清空本话题对话").setOnMenuItemClickListener(item -> {
             new MaterialAlertDialogBuilder(this).setTitle("清空本话题对话？")
                     .setNegativeButton(R.string.cancel,null)

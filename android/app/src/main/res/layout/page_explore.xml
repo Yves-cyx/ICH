@@ -1,41 +1,41 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent">
-    <LinearLayout android:id="@+id/welcome" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:orientation="vertical">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/ich_bar_height"
-            android:gravity="center_vertical" android:paddingHorizontal="21dp">
-            <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:text="@string/ich_explore_title" android:drawableStart="@drawable/ich_flower"/>
-            <TextView android:id="@+id/directory" style="@style/IchEntry" android:textColor="@color/ich_header_action"
-                android:fontFamily="serif" android:text="@string/ich_explore_directory" android:drawableEnd="@drawable/ich_explore_menu" />
-        </LinearLayout>
-        <LinearLayout style="@style/IchComposition">
-            <LinearLayout style="@style/IchPicture" android:layout_weight="56">
-                <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="36" />
-                <ImageButton android:id="@+id/water" android:layout_width="155dp" android:layout_height="94dp"
-                    android:layout_gravity="center_horizontal" android:background="@drawable/ich_explore_press"
-                    android:src="@drawable/ich_explore_water" android:contentDescription="@string/ich_explore_dye_now" />
-                <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="20" />
+    <androidx.core.widget.NestedScrollView android:id="@+id/welcome"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:overScrollMode="ifContentScrolls" android:saveEnabled="false">
+        <com.yingjian.feiyi.ui.ExperienceLanding android:id="@+id/landing"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:id="@+id/folio_header" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="20dp">
+                <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/folio_experience"
+                    android:drawableStart="@drawable/ich_flower" android:maxLines="1" />
+                <TextView android:id="@+id/directory" style="@style/IchEntry" android:text="@string/folio_all"
+                    android:drawableEnd="@drawable/folio_menu" android:textSize="16sp" android:textColor="@color/ich_header_action" />
             </LinearLayout>
-            <androidx.core.widget.NestedScrollView style="@style/IchCaption" android:layout_weight="36">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:gravity="bottom" android:paddingHorizontal="29dp">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="40sp"
-                            android:letterSpacing="0.12" android:includeFontPadding="false" android:textColor="@color/ich_ink" android:fontFamily="@font/ich_song" android:text="@string/ich_explore_dip" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp"
-                            android:fontFamily="@font/ich_song" android:textColor="@color/ich_muted" android:text="@string/ich_explore_materials"/>
-                    </LinearLayout>
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp" android:textSize="16sp" android:fontFamily="serif" android:lineSpacingExtra="5dp"
-                        android:text="@string/ich_explore_instruction" android:textColor="@color/ich_muted"/>
-                    <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
-                    <TextView android:id="@+id/instructions" style="@style/ich_explore_action" android:text="@string/ich_explore_read"
-                        android:fontFamily="serif" android:layout_marginTop="12dp" />
+            <FrameLayout android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:focusable="true" android:contentDescription="@string/folio_hero" android:stateListAnimator="@animator/folio_press">
+                <LinearLayout android:id="@+id/headline" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_gravity="bottom" android:paddingStart="29dp" android:paddingEnd="6dp"
+                    android:importantForAccessibility="noHideDescendants">
+                    <TextView style="@style/FolioLink" android:text="@string/folio_performance"
+                        android:drawableStart="@drawable/folio_hand" android:gravity="center_vertical" android:drawablePadding="9dp" />
+                    <TextView android:id="@+id/stage_name" style="@style/FolioLink" android:textSize="37sp"
+                        android:text="@string/folio_title" android:layout_marginVertical="5dp" />
+                    <TextView style="@style/FolioLink" android:text="@string/folio_play" />
                 </LinearLayout>
-            </androidx.core.widget.NestedScrollView>
-        </LinearLayout>
-    </LinearLayout>
+                <TextView android:id="@+id/enter" style="@style/FolioLink" android:text="@string/folio_enter"
+                    android:importantForAccessibility="no" android:layout_width="142dp" android:layout_height="56dp"
+                    android:textSize="19sp" android:gravity="center_vertical" android:paddingStart="12dp"
+                    android:paddingEnd="0dp" android:background="@drawable/folio_thread"
+                    android:layout_gravity="bottom|end" android:layout_marginEnd="19dp" android:layout_marginBottom="7dp" />
+            </FrameLayout>
+            <TextView android:id="@+id/open_gallery" style="@style/FolioPortal"
+                android:text="@string/folio_exhibits" />
+            <TextView android:id="@+id/open_workshop" style="@style/FolioPortal"
+                android:text="@string/folio_workshop" />
+        </com.yingjian.feiyi.ui.ExperienceLanding>
+    </androidx.core.widget.NestedScrollView>
     <LinearLayout android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="match_parent"
         android:visibility="gone" android:orientation="vertical">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="75dp"
@@ -84,6 +84,8 @@
                         <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_type_photo"/>
                         <TextView style="@style/IchChoice" android:text="@string/craft_type_title"/>
                     </LinearLayout>
+                    <TextView android:id="@+id/instructions" style="@style/ich_explore_action"
+                        android:text="@string/folio_instructions" android:layout_marginEnd="19dp" />
                 </LinearLayout>
                 <LinearLayout android:id="@+id/instruction_list" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:paddingHorizontal="28dp" android:visibility="gone">
