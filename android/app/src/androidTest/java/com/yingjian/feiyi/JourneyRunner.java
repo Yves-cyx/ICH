@@ -12,7 +12,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import com.yingjian.feiyi.feature.viewer.ViewerActivity;
 import com.yingjian.feiyi.feature.waterfall.WaterfallActivity;
+import com.yingjian.feiyi.ui.MainActivity;
+import com.yingjian.feiyi.ui.Passport;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -23,19 +26,30 @@ public final class JourneyRunner extends Instrumentation {
     private Activity screen;
     private long start;
     private boolean exportMovie;
+    private boolean orbit;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         exportMovie = "yes".equals(arguments.getString("export"));
+        orbit = "orbit".equals(arguments.getString("flow"));
         start();
     }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
-            open(WaterfallActivity.class);
-            performShow();
-            result.putString("stream", "\nPASS waterfall, lessons, replay" + (exportMovie ? ", MP4 export" : ""));
+            open(MainActivity.class);
+            tapId(R.id.tab_stage);
+            if (orbit) {
+                visit(R.id.open_gallery, ViewerActivity.class);
+                rotatePuppet();
+                result.putString("stream", "\nPASS gallery, puppet, 36 drags, complete rotation");
+            } else {
+                visit(R.id.hero, WaterfallActivity.class);
+                performShow();
+                result.putString("stream", "\nPASS stage from home, stamp, lessons, replay"
+                        + (exportMovie ? ", MP4 export" : ""));
+            }
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
             try { capture("journey-failed"); } catch (Throwable ignored) {}
@@ -49,6 +63,116 @@ public final class JourneyRunner extends Instrumentation {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
         waitForIdleSync();
         pause(1000);
+    }
+
+    private void visit(int button, Class<? extends Activity> target) {
+        String scope = Passport.owner(screen);
+        ActivityMonitor monitor = addMonitor(target.getName(), null, false);
+        try {
+            tapId(button);
+            screen = waitForMonitorWithTimeout(monitor, 8000);
+        } finally {
+            removeMonitor(monitor);
+        }
+        if (screen == null) throw new AssertionError("Navigation to " + target.getSimpleName() + " failed");
+        waitForIdleSync();
+        pause(1200);
+        if (scope == null || !scope.equals(Passport.owner(screen))) throw new AssertionError("Journey owner lost");
+    }
+
+    private void tapId(int id) {
+        AtomicReference<View> button = new AtomicReference<>();
+        runOnMainSync(() -> {
+            View v = screen.findViewById(id);
+            if (v != null && v.isShown() && v.isEnabled()) button.set(v);
+        });
+        if (button.get() == null) throw new AssertionError("Missing control " + id);
+        tap(button.get());
+    }
+
+    private static View scene(View v) {
+        if (!v.isShown()) return null;
+        if (v instanceof android.opengl.GLSurfaceView) return v;
+        if (v instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View hit = scene(group.getChildAt(i));
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private void rotatePuppet() throws Exception {
+        tap("皮影");
+        await("武将皮影", 6000);
+        long until = SystemClock.uptimeMillis()+15000;
+        while (locate("正在载入") != null && SystemClock.uptimeMillis() < until) pause(180);
+        if (locate("模型加载失败") != null || locate("正在载入") != null) {
+            throw new AssertionError("Puppet model not ready");
+        }
+        pause(720);
+        int[] box = new int[4];
+        runOnMainSync(() -> {
+            View v = scene(root());
+            if (v != null) {
+                v.getLocationOnScreen(box);
+                box[2] = v.getWidth();
+                box[3] = v.getHeight();
+            }
+        });
+        if (box[2] < 200 || box[3] < 200) throw new AssertionError("Model area collapsed");
+        float x = (box[0]+box[2]*.52f)/root().getWidth();
+        float y = (box[1]+box[3]*.43f)/root().getHeight();
+        // The public gesture scale is .009 radians per dp. Send actual independent 10° drags.
+        float dx = (float)(Math.PI*2*screen.getResources().getDisplayMetrics().density/(.009*36*root().getWidth()));
+        int[] initial = pixels(box), previous = initial;
+        double maximum = 0;
+        int changes = 0;
+        capture("orbit-0");
+        for (int i = 1; i <= 36; i++) {
+            touch(MotionEvent.ACTION_DOWN, x, y);
+            pause(30);
+            touch(MotionEvent.ACTION_MOVE, x-dx, y);
+            pause(40);
+            touch(MotionEvent.ACTION_UP, x-dx, y);
+            pause(150);
+            int[] now = pixels(box);
+            if (difference(previous, now) > .035) changes++;
+            double change = difference(initial, now);
+            maximum = Math.max(maximum, change);
+            if (i%9 == 0) {
+                report((10*i)+" degrees, mean RGB delta "+change);
+                capture("orbit-"+(10*i));
+            }
+            previous = now;
+        }
+        double finalChange = difference(initial, previous);
+        report(changes+" visible steps, maximum "+maximum+", end "+finalChange);
+        if (changes != 36 || maximum < .5 || finalChange > Math.max(.35,maximum*.04)) {
+            throw new AssertionError("Incomplete model rotation");
+        }
+    }
+
+    private int[] pixels(int[] box) {
+        Bitmap frame = getUiAutomation().takeScreenshot();
+        if (frame == null) throw new AssertionError("Frame unavailable");
+        Bitmap copy = frame.copy(Bitmap.Config.ARGB_8888, false);
+        frame.recycle();
+        int[] sample = new int[96*96];
+        try {
+            for (int i = 0; i < sample.length; i++) {
+                sample[i] = copy.getPixel(box[0]+box[2]*(i%96)/96, box[1]+box[3]*(i/96)/96);
+            }
+        } finally { copy.recycle(); }
+        return sample;
+    }
+
+    private static double difference(int[] a, int[] b) {
+        long delta = 0;
+        for (int i = 0; i < a.length; i++) {
+            for (int j = 0; j < 24; j += 8) delta += Math.abs(((a[i] >> j)&255)-((b[i] >> j)&255));
+        }
+        return delta/(a.length*3.0);
     }
 
     private void performShow() throws Exception {
@@ -81,6 +205,10 @@ public final class JourneyRunner extends Instrumentation {
         await("回看演出", 22000);
         await("看懂这一招", 5000);
         if (locate("保存到相册") != null) throw new AssertionError("Export before replay");
+        String book = Passport.bookName(Passport.owner(screen));
+        if (screen.getSharedPreferences(book, Activity.MODE_PRIVATE).getLong(Passport.Stamp.STAGE.name(), 0L) <= 0L) {
+            throw new AssertionError("Missing stage stamp");
+        }
         capture("stage-finale");
         tap("看懂这一招");
         tap("再看关节");
@@ -154,7 +282,10 @@ public final class JourneyRunner extends Instrumentation {
     }
 
     private void tap(String prefix) {
-        View v = await(prefix, 4500);
+        tap(await(prefix, 4500));
+    }
+
+    private void tap(View v) {
         int[] center = new int[2];
         runOnMainSync(() -> {
             v.getLocationOnScreen(center);
