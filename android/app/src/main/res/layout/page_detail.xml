@@ -134,6 +134,12 @@
                     android:orientation="vertical"
                     android:visibility="gone" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/ask_guide"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="问小影 · 了解这项非遗" app:icon="@drawable/ic_my_chat"
+                    android:visibility="gone" />
                 <TextView
                     android:id="@+id/intro_heading"
                     android:layout_width="match_parent"

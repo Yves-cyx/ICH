@@ -47,6 +47,19 @@ public class ApiContractTest {
         assertEquals("20", search.url().queryParameter("size"));
     }
 
+    @Test public void assistantSendsAuthenticatedTurnsInOrder() throws IOException {
+        ChatInput input = new ChatInput(List.of(new ChatTurn("user", "皮影"),
+                new ChatTurn("assistant", "中国皮影戏"), new ChatTurn("user", "如何操纵？")));
+        Request request = api.chat(AUTH, input).request();
+        assertEquals("POST", request.method());
+        assertEquals("/api/ai/chat", request.url().encodedPath());
+        assertEquals(AUTH, request.header("Authorization"));
+        var messages = body(request).getAsJsonArray("messages");
+        assertEquals(3, messages.size());
+        assertEquals("assistant", messages.get(1).getAsJsonObject().get("role").getAsString());
+        assertEquals("如何操纵？", messages.get(2).getAsJsonObject().get("content").getAsString());
+    }
+
     @Test public void onlyWritableFieldsAreSent() throws IOException {
         Profile profile = new Profile("访客", "");
         profile.username = "unchangeable";

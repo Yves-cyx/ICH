@@ -35,6 +35,8 @@ interface FeiyiApi {
             @Header("Authorization") String bearer);
     @POST("api/me/heritage-personality") Call<Envelope<PersonalityResult>> submitPersonality(
             @Header("Authorization") String bearer, @Body PersonalityAnswers input);
+    @POST("api/ai/chat") Call<Envelope<ChatAnswer>> chat(
+            @Header("Authorization") String bearer, @Body ChatInput input);
     @GET("api/works") Call<Envelope<List<Work>>> works(@Header("Authorization") String bearer);
     @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body WorkInput input);
     @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body WorkInput input);

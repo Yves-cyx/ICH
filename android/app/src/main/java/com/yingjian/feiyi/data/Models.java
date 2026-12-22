@@ -33,6 +33,27 @@ public final class Models {
         }
     }
 
+    public static class ChatTurn {
+        public final String role;
+        public final String content;
+
+        public ChatTurn(String role, String content) {
+            this.role = role;
+            this.content = content;
+        }
+    }
+
+    public static class ChatInput {
+        public final List<ChatTurn> messages;
+
+        public ChatInput(List<ChatTurn> messages) { this.messages = messages; }
+    }
+
+    public static class ChatAnswer {
+        public String content;
+        public boolean truncated;
+    }
+
     public static class InterestRequest {
         public final String primary;
         public final String secondary;

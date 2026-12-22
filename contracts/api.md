@@ -1,6 +1,6 @@
 # 接口草案 v0.1
 
-> 历史草案，保留供追溯。当前开发使用 [24 项接口文档](../docs/接口文档.md) 和 [OpenAPI](../docs/openapi-contract.json)，路径前缀为 `/api`。
+> 历史草案，保留供追溯。当前开发使用 [25 项接口文档](../docs/接口文档.md) 和 [OpenAPI](../docs/openapi-contract.json)，路径前缀为 `/api`。
 
 状态：供三人确认与假数据开发，尚未实现。C 负责维护，A/B 是调用方。路径前缀 /api/v1，JSON 使用 UTF-8。
 

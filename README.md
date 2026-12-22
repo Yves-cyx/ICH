@@ -22,7 +22,7 @@ Set-Location android
 .\gradlew.bat :app:lintDebug :app:lintWaterfallPreview :app:lintRelease
 ```
 
-APK 在 `android/app/build/outputs/apk/`。Debug 和 Release 共用包名，Release 默认未签名。独立版可以与主应用并存。详见 [24 项接口文档](docs/接口文档.md)。
+APK 在 `android/app/build/outputs/apk/`。Debug 和 Release 共用包名，Release 默认未签名。独立版可以与主应用并存。详见 [25 项接口文档](docs/接口文档.md)。
 
 ## 水帘洞手势戏台测试
 

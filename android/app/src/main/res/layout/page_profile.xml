@@ -34,6 +34,7 @@
                             android:textColor="@color/ich_muted" android:textSize="14sp" />
                         <TextView android:id="@+id/bio" android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:textColor="@color/ich_muted" android:textSize="14sp" android:maxLines="2" />
+                        <TextView android:id="@+id/passport" style="@style/ich_profile_tool" android:text="@string/catalog_heading"/>
                         <TextView android:id="@+id/edit" style="@style/ich_profile_tool" android:drawableEnd="@drawable/ich_profile_link"/>
                     </LinearLayout>
                     <LinearLayout android:id="@+id/ribbon" android:layout_width="100dp" android:layout_height="152dp"

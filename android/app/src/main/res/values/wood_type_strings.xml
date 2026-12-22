@@ -1,4 +1,9 @@
 <resources>
+    <string name="type_seal_title">落款</string>
+    <string name="type_seal_hint">请输入一至四个汉字、字母或数字</string>
+    <string name="type_default_seal">遗境智游</string>
+    <string name="type_seal_press">盖印</string>
+    <string name="type_seal_remove">去掉印章</string>
     <string name="type_choose_line">选诗句</string>
     <string name="type_line_picker_title">诗句与短句</string>
     <string name="type_line_free">自由排版</string>
@@ -7,7 +12,7 @@
     <string name="type_line_next">%1$s\n第 %2$d/%3$d 格，写「%4$s」。</string>
     <string name="type_line_ready">%1$s\n已排满 %2$d 格，可以刷墨。</string>
     <string name="type_line_write">写「%1$s」</string>
-    <string name="type_line_result">印样从上往下读。字版上的镜像笔迹已正向印在纸上。</string>
+    <string name="type_line_result">诗句从上往下读。点右上角「落款」盖上自己的印章。</string>
     <string name="type_line_ink">从上到下刷过每块木字。刷得多，印得深。</string>
     <string name="type_line_switch_title">更换版式</string>
     <string name="type_line_switch_body">更换后会清空当前排版，已经制好的木字仍可从字匣取用。</string>
@@ -33,8 +38,8 @@
     <string name="type_compose_hint">从字盘挑字，拖动两块木字换位。已排 %1$d/%2$d 字。</string>
     <string name="type_swap_done">已交换“%1$s”和“%2$s”</string>
     <string name="type_ink_hint">在字面来回刷墨。刷得多，印得深。</string>
-    <string name="type_press_hint">纸已压在字面上。揭纸后就能看到正字和墨色深浅。</string>
-    <string name="type_result_hint">反字已印成正字，从右列读起。可以调整排版再印一张。</string>
+    <string name="type_press_hint">在纸面来回擦压加深印迹，再捏住右上角向上揭纸。</string>
+    <string name="type_result_hint">印样从右列读起。点右上角「落款」可盖印、换印或去印。</string>
     <string name="type_drawer_description">可选木活字</string>
     <string name="type_undo">撤下末字</string>
     <string name="type_start_ink">开始刷墨</string>

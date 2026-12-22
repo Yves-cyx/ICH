@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:paddingTop="6dp" android:paddingBottom="6dp">
+    <ImageView android:id="@+id/assistant_avatar" android:layout_width="34dp" android:layout_height="34dp"
+        android:layout_marginTop="18dp" android:layout_marginEnd="9dp"
+        android:src="@drawable/ic_assistant_avatar" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/message_column"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/author" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" android:textAppearance="@style/Feiyi.Copy" />
+        <TextView android:id="@+id/message" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="10dp"
+            android:paddingBottom="10dp" android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface" android:textIsSelectable="true" />
+    </LinearLayout>
+    <ImageView android:id="@+id/user_avatar" android:layout_width="34dp" android:layout_height="34dp"
+        android:layout_marginTop="18dp" android:layout_marginStart="9dp" android:scaleType="centerCrop"
+        android:importantForAccessibility="no" android:visibility="gone" />
+</LinearLayout>

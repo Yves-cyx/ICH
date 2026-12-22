@@ -1697,6 +1697,61 @@
           }
         }
       }
+    },
+    "/api/ai/chat": {
+      "post": {
+        "tags": [
+          "小影问答"
+        ],
+        "x-implementation-status": "implemented",
+        "summary": "小影问答",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "问答成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeChatAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "问答上下文无效"
+          },
+          "401": {
+            "description": "需要登录或登录已失效"
+          },
+          "403": {
+            "description": "账号无权使用"
+          },
+          "502": {
+            "description": "问答服务暂时不可用"
+          },
+          "503": {
+            "description": "问答服务尚未配置或暂时不可用"
+          },
+          "504": {
+            "description": "问答服务超时"
+          }
+        },
+        "operationId": "chat"
+      }
     }
   },
   "components": {
@@ -2744,6 +2799,80 @@
               "null"
             ],
             "maxLength": 180
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data"
+        ]
+      },
+      "ChatTurn": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2500
+          }
+        }
+      },
+      "ChatInput": {
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 13,
+            "description": "从 user 开始，与 assistant 交替，最后一条为 user。",
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            }
+          }
+        }
+      },
+      "ChatAnswer": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2500
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "content",
+          "truncated"
+        ]
+      },
+      "EnvelopeChatAnswer": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "const": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ChatAnswer"
           }
         },
         "required": [

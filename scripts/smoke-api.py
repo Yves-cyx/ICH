@@ -53,6 +53,9 @@ def register():
 
 api_paths = call("GET", "/v3/api-docs")["paths"]
 assert "/api/works/{id}" in api_paths
+chat = "/api/ai/chat"
+assert {"bearerAuth": []} in api_paths[chat]["post"]["security"]
+call("POST", chat, {}, status=401)
 recommend = "/api/ai/interest-recommendation"
 assert {"bearerAuth": []} in api_paths[recommend]["post"]["security"]
 call("POST", recommend, {}, status=401)
@@ -113,6 +116,15 @@ call("GET", "/api/me", status=401)
 assert call("GET", "/api/me", token="invalid", status=401)["code"] == 401
 token, username, password = register()
 other, _, _ = register()
+# Exercise validation before a provider can be contacted.
+question = {"role": "user", "content": "什么是皮影戏？"}
+answer = {"role": "assistant", "content": "一种传统戏剧"}
+for invalid in ([], [answer], [question, answer], [question, question, question],
+                [{"role": "user", "content": " "}], [question, answer] * 7 + [question]):
+    call("POST", chat, {"messages": invalid}, token, status=400)
+if os.getenv("SMOKE_CHAT_UNCONFIGURED") == "1":
+    call("POST", chat, {"messages": [question]}, token, status=503)
+
 # Reject invalid requests before any external recommendation provider is called.
 call("POST", recommend, {"primary": "ART", "favoriteIds": [], "venues": []}, token, status=400)
 

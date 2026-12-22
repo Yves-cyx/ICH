@@ -54,6 +54,16 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".ui.AssistantActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <provider android:name=".ui.PersonalityActivity$PosterProvider"
+            android:authorities="${applicationId}.portrait" android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/portrait_paths" />
+        </provider>
+        <activity android:name=".ui.PassportActivity" android:exported="false" />
+        <activity
             android:name=".ui.PersonalityActivity"
             android:exported="false" />
         <activity

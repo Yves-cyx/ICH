@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the 24 /api declarations offline. Run smoke-api.py separately for real HTTP.
+"""Compare the 25 /api declarations offline. Run smoke-api.py separately for real HTTP.
 
 The source checks cover this project's Retrofit and Spring annotation conventions.
 Unrecognized signatures or new operations require reviewing the mappings here.
@@ -176,7 +176,7 @@ def main():
     snapshot, contract = (json.loads((ROOT / "docs" / name).read_text(encoding="utf-8"))
                           for name in ("openapi.json", "openapi-contract.json"))
     expected = documented(contract)
-    check(len(expected) == 24, "Expected 24 implemented operations. Review contract scope.")
+    check(len(expected) == 25, "Expected 25 implemented operations. Review contract scope.")
     guide = (ROOT / "docs" / "接口文档.md").read_text(encoding="utf-8")
     documented_paths = re.findall(r"^\| 已实现 \| `([A-Z]+) (/api/[^`]+)`", guide, re.M)
     check(sorted(documented_paths) == sorted(expected), "Check the implemented /api routes in docs/接口文档.md")
@@ -193,7 +193,7 @@ def main():
             if key not in contract["components"][section] and "$ref" in current:
                 continue
             check(current == contract["components"][section].get(key), f"OpenAPI mismatch: {section}/{key}")
-    print("OK: 24 operations match across Retrofit, Spring MVC and both OpenAPI files.")
+    print("OK: 25 operations match across Retrofit, Spring MVC and both OpenAPI files.")
 
 
 if __name__ == "__main__":

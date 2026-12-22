@@ -1,7 +1,7 @@
 package com.yingjian.feiyi.navigation;
 
 import android.app.Activity;
-import android.content.Intent;
+import com.yingjian.feiyi.ui.Passport;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.feature.craft.CraftWorkshopActivity;
@@ -15,23 +15,23 @@ public final class AppNavigator {
     private AppNavigator() {}
 
     public static void openWaterfall(Activity from) {
-        from.startActivity(new Intent(from, WaterfallActivity.class));
+        from.startActivity(Passport.next(from, WaterfallActivity.class));
     }
 
     public static void openCraftWorkshop(Activity from) {
-        from.startActivity(new Intent(from, CraftWorkshopActivity.class));
+        from.startActivity(Passport.next(from, CraftWorkshopActivity.class));
     }
 
     public static void openPaper(Activity from) {
-        from.startActivity(new Intent(from, PaperIntroActivity.class));
+        from.startActivity(Passport.next(from, PaperIntroActivity.class));
     }
 
     public static void openDye(Activity from) {
-        from.startActivity(new Intent(from, TieDyeActivity.class));
+        from.startActivity(Passport.next(from, TieDyeActivity.class));
     }
 
     public static void openType(Activity from) {
-        from.startActivity(new Intent(from, WoodTypeActivity.class));
+        from.startActivity(Passport.next(from, WoodTypeActivity.class));
     }
 
     public static void openViewer(Activity from, String assetId) {
@@ -43,7 +43,7 @@ public final class AppNavigator {
                     .show();
             return;
         }
-        from.startActivity(new Intent(from, ViewerActivity.class)
+        from.startActivity(Passport.next(from, ViewerActivity.class)
                 .putExtra(ViewerActivity.EXTRA_ASSET_ID, assetId));
     }
 }

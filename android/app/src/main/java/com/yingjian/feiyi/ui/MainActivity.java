@@ -77,6 +77,8 @@ public final class MainActivity extends AppCompatActivity {
     private boolean updatingStage;
     private boolean catalogRequested;
     private boolean authRequested;
+    private boolean assistantAfterLogin;
+    private String assistantTopic;
     private boolean cloudWorks;
     private MyPage myPage = MyPage.HOME;
     private int tab = R.id.tab_discover;
@@ -87,6 +89,31 @@ public final class MainActivity extends AppCompatActivity {
     private Experience experience = Experience.HOME;
     private int exploreScroll;
     private int detailScroll;
+    private final ActivityResultLauncher<Intent> passport = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                if (result.getData().getBooleanExtra("quiz", false)) {
+                    startActivity(PersonalityActivity.intent(this, model.profileScope(), model.favorites()));
+                } else {
+                    catalogQuery = "";
+                    catalogPosition = null;
+                    directoryOpen = true;
+                    selectTab(R.id.tab_discover);
+                }
+            });
+    private final ActivityResultLauncher<Intent> assistant = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    long id = result.getData().getLongExtra("heritage", 0);
+                    if (id > 0 && detailId != id) showDetail(id);
+                    return;
+                }
+                if (result.getResultCode() != RESULT_FIRST_USER) return;
+                assistantAfterLogin = true;
+                authRequested = true;
+                registering = false;
+                model.logout();
+            });
     private final ActivityResultLauncher<String> chooseAvatar = registerForActivityResult(
             new ActivityResultContracts.GetContent(), uri -> {
                 if (uri == null) return;
@@ -153,6 +180,8 @@ public final class MainActivity extends AppCompatActivity {
             registering = savedState.getBoolean("register");
             lit = savedState.getBoolean("lit");
             authRequested = savedState.getBoolean("myAuth");
+            assistantAfterLogin = savedState.getBoolean("assistantAfterLogin");
+            assistantTopic = savedState.getString("assistantTopic");
             cloudWorks = savedState.getBoolean("myCloud");
             pendingWorkExport = savedState.getString("myWorkExport");
             myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
@@ -172,6 +201,7 @@ public final class MainActivity extends AppCompatActivity {
                     setRegisterMode(false);
                 } else if (auth != null) {
                     authRequested = false;
+                    assistantAfterLogin = false;
                     showCurrentPage();
                 } else if (experience != Experience.HOME) {
                     hideKeyboard();
@@ -231,6 +261,10 @@ public final class MainActivity extends AppCompatActivity {
             }
             if (signedIn) authRequested = false;
             showCurrentPage();
+            if (signedIn && assistantAfterLogin) {
+                assistantAfterLogin = false;
+                launchGuide();
+            }
         });
         model.busy.observe(this, busy -> {
             visible(shell.progress, busy && courtyard == null && explore == null && profile == null);
@@ -301,6 +335,7 @@ public final class MainActivity extends AppCompatActivity {
         });
         auth.guestAccess.setOnClickListener(view -> {
             authRequested = false;
+            assistantAfterLogin = false;
             registering = false;
             hideKeyboard();
             showCurrentPage();
@@ -492,6 +527,10 @@ public final class MainActivity extends AppCompatActivity {
             Heritage entry = id == FeaturedDye.LOCAL ? featured() : model.detail.getValue();
             if (entry != null && (entry.id == id || id == FeaturedDye.LOCAL)) toggleFavorite(entry);
         });
+        detail.askGuide.setOnClickListener(v -> {
+            Heritage entry = id == FeaturedDye.LOCAL ? FeaturedDye.readingCopy() : model.detail.getValue();
+            if (entry != null && entry.id == id) openAssistant(entry.title);
+        });
         replace(detail.getRoot(), true);
         if (id != FeaturedDye.LOCAL) {
             detail.retry.setOnClickListener(view -> model.openHeritage(id));
@@ -507,11 +546,13 @@ public final class MainActivity extends AppCompatActivity {
         Heritage entry = localStory ? FeaturedDye.readingCopy() : model.detail.getValue();
         String note = localStory ? null : model.detailNote.getValue();
         boolean ready = entry != null && entry.id == detailId;
+        visible(detail.askGuide, ready);
         visible(detail.coverFrame, ready);
         visible(detail.introHeading, ready);
         visible(detail.title, ready);
         detail.favorite.setVisibility(ready ? View.VISIBLE : View.INVISIBLE);
         if (ready) {
+            Passport.earn(this, Passport.Stamp.READ);
             catalogCovers.bind(detail.cover, detail.art, entry);
             showText(detail.meta, CatalogAdapter.metaLabel(detail.getRoot(), entry));
             detail.title.setText(entry.title);
@@ -714,6 +755,7 @@ public final class MainActivity extends AppCompatActivity {
         stage = PageStageBinding.inflate(getLayoutInflater(), shell.content, false);
         stage.stage.setOnClickListener(view -> setExperience(Experience.STAGE));
         stage.gallery.setOnClickListener(view -> AppNavigator.openViewer(this, null));
+        stage.askGuide.setOnClickListener(v -> openAssistant("皮影戏"));
         stage.waterfall.setOnClickListener(view -> AppNavigator.openWaterfall(this));
         stage.workshop.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
         stage.create.setOnClickListener(view -> setExperience(Experience.CREATE));
@@ -814,6 +856,8 @@ public final class MainActivity extends AppCompatActivity {
         button.setSelected(selected);
     }
 
+    String journeyOwner() { return model.profileScope(); }
+
     private void showProfile() {
         scene(Page.TABLE, false);
         profile = PageProfileBinding.inflate(getLayoutInflater(), shell.content, false);
@@ -828,14 +872,13 @@ public final class MainActivity extends AppCompatActivity {
             cloudWorks = false;
             openMyPage(MyPage.WORKS);
         });
+        profile.passport.setOnClickListener(view -> passport.launch(Passport.next(this, PassportActivity.class)));
         profile.personality.setOnClickListener(view -> {
             // Only confirmed cloud IDs may be used for an authenticated recommendation.
             var entries = Boolean.TRUE.equals(model.signedIn.getValue()) ? model.favorites() : model.localFavorites();
             startActivity(PersonalityActivity.intent(this, model.profileScope(), entries));
         });
-        profile.assistant.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.my_assistant).setMessage(R.string.my_assistant_pending)
-                .setPositiveButton(android.R.string.ok, null).show());
+        profile.assistant.setOnClickListener(view -> openAssistant(null));
         profile.settings.setOnClickListener(view -> showSettings());
         replace(profile.getRoot(), true);
         renderProfile();
@@ -846,6 +889,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderProfile() {
         if (profile == null) return;
+        profile.passport.setText("非遗探索护照    ·    " + Passport.count(Passport.book(this, model.profileScope())) + " 枚印章");
         Profile person = model.profile.getValue();
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
         if (person == null) profile.name.setText(signedIn ? R.string.my_member : R.string.my_visitor);
@@ -1018,6 +1062,7 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (profile != null) renderProfile();
         if (collection != null && myPage == MyPage.WORKS && !cloudWorks) renderCollection();
     }
 
@@ -1025,6 +1070,31 @@ public final class MainActivity extends AppCompatActivity {
         registering = false;
         authRequested = true;
         showAuth();
+    }
+
+    private void launchGuide() {
+        Intent request = Guide.intent(this, assistantTopic);
+        Bundle titles = new Bundle();
+        for (Heritage item : model.catalog.getValue()) {
+            if (item.title != null && !item.title.trim().isEmpty() && titles.size() < 100)
+                titles.putLong(item.title, item.id);
+        }
+        assistant.launch(request.putExtra("guideCatalog", titles));
+    }
+
+    private void openAssistant(String title) {
+        assistantTopic = title;
+        if (com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST || Boolean.TRUE.equals(model.signedIn.getValue())) {
+            launchGuide();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_assistant)
+                .setMessage(R.string.assistant_login_prompt)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.login, (dialog, which) -> {
+                    assistantAfterLogin = true;
+                    requestSignIn();
+                }).show();
     }
 
     private void showSettings() {
@@ -1275,6 +1345,8 @@ public final class MainActivity extends AppCompatActivity {
         out.putBoolean("register", registering);
         out.putBoolean("lit", lit);
         out.putBoolean("myAuth", authRequested);
+        out.putBoolean("assistantAfterLogin", assistantAfterLogin);
+        out.putString("assistantTopic", assistantTopic);
         out.putBoolean("myCloud", cloudWorks);
         out.putString("myWorkExport", pendingWorkExport);
         out.putString("myPage", myPage.name());

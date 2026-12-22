@@ -377,8 +377,14 @@ public final class WaterfallActivity extends AppCompatActivity implements HandCa
         updateControls();
     }
 
+    private boolean stamped;
+
     private void updateControls() {
         boolean done = story.act == CurtainStory.Act.FINALE;
+        if (done && !stamped) {
+            stamped = true;
+            com.yingjian.feiyi.ui.Passport.earn(this, com.yingjian.feiyi.ui.Passport.Stamp.STAGE);
+        }
         if (!done) repeatWithCamera = false;
         if (done && camera != null) {
             repeatWithCamera = true;

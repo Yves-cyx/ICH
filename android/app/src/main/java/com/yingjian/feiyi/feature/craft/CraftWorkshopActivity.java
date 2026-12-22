@@ -1,6 +1,6 @@
 package com.yingjian.feiyi.feature.craft;
 
-import android.content.Intent;
+import com.yingjian.feiyi.ui.Passport;
 import android.os.Bundle;
 import android.text.method.LinkMovementMethod;
 import android.widget.TextView;
@@ -25,9 +25,9 @@ public final class CraftWorkshopActivity extends AppCompatActivity {
                     CraftWorks.showLibrary(this);
                     return true;
                 }).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        binding.paperEntry.setOnClickListener(view -> startActivity(new Intent(this, PaperIntroActivity.class)));
-        binding.dyeEntry.setOnClickListener(view -> startActivity(new Intent(this, TieDyeActivity.class)));
-        binding.typeEntry.setOnClickListener(view -> startActivity(new Intent(this, WoodTypeActivity.class)));
+        binding.paperEntry.setOnClickListener(view -> startActivity(Passport.next(this, PaperIntroActivity.class)));
+        binding.dyeEntry.setOnClickListener(view -> startActivity(Passport.next(this, TieDyeActivity.class)));
+        binding.typeEntry.setOnClickListener(view -> startActivity(Passport.next(this, WoodTypeActivity.class)));
         binding.photoSources.setOnClickListener(view -> showPhotoSources());
     }
 

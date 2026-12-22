@@ -1,0 +1,74 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="?attr/colorSurface" android:fitsSystemWindows="true"
+    android:orientation="vertical">
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar" android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" app:title="@string/my_assistant"
+        app:navigationIcon="@drawable/ic_back" app:navigationContentDescription="@string/back"
+        app:navigationIconTint="?attr/colorOnSurface" />
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/messages"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="10dp"
+            android:paddingBottom="10dp" android:clipToPadding="false" android:visibility="gone" />
+
+        <ScrollView android:id="@+id/welcome_panel"
+            android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="22dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:id="@+id/greeting" android:text="@string/assistant_greeting" android:textAppearance="@style/Feiyi.Headline" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:layout_marginBottom="18dp"
+                    android:id="@+id/focus_text" android:text="@string/assistant_focus" android:textAppearance="@style/Feiyi.Copy" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/try_shadow" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/assistant_try_shadow" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/try_craft" style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/assistant_try_craft" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/continue_visit"
+        style="@style/Widget.Material3.Button.TextButton" android:visibility="gone"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="14dp" app:icon="@drawable/ic_catalog_bookmark" />
+    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="6dp"
+        android:textAppearance="@style/Feiyi.Copy" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+
+    <LinearLayout android:id="@+id/error_actions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:visibility="gone">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reload" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/edit_question" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/assistant_edit_question" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="bottom" android:paddingStart="14dp"
+        android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="10dp">
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:hint="@string/assistant_input_hint">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/question"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textCapSentences|textMultiLine" android:maxLines="4" android:maxLength="500" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/send"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="9dp" android:text="@string/assistant_send" />
+    </LinearLayout>
+</LinearLayout>

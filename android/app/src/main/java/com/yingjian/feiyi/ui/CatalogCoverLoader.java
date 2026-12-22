@@ -1,6 +1,7 @@
 package com.yingjian.feiyi.ui;
 
 import android.content.Context;
+import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
@@ -37,6 +38,7 @@ final class CatalogCoverLoader {
     private static CatalogCoverLoader instance;
 
     private final File directory;
+    private final AssetManager assets;
     private final HttpUrl baseUrl = HttpUrl.get(BuildConfig.API_URL);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final OkHttpClient http = new OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build();
@@ -53,6 +55,7 @@ final class CatalogCoverLoader {
 
     private CatalogCoverLoader(Context context) {
         directory = new File(context.getNoBackupFilesDir(), "catalog-covers");
+        assets = context.getAssets();
     }
 
     void bind(ImageView image, ShadowArtView art, Heritage entry) {
@@ -123,6 +126,13 @@ final class CatalogCoverLoader {
     }
 
     private Bitmap load(HttpUrl url) throws IOException {
+        if (BuildConfig.BUNDLED_QA_CATALOG
+                && url.host().equals(baseUrl.host())
+                && url.encodedPath().matches("/images/heritage/heritage-\\d{2}\\.jpg")) {
+            try (InputStream input = assets.open(url.encodedPath().substring(1))) {
+                return BitmapFactory.decodeStream(input);
+            }
+        }
         String filename = ByteString.encodeUtf8(url.toString()).sha256().hex();
         File saved = new File(directory, filename);
         Bitmap fromDisk = decode(saved);

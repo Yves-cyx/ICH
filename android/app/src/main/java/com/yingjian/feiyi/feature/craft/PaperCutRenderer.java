@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 
 import java.util.Random;
@@ -19,34 +20,84 @@ final class PaperCutRenderer {
     private final Shader grain = new BitmapShader(GRAIN, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
     private final Shader paperLight = new LinearGradient(-.8f, -.85f, .9f, .95f,
             new int[] { 0x32ffcd9d, 0x00ffecce, 0x250e0100 }, null, Shader.TileMode.CLAMP);
-    private final Shader benchLight = new LinearGradient(0f, 0f, 1f, 1f,
-            new int[] { 0xfff1e7d4, 0xffe7d9be, 0xffdfceb0 }, null, Shader.TileMode.CLAMP);
+    private final Shader windowLight = new RadialGradient(0, 0, 1.60f,
+            new int[] { 0xffffdc91, 0xc4eea252, 0x00c1662f },
+            new float[] {0f, .42f, 1f}, Shader.TileMode.CLAMP);
     private final Matrix transform = new Matrix();
     private final float[] bounds = { 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f };
     private final float[] projected = new float[8];
+    private final Path loosePaper = new Path();
 
     PaperCutRenderer() {
         Matrix grainScale = new Matrix();
         grainScale.setScale(2.2f / GRAIN_SIZE, 2.2f / GRAIN_SIZE);
         grainScale.postTranslate(-1.1f, -1.1f);
         grain.setLocalMatrix(grainScale);
+        loosePaper.moveTo(-15f, -3f);
+        loosePaper.quadTo(2f, -7f, 18f, -2f);
+        loosePaper.quadTo(7f, 4f, -12f, 7f);
+        loosePaper.close();
     }
 
-    void bench(Canvas canvas, float width, float height) {
-        canvas.save();
-        canvas.scale(width, height);
+    void air(Canvas canvas, float width, float height, float time) {
+        for (int i = 0; i < 13; i++) {
+            float phase = time * (2.3f + .11f * i) + i * 1.85f;
+            float stream = (float) Math.sin(phase);
+            float flip = (float) Math.cos(phase * 1.30f);
+            float travel = (time * (.125f + i%5 * .022f) + i * .317f) % 1f;
+            float x = width * (-.1f + 1.2f * travel + .052f * stream);
+            float y = height * (i % 2 == 0 ? .81f + i * .006f : .22f - i * .008f)
+                    + height * (.061f * flip + .03f * stream);
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.rotate(22f + 39f * stream + i * 29f);
+            float scale = width / 580f;
+            canvas.scale(scale, scale * (.23f + .77f * Math.abs(flip)));
+            paint.setColor(0x78220500);
+            canvas.translate(5f, 9f);
+            canvas.drawPath(loosePaper, paint);
+            canvas.translate(-5f, -9f);
+            paint.setColor(flip > 0f ? 0xffb63828 : 0xffe87955);
+            canvas.drawPath(loosePaper, paint);
+            canvas.restore();
+        }
         paint.setAlpha(255);
-        paint.setShader(benchLight);
-        canvas.drawRect(0f, 0f, 1f, 1f, paint);
+    }
+
+    void backlight(Canvas canvas, Path opened, float progress, float time) {
+        float amount = sharpen(Math.max(0f, (progress - .48f) / .52f));
+        if (amount <= 0f) return;
+        canvas.save();
+        canvas.translate(-.13f + .08f * (float) Math.sin(time * .47f), -.15f);
+        canvas.scale(1.12f, .96f);
+        paint.setShader(windowLight);
+        paint.setAlpha((int) (205 * amount));
+        canvas.drawCircle(0f, 0f, 1.60f, paint);
         paint.setShader(null);
         canvas.restore();
+        canvas.save();
+        canvas.translate(.14f + .08f*(float)Math.sin(time*.47f), .16f + .04f*(float)Math.cos(time*.52f));
+        canvas.skew(.09f, -.03f);
+        canvas.scale(1.07f, 1.05f);
+        paint.setColor(0x30180300);
+        paint.setAlpha((int) (102 * amount));
+        canvas.drawPath(opened, paint);
+        canvas.restore();
+        paint.setAlpha(255);
     }
 
     void sheet(Canvas canvas, Path folded, Path opened, float progress, boolean guides, boolean freshSheet) {
         if (progress >= 1f) {
             shadow(canvas, opened, .014f, .021f);
             if (freshSheet) face(canvas, opened, 0);
-            else artwork(canvas, opened);
+            else {
+                artwork(canvas, opened);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(.006f);
+                paint.setColor(0x9fffaa73);
+                canvas.drawPath(opened, paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
             return;
         }
         boolean second = progress >= .5f;
@@ -77,14 +128,52 @@ final class PaperCutRenderer {
 
     void scrap(Canvas canvas, Path scrap, float centerX, float centerY, float progress) {
         canvas.save();
-        canvas.translate(.11f * progress, .39f * progress * progress);
-        canvas.rotate(24f * progress, centerX, centerY);
+        canvas.translate(.36f * progress, .78f * progress * progress - .12f * (float) Math.sin(progress*6f));
+        canvas.rotate(152f * progress, centerX, centerY);
+        canvas.scale(1f, (float) Math.cos(progress * 6.3f), centerX, centerY);
         canvas.scale(1f - .20f * progress, 1f - .20f * progress, centerX, centerY);
         paint.setAlpha((int) (255 * (1f - progress * progress)));
         paint.setShader(grain);
         canvas.drawPath(scrap, paint);
         paint.setShader(null);
         paint.setAlpha(255);
+        canvas.restore();
+    }
+
+    void scissors(Canvas canvas, float x, float y, float angle, float distance) {
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(angle);
+        canvas.scale(.0022f, .0022f);
+        canvas.translate(-55, 0);
+        float gap = 3f + 9f * (.5f + .5f * (float) Math.sin(distance * 86));
+        for (int side = -1; side <= 1; side += 2) {
+            canvas.save();
+            canvas.rotate(side * gap);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(8);
+            paint.setColor(0x77150701);
+            canvas.drawLine(-36, 4, 53, 4, paint);
+            paint.setColor(0xff582612);
+            canvas.drawLine(-36, 0, 5, 0, paint);
+            canvas.drawOval(-69, -12, -35, 12, paint);
+            paint.setColor(0xffda9848);
+            paint.setStrokeWidth(4);
+            canvas.drawOval(-69, -13, -35, 11, paint);
+            canvas.drawLine(-35, -1, 0, -1, paint);
+            paint.setColor(0xff879396);
+            paint.setStrokeWidth(8);
+            canvas.drawLine(-6, 0, 44, 0, paint);
+            paint.setColor(0xfffff6d9);
+            paint.setStrokeWidth(3);
+            canvas.drawLine(0, -3, 55, 0, paint);
+            canvas.restore();
+        }
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xff713916);
+        canvas.drawCircle(0, 0, 6, paint);
+        paint.setColor(0xffffd684);
+        canvas.drawCircle(0, -1, 4, paint);
         canvas.restore();
     }
 
