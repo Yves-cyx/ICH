@@ -9,6 +9,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ProfileShelfTest {
+    @Test public void missingCloudDataShouldNotAppearAsARealEmptyCollection() {
+        assertEquals("—", ProfileShelf.collectionCounter(0, true));
+        assertEquals("00", ProfileShelf.collectionCounter(0, false));
+        assertEquals("03", ProfileShelf.collectionCounter(3, true));
+        assertEquals("12", ProfileShelf.collectionCounter(12, false));
+    }
+
     @Test public void sameLocalAndCloudPieceIsCountedOnlyOnce() {
         CraftWork upload = new CraftWork();
         upload.clientId = "0270999b-8248-499b-875e-c0868bfce588";

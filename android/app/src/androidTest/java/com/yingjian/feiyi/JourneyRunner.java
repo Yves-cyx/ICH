@@ -82,10 +82,34 @@ public final class JourneyRunner extends Instrumentation {
         @Override public void onActivityDestroyed(Activity a) { foreground.compareAndSet(a, null); }
     };
 
+    // A new Android user sees a one-time OS tutorial over the first immersive activity.
+    // Ignore every other system window, in particular camera and storage permission dialogs.
+    private void dismissFullScreenHint() {
+        var automation = getUiAutomation();
+        var settings = automation.getServiceInfo();
+        int reportIds = android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        if ((settings.flags & reportIds) == 0) {
+            settings.flags |= reportIds;
+            automation.setServiceInfo(settings);
+        }
+        var node = automation.getRootInActiveWindow();
+        if (node == null || !"android".contentEquals(String.valueOf(node.getPackageName()))) return;
+        if (node.findAccessibilityNodeInfosByViewId("android:id/immersive_cling_title").isEmpty()) return;
+        var buttons = node.findAccessibilityNodeInfosByViewId("android:id/ok");
+        if (buttons.size() == 1 && buttons.get(0).isClickable()) {
+            buttons.get(0).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+            report("Closed Android immersive tutorial");
+            pause(450);
+        }
+    }
+
     private void waitForScreen(Class<? extends Activity> type) {
         long end = SystemClock.uptimeMillis()+9000;
         do {
             Activity active = foreground.get();
+            if (type == WaterfallActivity.class && type.isInstance(active) && !active.hasWindowFocus()) {
+                dismissFullScreenHint();
+            }
             if (type.isInstance(active) && active.hasWindowFocus() && !active.isDestroyed()) {
                 waitForIdleSync();
                 pause(500);
@@ -252,6 +276,7 @@ public final class JourneyRunner extends Instrumentation {
         if (screen == null) throw new AssertionError("Navigation to " + target.getSimpleName() + " failed");
         waitForIdleSync();
         pause(1200);
+        if (screen instanceof WaterfallActivity && !screen.hasWindowFocus()) dismissFullScreenHint();
         if (scope == null || !scope.equals(Passport.owner(screen))) throw new AssertionError("Journey owner lost");
     }
 

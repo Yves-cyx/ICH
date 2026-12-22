@@ -78,9 +78,14 @@ final class ProfileShelf {
         ui.visitedCount.setText(counter(Passport.readEntries(prefs).size()));
         HashSet<Long> ids = new HashSet<>(model.favoriteIds.getValue());
         for (var entry : model.localFavorites()) ids.add(entry.id);
-        ui.favoriteCount.setText(counter(ids.size()));
+        boolean member = Boolean.TRUE.equals(model.signedIn.getValue());
+        boolean unavailable = member && (model.favoritesNote.getValue() != null
+                || Boolean.TRUE.equals(model.favoritesLoading.getValue()));
+        ui.favoriteCount.setText(collectionCounter(ids.size(), unavailable));
         var pieces = uniquePieces(local, model.craftWorks.getValue(), model.works.getValue());
-        ui.workCount.setText(counter(pieces.size()));
+        boolean syncPending = member && (model.worksNote.getValue() != null
+                || Boolean.TRUE.equals(model.worksLoading.getValue()));
+        ui.workCount.setText(collectionCounter(pieces.size(), syncPending));
         List<Object> first = pieces.subList(0, Math.min(3, pieces.size()));
         if (first.equals(displayed)) return;
         displayed = new ArrayList<>(first);
@@ -143,7 +148,11 @@ final class ProfileShelf {
         }
     }
 
-    private String counter(int n) { return String.format(Locale.ROOT, "%02d", n); }
+    static String collectionCounter(int n, boolean incomplete) {
+        return incomplete && n == 0 ? "—" : counter(n);
+    }
+
+    private static String counter(int n) { return String.format(Locale.ROOT, "%02d", n); }
     private int dp(int size) { return Math.round(size * context.getResources().getDisplayMetrics().density); }
 
     private FrameLayout frame(int index) {

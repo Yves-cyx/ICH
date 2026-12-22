@@ -278,8 +278,8 @@ public final class MainActivity extends AppCompatActivity {
         model.finishedSearch.observe(this, ignored -> renderCatalog());
         model.favoriteIds.observe(this, ignored -> { renderDetail(); renderBookmark(); renderProfile(); });
         model.favoriteItems.observe(this, ignored -> renderCollection());
-        model.favoritesNote.observe(this, ignored -> renderCollection());
-        model.favoritesLoading.observe(this, ignored -> renderCollection());
+        model.favoritesNote.observe(this, ignored -> { renderCollection(); renderProfile(); });
+        model.favoritesLoading.observe(this, ignored -> { renderCollection(); renderProfile(); });
         model.detail.observe(this, ignored -> renderDetail());
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
@@ -293,8 +293,8 @@ public final class MainActivity extends AppCompatActivity {
         });
         model.works.observe(this, ignored -> { renderCollection(); renderProfile(); });
         model.craftWorks.observe(this, ignored -> { renderCollection(); renderProfile(); });
-        model.worksNote.observe(this, ignored -> renderCollection());
-        model.worksLoading.observe(this, ignored -> renderCollection());
+        model.worksNote.observe(this, ignored -> { renderCollection(); renderProfile(); });
+        model.worksLoading.observe(this, ignored -> { renderCollection(); renderProfile(); });
         model.profileNote.observe(this, ignored -> renderProfile());
         model.message.observe(this, message -> {
             if (message == null) return;
