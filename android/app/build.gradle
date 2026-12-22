@@ -53,6 +53,10 @@ android {
 // Keep preview upgrades independent of the main app's release numbering.
 androidComponents {
     onVariants(selector().withBuildType("waterfallPreview")) { variant ->
+        // The standalone launcher has no path to the catalog, museum or lantern workshop.
+        // Filter at packaging time only. Full builds still include every original asset.
+        variant.androidResources.ignoreAssetsPatterns.addAll(
+                ['viewer', 'lantern', 'images', 'heritage-catalog.json', 'qa-catalog.json'])
         variant.outputs.each { output ->
             output.versionCode.set(11)
             output.versionName.set('1.1.0')
