@@ -3,6 +3,7 @@ package com.yingjian.feiyi.ui;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
@@ -20,7 +21,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
+import com.yingjian.feiyi.ui.SceneBackdrop.Page;
 import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -42,6 +47,7 @@ import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private static final int CATALOG_SLOTS = 50;
+    private enum ExplorePage { FEATURE, DIRECTORY, GUIDE }
     private enum Experience { HOME, STAGE, CREATE }
     private enum MyPage { HOME, FAVORITES, WORKS }
 
@@ -49,6 +55,12 @@ public final class MainActivity extends AppCompatActivity {
     private FeiyiViewModel model;
     private PageAuthBinding auth;
     private PageDiscoverBinding discover;
+    private PageCourtyardBinding courtyard;
+    private boolean directoryOpen;
+    private boolean near;
+    private boolean sceneReading;
+    private Page scenePage = Page.PLAIN;
+    private ExplorePage explorePage = ExplorePage.FEATURE;
     private PageExploreBinding explore;
     private PageStageBinding stage;
     private PageProfileBinding profile;
@@ -112,6 +124,25 @@ public final class MainActivity extends AppCompatActivity {
         super.onCreate(savedState);
         shell = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(shell.getRoot());
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(android.os.Build.VERSION.SDK_INT >= 27
+                ? Color.TRANSPARENT : getColor(R.color.legacy_navigation_bar));
+        ViewCompat.setOnApplyWindowInsetsListener(shell.safeArea, (v, insets) -> {
+            var bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            boolean compact = getResources().getConfiguration().screenHeightDp < 530
+                    || insets.isVisible(WindowInsetsCompat.Type.ime());
+            shell.scene.compact(compact);
+            int top = sceneReading && !compact
+                    ? Math.max(bars.top, Math.round(getResources().getDisplayMetrics().heightPixels * .207f))
+                    : bars.top;
+            v.setPadding(bars.left, top, bars.right, bars.bottom);
+            boolean light = scenePage == Page.PLAIN || (sceneReading && compact);
+            WindowCompat.getInsetsController(getWindow(), shell.getRoot()).setAppearanceLightStatusBars(
+                    light && getResources().getBoolean(R.bool.use_dark_system_bar_icons));
+            return WindowInsetsCompat.CONSUMED;
+        });
         model = new ViewModelProvider(this).get(FeiyiViewModel.class);
         catalogCovers = CatalogCoverLoader.get(this);
         if (savedState != null) {
@@ -128,23 +159,13 @@ public final class MainActivity extends AppCompatActivity {
             experience = Experience.valueOf(savedState.getString("experience", Experience.HOME.name()));
             exploreScroll = savedState.getInt("exploreScroll");
             detailScroll = savedState.getInt("detailScroll");
-            shell.navigation.setSelectedItemId(tab);
+            directoryOpen = savedState.getBoolean("directoryOpen");
+            near = savedState.getBoolean("near");
+            explorePage = ExplorePage.valueOf(savedState.getString("explorePage", ExplorePage.FEATURE.name()));
         }
-        shell.navigation.setOnItemSelectedListener(item -> {
-            detailId = 0;
-            int selected = item.getItemId();
-            experience = Experience.HOME;
-            if (selected == R.id.tab_profile && tab != selected) myPage = MyPage.HOME;
-            tab = selected;
-            showTab();
-            return true;
-        });
-        shell.navigation.setOnItemReselectedListener(item -> {
-            if (detailId != 0) {
-                detailId = 0;
-                showTab();
-            }
-        });
+        for (int i = 0; i < shell.navigation.getChildCount(); i++) {
+            shell.navigation.getChildAt(i).setOnClickListener(view -> selectTab(view.getId()));
+        }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (auth != null && registering) {
@@ -161,14 +182,45 @@ public final class MainActivity extends AppCompatActivity {
                     showTab();
                 } else if (tab == R.id.tab_profile && myPage != MyPage.HOME) {
                     openMyPage(MyPage.HOME);
+                } else if (explore != null && explorePage != ExplorePage.FEATURE) {
+                    setExplorePage(ExplorePage.FEATURE);
                 } else if (tab != R.id.tab_discover) {
-                    shell.navigation.setSelectedItemId(R.id.tab_discover);
+                    selectTab(R.id.tab_discover);
+                } else if (directoryOpen) {
+                    closeDirectory();
+                } else if (near) {
+                    setNear(false);
                 } else {
                     finish();
                 }
             }
         });
         observeModel();
+    }
+
+    private void selectTab(int id) {
+        hideKeyboard();
+        if (tab == id && id == R.id.tab_discover && directoryOpen) {
+            closeDirectory();
+            return;
+        }
+        if (tab == id && id == R.id.tab_stage && explorePage != ExplorePage.FEATURE) {
+            setExplorePage(ExplorePage.FEATURE);
+            return;
+        }
+        if (tab == id && myPage == MyPage.HOME && detailId == 0) return;
+        tab = id;
+        detailId = 0;
+        experience = Experience.HOME;
+        myPage = MyPage.HOME;
+        showTab();
+    }
+
+    private void scene(Page page, boolean textFirst) {
+        scenePage = page;
+        sceneReading = textFirst;
+        shell.scene.show(page, textFirst);
+        ViewCompat.requestApplyInsets(shell.safeArea);
     }
 
     private void observeModel() {
@@ -181,7 +233,7 @@ public final class MainActivity extends AppCompatActivity {
             showCurrentPage();
         });
         model.busy.observe(this, busy -> {
-            visible(shell.progress, busy);
+            visible(shell.progress, busy && courtyard == null && explore == null && profile == null);
             if (auth != null) auth.submit.setEnabled(!busy);
             if (stage != null) stage.saveWork.setEnabled(!busy);
         });
@@ -190,10 +242,12 @@ public final class MainActivity extends AppCompatActivity {
         });
         model.catalog.observe(this, ignored -> {
             renderCatalog();
+            renderBookmark();
+            if (detail != null && detailId == FeaturedDye.LOCAL) renderFavorite(model.isFavorite(featured().id));
             if (myPage == MyPage.FAVORITES) renderCollection();
         });
         model.catalogNote.observe(this, ignored -> renderCatalog());
-        model.favoriteIds.observe(this, ignored -> renderDetail());
+        model.favoriteIds.observe(this, ignored -> { renderDetail(); renderBookmark(); });
         model.favoriteItems.observe(this, ignored -> renderCollection());
         model.favoritesNote.observe(this, ignored -> renderCollection());
         model.favoritesLoading.observe(this, ignored -> renderCollection());
@@ -271,7 +325,12 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showTab() {
         clearPage();
-        visible(shell.toolbar, true);
+        for (int i = 0; i < shell.navigation.getChildCount(); i++) {
+            View link = shell.navigation.getChildAt(i);
+            link.setSelected(link.getId() == tab);
+            link.setAlpha(link.isSelected() ? 1f : .8f);
+        }
+        visible(shell.toolbar, false);
         visible(shell.navigation, true);
         shell.toolbar.setNavigationIcon(null);
         shell.toolbar.setNavigationOnClickListener(null);
@@ -283,19 +342,80 @@ public final class MainActivity extends AppCompatActivity {
             if (myPage == MyPage.HOME) showProfile();
             else showCollection();
         } else {
-            showDiscover();
+            if (directoryOpen) showDiscover();
+            else showCourtyard();
         }
     }
 
+    private void requestCatalog() {
+        if (catalogRequested) return;
+        catalogRequested = true;
+        model.loadCatalog();
+    }
+
+    private Heritage featured() {
+        Heritage item = FeaturedDye.find(model.catalog.getValue());
+        return item != null ? item : FeaturedDye.readingCopy();
+    }
+
+    private void showCourtyard() {
+        scene(Page.COURT, false);
+        courtyard = PageCourtyardBinding.inflate(getLayoutInflater(), shell.content, false);
+        courtyard.directory.setOnClickListener(v -> {
+            directoryOpen = true;
+            showTab();
+        });
+        courtyard.zoom.setOnClickListener(v -> setNear(!near));
+        courtyard.bookmark.setOnClickListener(v -> toggleFavorite(featured()));
+        courtyard.read.setOnClickListener(v -> showDetail(featured().id));
+        courtyard.make.setOnClickListener(v -> openExperience(Target.DYE, null));
+        replace(courtyard.getRoot(), true);
+        setNear(near);
+        renderBookmark();
+        requestCatalog();
+    }
+
+    private void setNear(boolean value) {
+        near = value;
+        shell.scene.reveal(near ? 1 : 0, true);
+        courtyard.zoom.setText(near ? R.string.ich_wide : R.string.ich_zoom);
+        courtyard.zoom.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                near ? R.drawable.ich_less : R.drawable.ich_lens, 0);
+    }
+
+    private void renderBookmark() {
+        if (courtyard == null) return;
+        long id = featured().id;
+        boolean marked = model.isFavorite(id) || model.isLegacyFavorite(id);
+        courtyard.bookmark.setImageResource(marked ? R.drawable.ic_catalog_bookmark_filled : R.drawable.ich_save);
+        courtyard.bookmark.setContentDescription(getString(marked ? R.string.catalog_unfavorite : R.string.catalog_favorite));
+    }
+
+    private void toggleFavorite(Heritage entry) {
+        if (model.isLegacyFavorite(entry.id)) showLegacyFavorite(entry);
+        else if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
+        else if (entry.id == FeaturedDye.LOCAL) {
+            Snackbar.make(shell.content, R.string.ich_bookmark_offline, Snackbar.LENGTH_LONG).show();
+            model.loadCatalog();
+        } else model.setCloudFavorite(entry, !model.isFavorite(entry.id));
+    }
+
+    private void closeDirectory() {
+        hideKeyboard();
+        directoryOpen = false;
+        showTab();
+    }
+
     private void showDiscover() {
+        scene(Page.COURT, true);
         visible(shell.toolbar, false);
         discover = PageDiscoverBinding.inflate(getLayoutInflater(), shell.content, false);
         catalogCards = new CatalogAdapter(catalogCovers, entry -> {
             hideKeyboard();
             showDetail(entry.id);
         });
-        int spans = getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
-        discover.items.setLayoutManager(new GridLayoutManager(this, spans));
+        discover.close.setOnClickListener(view -> closeDirectory());
+        discover.items.setLayoutManager(new LinearLayoutManager(this));
         discover.items.setAdapter(catalogCards);
         discover.searchQuery.setText(catalogQuery);
         discover.searchQuery.addTextChangedListener(new TextWatcher() {
@@ -319,18 +439,19 @@ public final class MainActivity extends AppCompatActivity {
         replace(discover.getRoot(), true);
         discover.getRoot().requestFocus();
         renderCatalog();
-        if (!catalogRequested) {
-            catalogRequested = true;
-            model.loadCatalog();
-        }
+        requestCatalog();
     }
 
     private void renderCatalog() {
         if (discover == null) return;
         boolean searching = !CatalogSearch.normalize(catalogQuery).isEmpty();
-        List<Heritage> matches = CatalogSearch.match(model.catalog.getValue(), catalogQuery);
+        List<Heritage> entries = model.catalog.getValue();
+        boolean offline = entries.isEmpty();
+        List<Heritage> matches = CatalogSearch.match(offline
+                ? Collections.singletonList(FeaturedDye.readingCopy()) : entries, catalogQuery);
         String note = model.catalogNote.getValue();
-        boolean catalogReady = !model.catalog.getValue().isEmpty() || note != null;
+        boolean catalogReady = !offline;
+        if (offline && note != null) note = getString(R.string.ich_offline);
         List<CatalogAdapter.Slot> cards = new ArrayList<>();
         for (Heritage entry : matches) cards.add(new CatalogAdapter.Slot(entry.id, entry));
         if (!searching && catalogReady) {
@@ -352,7 +473,7 @@ public final class MainActivity extends AppCompatActivity {
         });
         page.count.setText(getString(searching ? R.string.catalog_search_count : R.string.catalog_count, matches.size()));
         visible(page.clearSearch, !catalogQuery.isEmpty());
-        if (searching && matches.isEmpty() && !model.catalog.getValue().isEmpty()) {
+        if (searching && matches.isEmpty()) {
             note = getString(R.string.catalog_empty_search);
         }
         showText(page.message, note);
@@ -368,23 +489,23 @@ public final class MainActivity extends AppCompatActivity {
         detail = PageDetailBinding.inflate(getLayoutInflater(), shell.content, false);
         detail.detailBack.setOnClickListener(view -> getOnBackPressedDispatcher().onBackPressed());
         detail.favorite.setOnClickListener(view -> {
-            Heritage entry = model.detail.getValue();
-            if (entry == null || entry.id != id) return;
-            if (model.isLegacyFavorite(id)) showLegacyFavorite(entry);
-            else if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
-            else model.setCloudFavorite(entry, !model.isFavorite(id));
+            Heritage entry = id == FeaturedDye.LOCAL ? featured() : model.detail.getValue();
+            if (entry != null && (entry.id == id || id == FeaturedDye.LOCAL)) toggleFavorite(entry);
         });
-        detail.retry.setOnClickListener(view -> model.openHeritage(id));
         replace(detail.getRoot(), true);
-        model.openHeritage(id);
+        if (id != FeaturedDye.LOCAL) {
+            detail.retry.setOnClickListener(view -> model.openHeritage(id));
+            model.openHeritage(id);
+        }
         model.ensureFavoritesLoaded();
         renderDetail();
     }
 
     private void renderDetail() {
         if (detail == null) return;
-        Heritage entry = model.detail.getValue();
-        String note = model.detailNote.getValue();
+        boolean localStory = detailId == FeaturedDye.LOCAL;
+        Heritage entry = localStory ? FeaturedDye.readingCopy() : model.detail.getValue();
+        String note = localStory ? null : model.detailNote.getValue();
         boolean ready = entry != null && entry.id == detailId;
         visible(detail.coverFrame, ready);
         visible(detail.introHeading, ready);
@@ -411,7 +532,8 @@ public final class MainActivity extends AppCompatActivity {
                 scroll.post(() -> scroll.scrollTo(0, y));
             }
             renderDetailSources(entry.sources);
-            renderFavorite(model.isFavorite(detailId));
+            long favoriteId = localStory ? featured().id : detailId;
+            renderFavorite(model.isFavorite(favoriteId));
         } else {
             visible(detail.meta, false);
             visible(detail.featuresHeading, false);
@@ -441,8 +563,11 @@ public final class MainActivity extends AppCompatActivity {
             list.addView(row);
             for (int j = i; j < Math.min(i + columns, links.size()); j++) {
                 var link = links.get(j);
-                var button = j == 0 ? new MaterialButton(this) : new MaterialButton(this, null,
-                        com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                var button = new MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
+                button.setTextColor(getColor(R.color.ich_indigo));
+                button.setIconResource(R.drawable.ic_explore_arrow);
+                button.setIconTint(ColorStateList.valueOf(getColor(R.color.ich_indigo)));
+                button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_END);
                 button.setText(switch (link.target()) {
                     case WATERFALL -> R.string.explore_play;
                     case STAGE -> R.string.explore_stage;
@@ -507,7 +632,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderFavorite(boolean selected) {
         var button = detail.favorite;
-        boolean local = model.isLegacyFavorite(detailId);
+        boolean local = model.isLegacyFavorite(detailId == FeaturedDye.LOCAL ? featured().id : detailId);
         selected = selected || local;
         button.setSelected(selected);
         button.setText(local ? R.string.my_local_favorite
@@ -525,16 +650,11 @@ public final class MainActivity extends AppCompatActivity {
     private void showExplore() {
         visible(shell.toolbar, false);
         explore = PageExploreBinding.inflate(getLayoutInflater(), shell.content, false);
-        var config = getResources().getConfiguration();
-        // Keep enlarged text on the clear side of the artwork.
-        if (Math.min(560, config.screenWidthDp) < 342 * config.fontScale) {
-            explore.playTitle.setText(R.string.explore_waterfall_compact);
-            explore.galleryLabel.setText(R.string.explore_gallery_compact);
-            explore.createLabel.setText(R.string.explore_create_compact);
-            explore.playAction.setCompoundDrawablesRelative(null, null, null, null);
-            var params = (LinearLayout.LayoutParams) explore.playAction.getLayoutParams();
-            params.topMargin = Math.round(6 * getResources().getDisplayMetrics().density);
-        }
+        explore.directory.setOnClickListener(v -> setExplorePage(ExplorePage.DIRECTORY));
+        explore.instructions.setOnClickListener(v -> setExplorePage(ExplorePage.GUIDE));
+        explore.close.setOnClickListener(v -> setExplorePage(ExplorePage.FEATURE));
+        explore.water.setOnClickListener(v -> openExperience(Target.DYE, null));
+        explore.dyeNow.setOnClickListener(v -> openExperience(Target.DYE, null));
         explore.exploreWaterfall.setOnClickListener(v -> openExperience(Target.WATERFALL, null));
         explore.exploreGallery.setOnClickListener(v -> openExperience(Target.VIEWER, null));
         explore.exploreCreate.setOnClickListener(v -> openExperience(Target.CREATE, null));
@@ -545,7 +665,26 @@ public final class MainActivity extends AppCompatActivity {
         explore.exploreStage.setOnClickListener(v -> openExperience(Target.STAGE, null));
         var page = explore.getRoot();
         replace(page, true);
-        if (exploreScroll > 0) page.post(() -> page.scrollTo(0, exploreScroll));
+        setExplorePage(explorePage);
+        if (exploreScroll > 0) {
+            var scroll = explore.scroll;
+            int y = exploreScroll;
+            scroll.post(() -> scroll.scrollTo(0, y));
+        }
+    }
+
+    private void setExplorePage(ExplorePage next) {
+        if (explorePage != next) exploreScroll = 0;
+        explorePage = next;
+        boolean home = next == ExplorePage.FEATURE;
+        scene(Page.WATER, !home);
+        visible(explore.welcome, home);
+        visible(explore.sheet, !home);
+        visible(explore.choices, next == ExplorePage.DIRECTORY);
+        visible(explore.instructionList, next == ExplorePage.GUIDE);
+        explore.sheetTitle.setText(next == ExplorePage.GUIDE
+                ? R.string.ich_explore_guide : R.string.ich_explore_directory);
+        explore.scroll.scrollTo(0, 0);
     }
 
     private void openExperience(Target target, String assetId) {
@@ -676,7 +815,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void showProfile() {
+        scene(Page.TABLE, false);
         profile = PageProfileBinding.inflate(getLayoutInflater(), shell.content, false);
+        new ClothRibbon(profile, shell.scene);
         profile.avatarAction.setOnClickListener(view -> chooseAvatarSource());
         profile.edit.setOnClickListener(view -> {
             if (Boolean.TRUE.equals(model.signedIn.getValue())) editProfile();
@@ -721,6 +862,8 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void showCollection() {
+        visible(shell.toolbar, true);
+        scene(Page.TABLE, true);
         boolean works = myPage == MyPage.WORKS;
         shell.toolbar.setTitle(works ? R.string.my_works : R.string.catalog_favorite);
         shell.toolbar.setNavigationIcon(R.drawable.ic_back);
@@ -745,7 +888,7 @@ public final class MainActivity extends AppCompatActivity {
                 renderCollection();
             });
         } else {
-            collection.cards.setLayoutManager(new GridLayoutManager(this, 2));
+            collection.cards.setLayoutManager(new LinearLayoutManager(this));
             collection.cards.setAdapter(new CatalogAdapter(catalogCovers, entry -> showDetail(entry.id)));
         }
         replace(collection.getRoot(), true);
@@ -790,7 +933,7 @@ public final class MainActivity extends AppCompatActivity {
                 visible(collection.action, true);
             } else if (favorites.isEmpty() && !Boolean.TRUE.equals(model.favoritesLoading.getValue())) {
                 collection.action.setText(R.string.my_visit_catalog);
-                collection.action.setOnClickListener(view -> shell.navigation.setSelectedItemId(R.id.tab_discover));
+                collection.action.setOnClickListener(view -> { directoryOpen = true; selectTab(R.id.tab_discover); });
                 visible(collection.action, true);
             }
             return;
@@ -1075,6 +1218,9 @@ public final class MainActivity extends AppCompatActivity {
 
     private void clearPage() {
         rememberPosition();
+        scene(Page.PLAIN, false);
+        visible(shell.progress, false);
+        courtyard = null;
         auth = null;
         discover = null;
         explore = null;
@@ -1085,7 +1231,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void rememberPosition() {
-        if (explore != null) exploreScroll = explore.getRoot().getScrollY();
+        if (explore != null) exploreScroll = explore.scroll.getScrollY();
         if (detail != null) detailScroll = detail.detailScroll.getScrollY();
         if (discover != null && discover.items.getLayoutManager() != null) {
             catalogPosition = discover.items.getLayoutManager().onSaveInstanceState();
@@ -1118,6 +1264,9 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onSaveInstanceState(Bundle out) {
         rememberPosition();
         out.putInt("tab", tab);
+        out.putBoolean("directoryOpen", directoryOpen);
+        out.putBoolean("near", near);
+        out.putString("explorePage", explorePage.name());
         out.putString("catalogQuery", catalogQuery);
         out.putParcelable("catalogPosition", catalogPosition);
         out.putLong("detail", detailId);

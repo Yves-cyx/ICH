@@ -44,6 +44,8 @@ final class CatalogAdapter extends ListAdapter<CatalogAdapter.Slot, CatalogAdapt
         covers.bind(card.views.cover, card.views.art, item);
         var root = card.views.getRoot();
         root.setOnClickListener(item == null ? null : view -> open.accept(item));
+        card.views.open.setVisibility(item == null ? android.view.View.INVISIBLE : android.view.View.VISIBLE);
+        root.setAlpha(item == null ? .6f : 1f);
         root.setClickable(item != null);
         root.setFocusable(item != null);
         if (item == null) {

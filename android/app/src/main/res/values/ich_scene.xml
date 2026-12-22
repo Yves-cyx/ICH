@@ -1,0 +1,75 @@
+<resources>
+    <!-- Reserve room for actions before distributing the remaining height to the picture. -->
+    <dimen name="ich_scene_reserve">54dp</dimen>
+    <string name="ich_directory">目录</string>
+    <string name="ich_featured">白族扎染</string>
+    <string name="ich_origin">云南 · 大理周城</string>
+    <string name="ich_technique">传\n统\n技\n艺</string>
+    <string name="ich_intro">线扎得越紧，染液越难进去。\n拆线时，留白便开成了花。</string>
+    <string name="ich_zoom">近看布纹</string>
+    <string name="ich_wide">回到院中</string>
+    <string name="ich_read">读图鉴</string>
+    <string name="ich_make">动手扎染</string>
+    <string name="ich_number">376</string>
+    <string name="ich_number_label">国家级非遗项目序号 376</string>
+    <string name="ich_offline">当前仅有内置图鉴，连接后可刷新完整目录。</string>
+    <string name="ich_bookmark_offline">目录尚未同步，请联网刷新后再收藏。</string>
+    <bool name="ich_two_columns">false</bool>
+    <color name="ich_header_action">#FFFCF3</color>
+    <dimen name="ich_bar_height">66dp</dimen>
+    <style name="IchComposition" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="IchPicture" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="IchCaption" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/ich_scene_reserve</item>
+        <item name="android:fillViewport">true</item>
+    </style>
+    <style name="IchHeader" parent="">
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textColor">#FFFCF3</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">0.09</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:shadowColor">#990F0E0E</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">4</item>
+    </style>
+    <style name="IchEntry" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textColor">@color/ich_ink</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.07</item>
+        <item name="android:gravity">center</item>
+        <item name="android:drawablePadding">9dp</item>
+        <item name="android:paddingHorizontal">5dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="IchTab" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:drawablePadding">7dp</item>
+        <item name="android:textColor">@color/ich_indigo</item>
+    </style>
+</resources>

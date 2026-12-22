@@ -36,7 +36,10 @@
             android:id="@+id/phase"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceTitleLarge" />
+            android:fontFamily="serif"
+            android:letterSpacing="0.06"
+            android:textColor="@color/ich_ink"
+            android:textSize="23sp" />
 
         <TextView
             android:id="@+id/instructions"
@@ -57,13 +60,13 @@
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/dye_tie_small"
                 android:layout_width="wrap_content"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:text="@string/dye_small" />
 
             <com.google.android.material.radiobutton.MaterialRadioButton
                 android:id="@+id/dye_tie_wide"
                 android:layout_width="wrap_content"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="16dp"
                 android:text="@string/dye_wide" />
         </RadioGroup>
@@ -80,7 +83,8 @@
                 android:layout_height="wrap_content"
                 android:textColor="#FFFFFF"
                 app:backgroundTint="@color/craft_indigo"
-                app:cornerRadius="7dp" />
+                app:cornerRadius="30dp"
+                android:minHeight="52dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/secondary"

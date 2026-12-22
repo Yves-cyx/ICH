@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/catalog_paper"
+    android:background="@color/ich_paper"
     android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -32,7 +32,7 @@
             android:text="@string/catalog_detail_title"
             android:textColor="?attr/colorOnSurface"
             android:textSize="18sp"
-            android:textStyle="bold"
+            android:letterSpacing="0.04"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -73,6 +73,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/catalog_detail_cover"
                 android:background="@color/catalog_search_surface"
+                android:foreground="@drawable/ich_reader_light"
                 android:importantForAccessibility="noHideDescendants"
                 android:visibility="gone">
 
@@ -93,7 +94,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="24dp"
                 android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
@@ -110,7 +111,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
                     android:textAppearance="@style/Feiyi.Headline"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -120,9 +121,9 @@
                     android:layout_marginTop="18dp"
                     android:fontFamily="serif"
                     android:text="@string/catalog_experiences"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <LinearLayout
@@ -140,9 +141,9 @@
                     android:layout_marginTop="16dp"
                     android:fontFamily="serif"
                     android:text="@string/catalog_intro"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="18sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -162,9 +163,9 @@
                     android:layout_marginTop="18dp"
                     android:fontFamily="serif"
                     android:text="@string/catalog_features"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -185,9 +186,9 @@
                     android:layout_marginTop="18dp"
                     android:fontFamily="serif"
                     android:text="@string/catalog_background"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -208,9 +209,9 @@
                     android:layout_marginTop="18dp"
                     android:fontFamily="serif"
                     android:text="@string/catalog_sources"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <LinearLayout

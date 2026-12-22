@@ -1,61 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginHorizontal="4dp"
-    android:layout_marginVertical="4dp"
-    app:cardBackgroundColor="@color/catalog_card"
-    app:cardCornerRadius="13dp"
-    app:cardElevation="1dp"
-    app:strokeWidth="0dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="155dp"
-            android:background="@color/catalog_search_surface"
-            android:importantForAccessibility="noHideDescendants">
-
-            <com.yingjian.feiyi.ui.ShadowArtView
-                android:id="@+id/art"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <ImageView
-                android:id="@+id/cover"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="center"
-                android:src="@drawable/ic_catalog_placeholder" />
-        </FrameLayout>
-
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="7dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/meta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="9dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="12sp" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingHorizontal="12dp" android:paddingVertical="9dp" android:gravity="center_vertical"
+    android:background="?attr/selectableItemBackgroundBorderless">
+    <FrameLayout android:layout_width="62dp" android:layout_height="62dp"
+        android:background="@drawable/ich_round_photo" android:clipToOutline="true" android:importantForAccessibility="noHideDescendants">
+        <com.yingjian.feiyi.ui.ShadowArtView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ImageView android:id="@+id/cover" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="center" android:src="@drawable/ic_catalog_placeholder" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginHorizontal="17dp" android:orientation="vertical">
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ich_ink" android:textSize="18sp" android:fontFamily="serif" />
+        <TextView android:id="@+id/meta" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textColor="@color/ich_muted" android:textSize="13sp" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    <ImageView android:id="@+id/open" android:layout_width="30dp" android:layout_height="20dp"
+        android:src="@drawable/ich_profile_link" android:importantForAccessibility="no"/>
+</LinearLayout>

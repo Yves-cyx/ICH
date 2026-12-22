@@ -1,296 +1,102 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="16dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintWidth_max="560dp">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:layout_width="190dp"
-                    android:layout_height="84dp"
-                    android:layout_gravity="bottom|end"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/explore_mountains" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginStart="2dp"
-                    android:orientation="vertical"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp">
-
-                    <TextView
-                        style="@style/ExploreCaption"
-                        android:letterSpacing="0.1"
-                        android:text="@string/app_name"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        style="@style/ExploreCaption"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/explore_heading"
-                        android:textSize="30sp" />
-                </LinearLayout>
-            </FrameLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/explore_waterfall"
-                style="@style/ExploreCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="#382017">
-
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:adjustViewBounds="true"
-                    android:importantForAccessibility="no"
-                    android:minHeight="168dp"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/explore_waterfall" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginStart="18dp"
-                    android:orientation="vertical"
-                    android:paddingTop="16dp"
-                    android:paddingBottom="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.14"
-                        android:text="@string/explore_genre"
-                        android:textColor="#FFD898"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/play_title"
-                        style="@style/ExploreCaption"
-                        android:layout_marginTop="5dp"
-                        android:letterSpacing="0.02"
-                        android:text="@string/explore_waterfall"
-                        android:textColor="#FFF6DF"
-                        android:textSize="23sp" />
-
-                    <TextView
-                        android:id="@+id/play_action"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="21dp"
-                        android:background="@drawable/bg_explore_action"
-                        app:drawableEndCompat="@drawable/ic_explore_arrow"
-                        android:drawablePadding="8dp"
-                        android:gravity="center"
-                        android:text="@string/explore_action"
-                        android:textColor="#482617"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/explore_gallery"
-                    style="@style/ExploreFeature"
-                    android:layout_marginEnd="6dp"
-                    app:cardBackgroundColor="#DDEAE9">
-
-                    <ImageView
-                        android:layout_width="72dp"
-                        android:layout_height="102dp"
-                        android:layout_gravity="end|bottom"
-                        android:layout_marginEnd="10dp"
-                        android:translationY="10dp"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitEnd"
-                        android:src="@drawable/explore_vase" />
-
-                    <TextView
-                        android:id="@+id/gallery_label"
-                        style="@style/ExploreFeatureTitle"
-                        android:text="@string/gallery"
-                        android:textColor="#204754"
-                        app:drawableTint="#204754" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/explore_create"
-                    style="@style/ExploreFeature"
-                    android:layout_marginStart="6dp"
-                    app:cardBackgroundColor="#F6E5C8">
-
-                    <ImageView
-                        android:layout_width="78dp"
-                        android:layout_height="100dp"
-                        android:layout_gravity="end|bottom"
-                        android:importantForAccessibility="no"
-                        android:scaleType="fitEnd"
-                        android:src="@drawable/explore_puppet" />
-
-                    <TextView
-                        android:id="@+id/create_label"
-                        style="@style/ExploreFeatureTitle"
-                        android:text="@string/explore_create"
-                        android:textColor="#663522"
-                        app:drawableTint="#663522" />
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/ExploreCaption"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:text="@string/craft_workshop"
-                    android:textSize="20sp" />
-
-                <TextView
-                    android:id="@+id/explore_workshop"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    app:drawableEndCompat="@drawable/ic_explore_more"
-                    android:drawablePadding="3dp"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:minHeight="48dp"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="2dp"
-                    android:text="@string/explore_all"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textSize="13sp"
-                    app:drawableTint="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/explore_paper"
-                    style="@style/ExploreFeature">
-
-                    <ImageView
-                        style="@style/ExploreCraftImage"
-                        android:contentDescription="@null"
-                        android:src="@drawable/explore_paper" />
-
-                    <TextView
-                        style="@style/ExploreCraftLabel"
-                        android:text="@string/explore_paper" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/explore_dye"
-                    style="@style/ExploreFeature"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginEnd="10dp">
-
-                    <ImageView
-                        style="@style/ExploreCraftImage"
-                        android:contentDescription="@null"
-                        android:src="@drawable/craft_dye_photo" />
-
-                    <TextView
-                        style="@style/ExploreCraftLabel"
-                        android:text="@string/explore_dye" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/explore_type"
-                    style="@style/ExploreFeature">
-
-                    <ImageView
-                        style="@style/ExploreCraftImage"
-                        android:contentDescription="@null"
-                        android:src="@drawable/explore_type" />
-
-                    <TextView
-                        style="@style/ExploreCraftLabel"
-                        android:text="@string/explore_type" />
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/explore_stage"
-                style="@style/ExploreCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:minHeight="54dp"
-                    android:orientation="horizontal"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp">
-
-                    <TextView
-                        style="@style/ExploreCaption"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        app:drawableStartCompat="@drawable/ic_stage"
-                        android:drawablePadding="10dp"
-                        android:gravity="center_vertical"
-                        android:text="@string/explore_stage"
-                        android:textSize="16sp"
-                        app:drawableTint="?attr/colorPrimary"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:drawableEndCompat="@drawable/ic_explore_more"
-                        android:drawablePadding="6dp"
-                        android:gravity="center_vertical"
-                        android:text="@string/explore_stage_hint"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="13sp"
-                        app:drawableTint="?attr/colorOnSurfaceVariant" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/welcome" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/ich_bar_height"
+            android:gravity="center_vertical" android:paddingHorizontal="21dp">
+            <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:text="@string/ich_explore_title" android:drawableStart="@drawable/ich_flower"/>
+            <TextView android:id="@+id/directory" style="@style/IchEntry" android:textColor="@color/ich_header_action"
+                android:fontFamily="serif" android:text="@string/ich_explore_directory" android:drawableEnd="@drawable/ich_explore_menu" />
         </LinearLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
-</androidx.core.widget.NestedScrollView>
+        <LinearLayout style="@style/IchComposition">
+            <LinearLayout style="@style/IchPicture" android:layout_weight="56">
+                <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="36" />
+                <ImageButton android:id="@+id/water" android:layout_width="155dp" android:layout_height="94dp"
+                    android:layout_gravity="center_horizontal" android:background="@drawable/ich_explore_press"
+                    android:src="@drawable/ich_explore_water" android:contentDescription="@string/ich_explore_dye_now" />
+                <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="20" />
+            </LinearLayout>
+            <androidx.core.widget.NestedScrollView style="@style/IchCaption" android:layout_weight="36">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:gravity="bottom" android:paddingHorizontal="29dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="40sp"
+                            android:letterSpacing="0.12" android:includeFontPadding="false" android:textColor="@color/ich_ink" android:fontFamily="@font/ich_song" android:text="@string/ich_explore_dip" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp"
+                            android:fontFamily="@font/ich_song" android:textColor="@color/ich_muted" android:text="@string/ich_explore_materials"/>
+                    </LinearLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp" android:textSize="16sp" android:fontFamily="serif" android:lineSpacingExtra="5dp"
+                        android:text="@string/ich_explore_instruction" android:textColor="@color/ich_muted"/>
+                    <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+                    <TextView android:id="@+id/instructions" style="@style/ich_explore_action" android:text="@string/ich_explore_read"
+                        android:fontFamily="serif" android:layout_marginTop="12dp" />
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:visibility="gone" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="75dp"
+            android:gravity="center_vertical" android:paddingHorizontal="21dp">
+            <TextView android:id="@+id/sheet_title" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:textSize="25sp" android:textColor="@color/ich_ink" android:fontFamily="serif"
+                android:text="@string/ich_explore_directory"/>
+            <ImageButton android:id="@+id/close" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ich_explore_close"
+                android:contentDescription="@string/ich_explore_return"/>
+        </LinearLayout>
+        <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:saveEnabled="false">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:id="@+id/choices" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <LinearLayout android:id="@+id/explore_waterfall" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_waterfall"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_waterfall"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_stage" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_puppet"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_stage"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_gallery" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_vase"/>
+                        <TextView style="@style/IchChoice" android:text="@string/gallery"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_create" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_puppet"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_create"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_workshop" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_dye_weave"/>
+                        <TextView style="@style/IchChoice" android:text="@string/craft_workshop"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_paper" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_paper_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/paper_cutting"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_dye" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_dye_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_dye"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_type" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_type_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/craft_type_title"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/instruction_list" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingHorizontal="28dp" android:visibility="gone">
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_bind_step"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_bind_hint"/>
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_dip"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_dip_hint"/>
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_untie_step"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_untie_hint"/>
+                    <TextView android:id="@+id/dye_now" style="@style/ich_explore_action" android:layout_marginTop="34dp"
+                        android:text="@string/ich_explore_dye_now"/>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</FrameLayout>
