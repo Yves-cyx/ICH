@@ -339,3 +339,17 @@ UPDATE heritage SET features = COALESCE(features, '莲花山花儿会上，歌�
 UPDATE heritage SET features = COALESCE(features, '演唱时的拖腔和音程变化，使简短的语言有较大的伸展空间。'), background = COALESCE(background, '陕北民歌（信天游）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-73 · 2008，申报地区或单位：陕西省延安市）。信天游是陕北民歌的重要形式，常以两句构成一段，首句可借景或取物起兴，次句转入要表达的情感。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-73 · 2008","url":"https://www.ihchina.cn/project_details/12602.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 54;
 UPDATE heritage SET features = COALESCE(features, '乐手根据场合组合乐器，并借装饰音和节奏变化表现同一曲调的不同风格。'), background = COALESCE(background, '潮州音乐属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-50 · 2006，申报地区或单位：广东省潮州市）。潮州音乐在潮汕地区流传，有弦诗乐、细乐、锣鼓乐等表演形式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-50 · 2006","url":"https://www.ihchina.cn/project_details/12554.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 55;
 UPDATE heritage SET features = COALESCE(features, '演奏时，不同大小的锣鼓以各自的节奏交替或重叠，呈现强弱和疏密的变化。'), background = COALESCE(background, '舟山锣鼓属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-43 · 2006，申报地区或单位：浙江省舟山市）。舟山锣鼓是舟山地区流传的民间合奏，常见于当地节庆等集体活动。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-43 · 2006","url":"https://www.ihchina.cn/project_details/12534.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 56;
+
+-- 补齐首批 6 项的馆藏和名录链接。保留团队在部署库中校订过的来源。
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 华县皮影戏","url":"https://www.ihchina.cn/project_details/13401.html"},{"title":"联合国教科文组织 · 中国皮影戏","url":"https://ich.unesco.org/en/RL/chinese-shadow-puppetry-00421"}]' AS JSON)
+WHERE id = 1 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 南京云锦木机妆花手工织造技艺","url":"https://www.ihchina.cn/project_details/14276"}]' AS JSON)
+WHERE id = 2 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 蔚县剪纸","url":"https://www.ihchina.cn/project_details/20184.html"}]' AS JSON)
+WHERE id = 3 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 昆曲","url":"https://www.ihchina.cn/project_details/13136.html"},{"title":"联合国教科文组织 · 昆曲","url":"https://ich.unesco.org/en/RL/kun-qu-opera-00004"}]' AS JSON)
+WHERE id = 4 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 景德镇手工制瓷技艺","url":"https://www.ihchina.cn/project_details/14270.html"},{"title":"故宫博物院 · 青花瓷","url":"https://www.dpm.org.cn/collection/ceramic/227185.html"}]' AS JSON)
+WHERE id = 5 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 古琴艺术","url":"https://www.ihchina.cn/project_details/11704/"},{"title":"联合国教科文组织 · 古琴艺术","url":"https://ich.unesco.org/en/RL/guqin-and-its-music-00061"}]' AS JSON)
+WHERE id = 6 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));

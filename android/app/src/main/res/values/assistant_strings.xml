@@ -23,8 +23,9 @@
     <string name="assistant_direct_rate_limit">DeepSeek 请求过于频繁，请稍后重试。</string>
     <string name="portrait_export">保存或分享人格海报</string>
     <string name="guide_ask">问小影</string>
-    <string name="guide_sources">本机图鉴 · 条目摘录</string>
+    <string name="guide_sources">本机图鉴 · 导览</string>
     <string name="guide_local">当前查阅本机图鉴。登录后可在设置中启用在线问答。</string>
+    <string name="guide_local_member">正在查阅本机图鉴。可在「我的 · 设置」开启在线问答。</string>
     <string name="guide_local_unavailable">在线服务暂不可用，已改查本机图鉴。</string>
     <string name="guide_preference_note">开启后，登录用户的提问、最近对话及生成观展建议所需的兴趣信息会经服务端提交给 AI 服务。关闭时仅查阅本机图鉴。</string>
 </resources>

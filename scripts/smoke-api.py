@@ -82,7 +82,9 @@ for entry_id, kind, asset in (
     link = {"type": kind, "assetId": asset}
     assert link in by_id[entry_id]["experiences"] and link in detail["experiences"], (entry_id, asset)
 assert by_id[59]["artKey"] == "carved_lacquer" and by_id[59].get("coverUrl") is None
-assert by_id[7]["sources"] and by_id[7]["sources"][0]["url"].startswith("https://")
+for heritage_id in range(1, 60):
+    sources = by_id[heritage_id]["sources"]
+    assert sources and all(s["url"].startswith("https://") and s["title"] for s in sources), heritage_id
 cover_url = by_id[7]["coverUrl"]
 assert cover_url and cover_url.startswith("/images/heritage/"), cover_url
 with urllib.request.urlopen(urllib.parse.urljoin(base + "/", cover_url), timeout=8) as cover:

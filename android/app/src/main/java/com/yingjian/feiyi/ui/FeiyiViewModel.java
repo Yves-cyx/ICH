@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.data.Repository;
+import com.yingjian.feiyi.data.CatalogRequests;
 import com.yingjian.feiyi.feature.craft.CraftWorks;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -37,6 +38,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<Boolean> worksLoading = new MutableLiveData<>(false);
     final MutableLiveData<String> favoritesNote = new MutableLiveData<>();
     final MutableLiveData<Boolean> favoritesLoading = new MutableLiveData<>(false);
+    final MutableLiveData<CatalogRequests.Query> finishedSearch = new MutableLiveData<>();
+    private final CatalogRequests searches = new CatalogRequests(24);
+    private Runnable scheduledSearch;
     final MutableLiveData<List<Heritage>> catalog = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<List<Heritage>> favoriteItems = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Set<Long>> favoriteIds = new MutableLiveData<>(Collections.emptySet());
@@ -125,6 +129,27 @@ public final class FeiyiViewModel extends AndroidViewModel {
 
     boolean refreshingCatalog() { return refreshingCatalog; }
 
+    // The bundled/Room catalog answers on every keystroke. Only a settled filter
+    // is sent to the server. A partial result is never written to the public cache.
+    List<Heritage> matchingCatalog(String query, String category) {
+        CatalogRequests.Query next = searches.select(CatalogSearch.normalize(query), category);
+        if (next != null) {
+            if (scheduledSearch != null) main.removeCallbacks(scheduledSearch);
+            scheduledSearch = () -> catalogWorker.execute(() -> {
+                try {
+                    var matches = searches.load(next, repository::searchCatalog);
+                    main.post(() -> {
+                        if (searches.publish(next, matches)) finishedSearch.setValue(next);
+                    });
+                } catch (IOException | RuntimeException failure) {
+                    // Keep local results. Network status belongs to full catalog refresh.
+                }
+            });
+            main.postDelayed(scheduledSearch, 300);
+        }
+        return searches.itemsOr(catalog.getValue());
+    }
+
     void loadCatalog() {
         // Public requests must never lock the login form, work controls or local browsing.
         if (refreshingCatalog) return;
@@ -135,6 +160,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
                 List<Heritage> entries = repository.refreshCatalog();
                 main.post(() -> {
                     refreshingCatalog = false;
+                    searches.select("", "");
                     catalog.setValue(entries);
                     catalogNote.setValue(entries.isEmpty() ? "目录暂时没有内容" : null);
                     if (openDetail > 0) {
@@ -162,12 +188,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
         detailNote.setValue(null);
         // The catalog already contains the full Room rows. Opening one should
         // not wait behind a pending network refresh on the single I/O worker.
-        for (Heritage entry : catalog.getValue()) {
-            if (entry.id == id && entry.description != null && !entry.description.isEmpty()) {
-                detail.setValue(entry);
-                return;
-            }
-        }
+        List<Heritage> all = catalog.getValue();
+        List<Heritage> shown = searches.itemsOr(all);
+        if (publishInMemory(shown, id) || (shown != all && publishInMemory(all, id))) return;
         detail.setValue(null);
         int requestGeneration = generation;
         execute(() -> {
@@ -176,6 +199,16 @@ public final class FeiyiViewModel extends AndroidViewModel {
         }, entry -> publishDetail(requestGeneration, id, entry), error -> {
             if (openDetail == id) detailNote.setValue(explain(error));
         });
+    }
+
+    private boolean publishInMemory(List<Heritage> entries, long id) {
+        for (Heritage entry : entries) {
+            if (entry.id == id && entry.description != null && !entry.description.isEmpty()) {
+                detail.setValue(entry);
+                return true;
+            }
+        }
+        return false;
     }
 
     boolean isFavorite(long id) {
@@ -497,6 +530,8 @@ public final class FeiyiViewModel extends AndroidViewModel {
 
     @Override protected void onCleared() {
         generation++;
+        if (scheduledSearch != null) main.removeCallbacks(scheduledSearch);
+        searches.select("", "");
         // Drain both queues before closing their shared Room instance.
         catalogWorker.execute(() -> {
             worker.execute(repository::close);

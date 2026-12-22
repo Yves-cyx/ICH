@@ -281,6 +281,7 @@ public final class MainActivity extends AppCompatActivity {
             renderProfile();
         });
         model.catalogNote.observe(this, ignored -> renderCatalog());
+        model.finishedSearch.observe(this, ignored -> renderCatalog());
         model.favoriteIds.observe(this, ignored -> { renderDetail(); renderBookmark(); renderProfile(); });
         model.favoriteItems.observe(this, ignored -> renderCollection());
         model.favoritesNote.observe(this, ignored -> renderCollection());

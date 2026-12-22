@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the public Android fallback from a local instance seeded with db/init.sql."""
+"""Regenerate the public Android fallback from a local instance seeded with database/init.sql."""
 import argparse
 import json
 from pathlib import Path
@@ -19,6 +19,8 @@ def validate(items):
     for item in items:
         assert set(item) == FIELDS, "Only the public heritage DTO belongs here"
         assert item["title"] and item["description"] and item["category"]
+        assert item["sources"] and all(s["title"] and s["url"].startswith("https://")
+                                       for s in item["sources"]), f"Missing source for {item['id']}"
         url = item["coverUrl"]
         if url:
             assert url == f"/images/heritage/heritage-{item['id']:02d}.jpg", url

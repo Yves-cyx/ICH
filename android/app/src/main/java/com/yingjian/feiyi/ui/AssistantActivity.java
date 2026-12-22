@@ -192,7 +192,8 @@ public final class AssistantActivity extends AppCompatActivity {
             boolean guest = "guest".equals(Passport.owner(this));
             boolean enabled = getSharedPreferences("member_preferences", MODE_PRIVATE)
                     .getBoolean("assistantEnabled", false);
-            if (guest || !enabled) status = getString(R.string.guide_local);
+            if (guest) status = getString(R.string.guide_local);
+            else if (!enabled) status = getString(R.string.guide_local_member);
             else if (!state.turns().isEmpty() && state.turns().get(state.turns().size() - 1).local)
                 status = getString(R.string.guide_local_unavailable);
         }

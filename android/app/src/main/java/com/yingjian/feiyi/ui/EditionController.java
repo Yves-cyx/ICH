@@ -195,7 +195,8 @@ final class EditionController {
         if (page == null) return;
         Context context = page.getRoot().getContext();
         List<Heritage> entries = model.catalog.getValue();
-        var sheets = CatalogEdition.compose(entries, query, category, interactive, loomFirst);
+        var sheets = CatalogEdition.compose(model.matchingCatalog(query, category),
+                query, category, interactive, loomFirst);
         int count = 0;
         for (CatalogEdition.Sheet sheet : sheets) count += sheet.entries().size();
         for (TextView label : filters) {

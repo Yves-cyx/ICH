@@ -14,6 +14,7 @@ android {
         // Only ship ABIs shared by MediaPipe and CameraX. Mixed packages can select
         // CameraX's x86_64 library even though Hand Landmarker has no matching binary.
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86' }
+        testInstrumentationRunner = 'com.yingjian.feiyi.JourneyRunner'
         targetSdk = 34
         versionCode = 11
         versionName = '1.1.0'

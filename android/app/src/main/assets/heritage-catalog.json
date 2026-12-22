@@ -10,7 +10,16 @@
     "coverUrl": null,
     "features": "艺人隔着幕布操纵影偶，灯光把形象投在幕上，配合唱腔和乐器讲述故事。",
     "background": "流传于陕西 · 华县等地，2011 年列入联合国教科文组织人类非物质文化遗产代表作名录。皮影戏以兽皮或纸板制成的影偶为主角。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 华县皮影戏",
+        "url": "https://www.ihchina.cn/project_details/13401.html"
+      },
+      {
+        "title": "联合国教科文组织 · 中国皮影戏",
+        "url": "https://ich.unesco.org/en/RL/chinese-shadow-puppetry-00421"
+      }
+    ],
     "experiences": [
       {
         "type": "stage",
@@ -33,7 +42,12 @@
     "coverUrl": null,
     "features": "织造时，拽花工在织机上方提起经线，织手在下方按纹样配色穿梭，两人配合才能完成复杂图案。",
     "background": "南京云锦属工艺类传统非物质文化遗产，代表地区为江苏 · 南京。南京云锦以色彩层次丰富、纹样庄重著称。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 南京云锦木机妆花手工织造技艺",
+        "url": "https://www.ihchina.cn/project_details/14276"
+      }
+    ],
     "experiences": []
   },
   {
@@ -47,7 +61,12 @@
     "coverUrl": null,
     "features": "戏曲脸谱、门神和花鸟都是常见题材。",
     "background": "蔚县剪纸属工艺类传统非物质文化遗产，代表地区为河北 · 蔚县。蔚县剪纸常使用薄宣纸，艺人先用刻刀镂刻图样，再点染色彩。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 蔚县剪纸",
+        "url": "https://www.ihchina.cn/project_details/20184.html"
+      }
+    ],
     "experiences": [
       {
         "type": "drawing",
@@ -66,7 +85,16 @@
     "coverUrl": null,
     "features": "《牡丹亭》中的《游园》《惊梦》是常见的舞台折子。",
     "background": "昆曲属表演类传统非物质文化遗产，代表地区为江苏 · 昆山。昆曲源于昆山一带，唱腔细腻舒展，讲究字音、行腔和身段之间的配合。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 昆曲",
+        "url": "https://www.ihchina.cn/project_details/13136.html"
+      },
+      {
+        "title": "联合国教科文组织 · 昆曲",
+        "url": "https://ich.unesco.org/en/RL/kun-qu-opera-00004"
+      }
+    ],
     "experiences": []
   },
   {
@@ -80,7 +108,16 @@
     "coverUrl": null,
     "features": "以青花瓷为例，纹样绘在坯体上，罩以透明釉后烧制。",
     "background": "景德镇手工制瓷属工艺类传统非物质文化遗产，代表地区为江西 · 景德镇。手工制瓷包括制泥、拉坯、修坯、绘画、施釉与烧成等工序。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 景德镇手工制瓷技艺",
+        "url": "https://www.ihchina.cn/project_details/14270.html"
+      },
+      {
+        "title": "故宫博物院 · 青花瓷",
+        "url": "https://www.dpm.org.cn/collection/ceramic/227185.html"
+      }
+    ],
     "experiences": [
       {
         "type": "viewer",
@@ -99,7 +136,16 @@
     "coverUrl": null,
     "features": "散音直接拨弦，按音由左手按住琴弦后奏出，泛音则通过轻触特定位置取得清亮音色。",
     "background": "古琴艺术属音乐类传统非物质文化遗产，代表地区为中国 · 多地。古琴常用散音、按音和泛音三类音色。",
-    "sources": [],
+    "sources": [
+      {
+        "title": "中国非遗网 · 古琴艺术",
+        "url": "https://www.ihchina.cn/project_details/11704/"
+      },
+      {
+        "title": "联合国教科文组织 · 古琴艺术",
+        "url": "https://ich.unesco.org/en/RL/guqin-and-its-music-00061"
+      }
+    ],
     "experiences": [
       {
         "type": "viewer",
