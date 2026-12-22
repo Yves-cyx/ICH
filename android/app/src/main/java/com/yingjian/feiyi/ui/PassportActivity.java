@@ -2,6 +2,8 @@ package com.yingjian.feiyi.ui;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -73,14 +75,28 @@ public final class PassportActivity extends AppCompatActivity {
         android.util.TypedValue bg = new android.util.TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, bg, true);
         row.setBackgroundResource(bg.resourceId);
-        android.widget.ImageView seal = new android.widget.ImageView(this);
-        seal.setImageDrawable(StampSheet.seal(this, stamp));
-        if (!earned) {
-            seal.setColorFilter(getColor(R.color.ich_ochre));
-            seal.setAlpha(.32f);
-        }
-        seal.setRotation(earned ? (index % 2 == 0 ? -4 : 3) : 0);
-        seal.setContentDescription(earned ? "已获得" : "未获得");
+        View seal = new View(this) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                c.save();
+                c.scale(getWidth()/80f, getHeight()/80f);
+                c.rotate(earned ? (index % 2 == 0 ? -8 : 6) : 0, 40, 40);
+                p.setColor(earned ? stamp.color : 0x66897b68);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.6f);
+                c.drawRoundRect(5,5,75,75,10,10,p);
+                p.setStrokeWidth(1);
+                c.drawRoundRect(9,9,71,71,7,7,p);
+                p.setStyle(Paint.Style.FILL);
+                p.setTextSize(26);
+                p.setTypeface(Typeface.create("serif", Typeface.BOLD));
+                p.setTextAlign(Paint.Align.CENTER);
+                for (int i=0; i<4; i++) {
+                    c.drawText(stamp.glyphs,i,i+1,i<2 ? 54 : 26,26 + i%2*28 - (p.ascent()+p.descent())/2,p);
+                }
+                c.restore();
+            }
+        };
         row.addView(seal, dp(68), dp(68));
         LinearLayout info = column();
         info.setPadding(dp(14),0,dp(6),0);

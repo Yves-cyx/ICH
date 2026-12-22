@@ -116,9 +116,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         favoriteAccount = "guest";
         repository.signOut();
         profile.setValue(null);
-        Preferences reset = Preferences.defaults();
-        repository.cachePreferences(reset);
-        preferences.setValue(reset);
+        applyPreferences(Preferences.defaults());
         works.setValue(Collections.emptyList());
         craftWorks.setValue(Collections.emptyList());
         worksNote.setValue(null);
@@ -348,10 +346,16 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
+    // Only cache responses after finish() has verified the active account generation.
+    private void applyPreferences(Preferences value) {
+        repository.cachePreferences(value);
+        preferences.setValue(value);
+    }
+
     void loadPreferences() {
         if (session.isEmpty()) return;
         String token = session;
-        execute(() -> repository.preferences(token), preferences::setValue, error -> {
+        execute(() -> repository.preferences(token), this::applyPreferences, error -> {
             if (isUnauthorized(error)) expireSession();
         });
     }
@@ -366,8 +370,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
 
         Preferences full = new Preferences(new Appearance(themeMode, accentColor), new Assistant(assistantEnabled, responseStyle));
         if (session.isEmpty()) {
-            repository.cachePreferences(full);
-            preferences.setValue(full);
+            applyPreferences(full);
             message.setValue("偏好已保存到本机");
             return;
         }
@@ -376,7 +379,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         Preferences patch = new Preferences(appearancePatch, assistantPatch);
         String token = session;
         execute(() -> repository.updatePreferences(token, patch), updated -> {
-            preferences.setValue(updated);
+            applyPreferences(updated);
             message.setValue("偏好已保存");
         }, this::handlePrivateError);
     }

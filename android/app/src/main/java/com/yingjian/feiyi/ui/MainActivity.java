@@ -16,7 +16,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -135,11 +134,7 @@ public final class MainActivity extends AppCompatActivity {
             });
 
     @Override protected void onCreate(Bundle savedState) {
-        var cachedPrefs = getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
-        applyNightMode(cachedPrefs.getString("themeMode", "system"));
-        appliedAccent = cachedPrefs.getString("accentColor", "cinnabar");
-        if ("indigo".equals(appliedAccent)) getTheme().applyStyle(R.style.ThemeOverlay_Yingjian_Indigo, true);
-        else if ("amber".equals(appliedAccent)) getTheme().applyStyle(R.style.ThemeOverlay_Yingjian_Amber, true);
+        appliedAccent = AppAppearance.apply(this);
         super.onCreate(savedState);
         shell = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(shell.getRoot());
@@ -290,7 +285,7 @@ public final class MainActivity extends AppCompatActivity {
         model.profile.observe(this, ignored -> renderProfile());
         model.preferences.observe(this, prefs -> {
             if (prefs == null) return;
-            applyNightMode(prefs.themeMode());
+            AppAppearance.nightMode(prefs.themeMode());
             if (!prefs.accentColor().equals(appliedAccent)) {
                 appliedAccent = prefs.accentColor();
                 recreate();
@@ -1163,15 +1158,6 @@ public final class MainActivity extends AppCompatActivity {
                     String style = form.responseStyle.getCheckedRadioButtonId() == R.id.style_detailed ? "detailed" : "brief";
                     model.savePreferences(theme, accent, enabled, style);
                 }).show();
-    }
-
-    private void applyNightMode(String mode) {
-        int desired = "light".equals(mode) ? AppCompatDelegate.MODE_NIGHT_NO
-                : "dark".equals(mode) ? AppCompatDelegate.MODE_NIGHT_YES
-                : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-        if (AppCompatDelegate.getDefaultNightMode() != desired) {
-            AppCompatDelegate.setDefaultNightMode(desired);
-        }
     }
 
     private void showChangePasswordDialog() {

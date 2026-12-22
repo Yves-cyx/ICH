@@ -126,7 +126,7 @@ public final class CraftWorks {
             String filename = file.getName();
             Kind kind = filename.startsWith(Kind.PAPER.key + "-") ? Kind.PAPER
                     : filename.startsWith(Kind.DYE.key + "-") ? Kind.DYE : Kind.TYPE;
-            String date = DateFormat.getDateInstance(DateFormat.MEDIUM, java.util.Locale.CHINA).format(new Date(file.lastModified()));
+            String date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(file.lastModified()));
             works[i] = new SavedWork(file, context.getString(kind.title), date);
         }
         return works;

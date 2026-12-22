@@ -18,6 +18,7 @@ android {
         targetSdk = 34
         versionCode = 11
         versionName = '1.1.0'
+        buildConfigField 'boolean', 'BUNDLED_QA_CATALOG', 'false'
         buildConfigField 'boolean', 'AUTO_LOCAL_SERVER', 'false'
         buildConfigField 'boolean', 'DIRECT_AI_TEST', 'false'
         buildConfigField 'String', 'API_URL', "\"${configuredApi ?: 'https://127.0.0.1:8096/'}\""

@@ -83,7 +83,8 @@ public final class ProfileFolio extends FrameLayout {
         int left = (width - body) / 2;
         float type = Math.min(getResources().getConfiguration().fontScale, 1.5f);
         if (width >= dp(510) && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            wide(widthSpec, width, type);
+            int height = wide(width, type);
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
             return;
         }
         artWidth = width;
@@ -110,7 +111,7 @@ public final class ProfileFolio extends FrameLayout {
     }
 
     // Retain the reading order on a short landscape screen, with the desk at left.
-    private void wide(int spec, int width, float type) {
+    private int wide(int width, float type) {
         int h = Math.max(usable, inset + dp(199 * Math.max(1, .84f * type)));
         int left = artWidth = Math.round(width * .506f);
         int inner = h - inset;
@@ -139,7 +140,7 @@ public final class ProfileFolio extends FrameLayout {
         box(R.id.work_heading, left+edge, offset, side, labelHeight);
         int strip = pieces*3+dp(14);
         box(R.id.work_strip, left+edge+(side-strip)/2, offset+labelHeight, strip, pieces);
-        super.onMeasure(spec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+        return h;
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {

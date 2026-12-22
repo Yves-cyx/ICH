@@ -7,6 +7,7 @@ import android.util.Base64;
 import androidx.room.Room;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.yingjian.feiyi.BuildConfig;
 import com.yingjian.feiyi.data.Models.*;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -66,7 +67,8 @@ public final class Repository implements AutoCloseable {
     }
 
     public List<Heritage> refreshCatalog() throws IOException {
-        List<Heritage> entries = require(api.catalog(null, null, null, null));
+        List<Heritage> entries = BuildConfig.BUNDLED_QA_CATALOG
+                ? readBundledCatalog() : require(api.catalog(null, null, null, null));
         // 更新整个公共目录，读者不会看到被清空的中间态。
         cache.runInTransaction(() -> {
             cache.catalog().clear();
@@ -77,7 +79,8 @@ public final class Repository implements AutoCloseable {
 
     private List<Heritage> readBundledCatalog() throws IOException {
         try (InputStreamReader reader = new InputStreamReader(
-                assets.open("heritage-catalog.json"), StandardCharsets.UTF_8)) {
+                assets.open(BuildConfig.BUNDLED_QA_CATALOG ? "qa-catalog.json" : "heritage-catalog.json"),
+                StandardCharsets.UTF_8)) {
             return java.util.Arrays.asList(gson.fromJson(reader, Heritage[].class));
         }
     }
@@ -149,15 +152,11 @@ public final class Repository implements AutoCloseable {
     }
 
     public Preferences preferences(String token) throws IOException {
-        Preferences loaded = require(api.preferences(bearer(token)));
-        cachePreferences(loaded);
-        return loaded;
+        return require(api.preferences(bearer(token)));
     }
 
     public Preferences updatePreferences(String token, Preferences patch) throws IOException {
-        Preferences updated = require(api.updatePreferences(bearer(token), patch));
-        cachePreferences(updated);
-        return updated;
+        return require(api.updatePreferences(bearer(token), patch));
     }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
