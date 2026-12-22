@@ -12,7 +12,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import com.yingjian.feiyi.feature.craft.PaperIntroActivity;
+import com.yingjian.feiyi.feature.craft.TieDyeActivity;
+import com.yingjian.feiyi.feature.craft.WoodTypeActivity;
 import com.yingjian.feiyi.feature.viewer.ViewerActivity;
+import com.yingjian.feiyi.navigation.ExperienceLinks.Target;
 import com.yingjian.feiyi.feature.waterfall.WaterfallActivity;
 import com.yingjian.feiyi.ui.MainActivity;
 import com.yingjian.feiyi.ui.Passport;
@@ -26,12 +30,13 @@ public final class JourneyRunner extends Instrumentation {
     private Activity screen;
     private long start;
     private boolean exportMovie;
-    private boolean orbit;
+    private boolean orbit, routes;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         exportMovie = "yes".equals(arguments.getString("export"));
         orbit = "orbit".equals(arguments.getString("flow"));
+        routes = "routes".equals(arguments.getString("flow"));
         start();
     }
 
@@ -39,6 +44,12 @@ public final class JourneyRunner extends Instrumentation {
         Bundle result = new Bundle();
         try {
             open(MainActivity.class);
+            if (routes) {
+                catalogRoutes();
+                result.putString("stream", "\nPASS 8 catalog records, 11 experience links, search and return path");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             tapId(R.id.tab_stage);
             if (orbit) {
                 visit(R.id.open_gallery, ViewerActivity.class);
@@ -56,6 +67,170 @@ public final class JourneyRunner extends Instrumentation {
             result.putString("stream", "\nFAIL " + android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    // Use only normal UI events and the public search field. No writes to app storage or the API.
+    private final AtomicReference<Activity> foreground = new AtomicReference<>();
+    private final android.app.Application.ActivityLifecycleCallbacks tracker =
+            new android.app.Application.ActivityLifecycleCallbacks() {
+        @Override public void onActivityResumed(Activity a) { foreground.set(a); }
+        @Override public void onActivityCreated(Activity a, Bundle b) {}
+        @Override public void onActivityStarted(Activity a) {}
+        @Override public void onActivityPaused(Activity a) {}
+        @Override public void onActivityStopped(Activity a) {}
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+        @Override public void onActivityDestroyed(Activity a) { foreground.compareAndSet(a, null); }
+    };
+
+    private void waitForScreen(Class<? extends Activity> type) {
+        long end = SystemClock.uptimeMillis()+9000;
+        do {
+            Activity active = foreground.get();
+            if (type.isInstance(active) && active.hasWindowFocus() && !active.isDestroyed()) {
+                waitForIdleSync();
+                pause(500);
+                // Returning from the landscape stage can resume a short-lived intermediate
+                // instance. Wait for the current, attached window before inspecting any views.
+                if (active != foreground.get() || active.isDestroyed() || !active.hasWindowFocus()) continue;
+                View window = active.getWindow().getDecorView();
+                if (!window.isAttachedToWindow()) continue;
+                if (type == MainActivity.class && window.getWidth() > window.getHeight()) continue;
+                screen = active;
+                return;
+            }
+            pause(125);
+        } while (SystemClock.uptimeMillis() < end);
+        throw new AssertionError("Did not reach " + type.getSimpleName() + " from " + foreground.get());
+    }
+
+    private View shown(int id) {
+        AtomicReference<View> ref = new AtomicReference<>();
+        runOnMainSync(() -> {
+            View v = screen.findViewById(id);
+            if (v != null && v.isShown()) ref.set(v);
+        });
+        return ref.get();
+    }
+
+    private void catalogRoutes() throws Exception {
+        var app = screen.getApplication();
+        foreground.set(screen);
+        app.registerActivityLifecycleCallbacks(tracker);
+        try {
+            tapId(R.id.search);
+            pause(270);
+            query("zzz_no_ich_123");
+            capture("route-empty");
+            if (locate("0 项") == null) throw new AssertionError("Empty query should have zero hits");
+            openItem("景德镇手工制瓷");
+            link(Target.VIEWER, ViewerActivity.class, "康熙青花人物纹瓶", "vase");
+            openItem("白族扎染技艺");
+            link(Target.DYE, TieDyeActivity.class, null, "dye");
+            openItem("木活字印刷技术");
+            link(Target.TYPE, WoodTypeActivity.class, null, "type");
+            openItem("蔚县剪纸");
+            link(Target.PAPER, PaperIntroActivity.class, null, "paper");
+            openItem("古琴艺术");
+            link(Target.VIEWER, ViewerActivity.class, "明代潞王制古琴", "guqin");
+            openItem("景泰蓝制作技艺");
+            link(Target.VIEWER, ViewerActivity.class, "清代掐丝珐琅香炉", "enamel");
+            openItem("北京雕漆技艺");
+            link(Target.VIEWER, ViewerActivity.class, "乾隆雕漆龙纹盒", "lacquer");
+            openItem("中国皮影戏");
+            capture("route-shadow-detail");
+            link(Target.VIEWER, ViewerActivity.class, "武将皮影", "puppet");
+            link(Target.STAGE, MainActivity.class, screen.getString(R.string.lantern_stage), "stage");
+            link(Target.CREATE, MainActivity.class, screen.getString(R.string.create_title), "create");
+            link(Target.WATERFALL, WaterfallActivity.class, null, "waterfall");
+            capture("route-back-detail");
+            returnToSearch();
+            capture("route-back-search");
+            tapId(R.id.search);
+            if (shown(R.id.options) == null) throw new AssertionError("Search did not close");
+            capture("route-closed");
+        } finally {
+            app.unregisterActivityLifecycleCallbacks(tracker);
+        }
+    }
+
+    private String entry;
+    private void query(String term) {
+        runOnMainSync(() -> {
+            android.widget.EditText field = screen.findViewById(R.id.search_query);
+            field.setText(term);
+            field.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        });
+        pause(960);
+    }
+
+    private void openItem(String title) throws Exception {
+        if (entry != null) returnToSearch();
+        entry = title;
+        query(title);
+        if (entry.equals("景德镇手工制瓷")) capture("route-search");
+        long end = SystemClock.uptimeMillis()+5500;
+        AtomicReference<View> card = new AtomicReference<>();
+        do {
+            runOnMainSync(() -> card.set(findCard(root(), title)));
+            if (card.get() != null) break;
+            pause(130);
+        } while (SystemClock.uptimeMillis() < end);
+        if (card.get() == null) throw new AssertionError("Missing search result " + title);
+        tap(card.get());
+        requireDetail();
+    }
+
+    private static View findCard(View v, String title) {
+        if (!v.isShown()) return null;
+        if (v.getContentDescription() != null && v.getContentDescription().toString().startsWith(title+"，")) {
+            return v;
+        }
+        if (v instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = findCard(group.getChildAt(i), title);
+                if (child != null) return child;
+            }
+        }
+        return null;
+    }
+
+    private void requireDetail() {
+        await(entry, 4600);
+        if (!(shown(R.id.title) instanceof TextView title) || !entry.contentEquals(title.getText())) {
+            throw new AssertionError("Wrong detail for " + entry);
+        }
+    }
+
+    private void returnToSearch() {
+        sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        pause(650);
+        if (!(shown(R.id.search_query) instanceof TextView field) || !entry.contentEquals(field.getText())) {
+            throw new AssertionError("Lost search after " + entry);
+        }
+    }
+
+    private void link(Target target, Class<? extends Activity> activity, String title, String id) throws Exception {
+        AtomicReference<View> button = new AtomicReference<>();
+        runOnMainSync(() -> button.set(root().findViewById(R.id.experiences_list).findViewWithTag(target)));
+        if (button.get() == null) throw new AssertionError("Missing " + target + " for " + entry);
+        String scope = Passport.owner(screen);
+        tap(button.get());
+        waitForScreen(activity);
+        if (!scope.equals(Passport.owner(screen))) throw new AssertionError("Wrong account on " + id);
+        if (title != null) await(title, 5200);
+        if (target == Target.VIEWER) {
+            long until = SystemClock.uptimeMillis()+15000;
+            while (locate("正在载入") != null && SystemClock.uptimeMillis()<until) pause(180);
+            if (locate("模型加载失败") != null || locate("正在载入") != null) {
+                throw new AssertionError("Model not ready on " + id);
+            }
+        }
+        capture("route-"+id);
+        sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        pause(720);
+        waitForScreen(MainActivity.class);
+        requireDetail();
+        report("Returned to "+entry+" from "+id);
     }
 
     private void open(Class<?> activity) {
@@ -269,7 +444,11 @@ public final class JourneyRunner extends Instrumentation {
 
     private View locate(String prefix) {
         AtomicReference<View> match = new AtomicReference<>();
-        runOnMainSync(() -> match.set(search(root(), prefix)));
+        runOnMainSync(() -> {
+            if (routes && foreground.get() instanceof MainActivity active && screen instanceof MainActivity
+                    && active.hasWindowFocus()) screen = active;
+            match.set(search(root(), prefix));
+        });
         return match.get();
     }
 
