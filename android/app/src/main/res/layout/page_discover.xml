@@ -37,7 +37,7 @@
         <ImageButton android:id="@+id/options" style="@style/EditionIcon"
             android:src="@drawable/edition_options" android:contentDescription="@string/edition_options" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/categories" android:layout_width="match_parent" android:layout_height="53dp"
+    <com.yingjian.feiyi.ui.CategoryRail android:id="@+id/categories" android:layout_width="match_parent" android:layout_height="53dp"
         android:layout_marginStart="7dp" android:layout_marginEnd="22dp"
         android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false">
         <TextView android:id="@+id/all" style="@style/EditionCategory" android:text="@string/edition_all" />
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content" android:gravity="end" android:paddingBottom="4dp"
             android:accessibilityLiveRegion="polite" android:includeFontPadding="false"
             android:textSize="13sp" android:textColor="@color/edition_quiet" android:fontFamily="serif" />
-    </LinearLayout>
+    </com.yingjian.feiyi.ui.CategoryRail>
     <LinearLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:visibility="gone" android:orientation="vertical" android:gravity="center">
         <TextView android:id="@+id/message" android:layout_width="wrap_content" android:layout_height="wrap_content"

@@ -43,6 +43,7 @@ import java.util.List;
 
 public final class MainActivity extends AppCompatActivity {
     private final EditionController edition = new EditionController();
+    private final CoverMotion covers = new CoverMotion();
     private enum ExplorePage { FEATURE, DIRECTORY, GUIDE }
     private enum Experience { HOME, STAGE, CREATE }
     private enum MyPage { HOME, FAVORITES, WORKS, HISTORY }
@@ -206,8 +207,12 @@ public final class MainActivity extends AppCompatActivity {
                     if (near) setNear(false);
                     else showDetail(detailId);
                 } else if (detailId != 0) {
+                    long returning = detailId;
+                    CoverMotion.Shot photo = detail != null && tab == R.id.tab_discover
+                            ? CoverMotion.read(detail.cover, null, 0) : null;
                     detailId = 0;
                     showTab();
+                    if (discover != null) covers.close(shell.content, photo, discover.items, returning);
                 } else if (tab == R.id.tab_profile && myPage != MyPage.HOME) {
                     openMyPage(MyPage.HOME);
                 } else if (explore != null && explorePage != ExplorePage.FEATURE) {
@@ -456,7 +461,9 @@ public final class MainActivity extends AppCompatActivity {
         discover = PageDiscoverBinding.inflate(getLayoutInflater(), shell.content, false);
         edition.attach(discover, model, catalogCovers, entry -> {
             hideKeyboard();
+            CoverMotion.Shot photo = GalleryAdapter.photo(discover.items, entry.id);
             showDetail(entry.id);
+            covers.open(shell.content, photo, detail.cover);
         });
         replace(discover.getRoot(), true);
         requestCatalog();
@@ -1297,6 +1304,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void clearPage() {
+        covers.stop();
         // A detail confirmation is anchored at the bottom while the tab bar is hidden.
         if (pageNotice != null) {
             pageNotice.dismiss();

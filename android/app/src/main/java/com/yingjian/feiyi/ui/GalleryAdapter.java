@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -69,6 +70,19 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         holder.spread.bind(sheets.get(position), loader);
+    }
+
+    static CoverMotion.Shot photo(RecyclerView items, long id) {
+        for (int row = 0; row < items.getChildCount(); row++) {
+            if (!(items.getChildAt(row) instanceof Spread spread)) continue;
+            for (int col = 0; col < spread.getChildCount(); col++) {
+                Tile tile = (Tile) spread.getChildAt(col);
+                if (tile.entry == null || tile.entry.id != id) continue;
+                RectF art = new RectF();
+                return tile.image.artwork(art) ? CoverMotion.read(tile.image, art, 10 * tile.u) : null;
+            }
+        }
+        return null;
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
@@ -291,6 +305,7 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
     private static final class Cover extends AppCompatImageView {
         private boolean vase, puppet, cutout, banner;
         private float focus;
+        private final RectF frame = new RectF();
 
         Cover(Context context) { super(context); setScaleType(ImageView.ScaleType.CENTER_CROP); }
 
@@ -299,9 +314,9 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             invalidate();
         }
 
-        @Override protected void onDraw(Canvas canvas) {
+        boolean artwork(RectF area) {
             Drawable source = getDrawable();
-            if (source == null || source.getIntrinsicWidth() < 1 || source.getIntrinsicHeight() < 1) return;
+            if (source == null || source.getIntrinsicWidth() < 1 || source.getIntrinsicHeight() < 1) return false;
             float iw = source.getIntrinsicWidth(), ih = source.getIntrinsicHeight();
             float w = getWidth(), h = getHeight();
             float scale, x, y;
@@ -319,8 +334,16 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
                 x = left + (w - left - iw * scale) * .5f;
                 y = (h - ih * scale) * focus;
             }
+            area.set(x, y, x + iw * scale, y + ih * scale);
+            return true;
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (!artwork(frame)) return;
+            Drawable source = getDrawable();
             int state = canvas.save();
-            canvas.translate(x, y);
+            canvas.translate(frame.left, frame.top);
+            float scale = frame.width() / source.getIntrinsicWidth();
             canvas.scale(scale, scale);
             source.draw(canvas);
             canvas.restoreToCount(state);

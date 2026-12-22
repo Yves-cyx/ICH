@@ -213,6 +213,7 @@ final class EditionController {
         for (TextView label : filters) {
             boolean active = label == page.all ? category.isEmpty() : category.equals(label.getText().toString());
             label.setSelected(active);
+            if (active) page.categories.mark(label);
             label.getPaint().setFakeBoldText(active);
             label.invalidate();
         }
