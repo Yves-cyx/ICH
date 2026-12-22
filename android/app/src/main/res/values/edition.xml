@@ -19,7 +19,6 @@
     <string name="edition_refresh">更新图鉴</string>
     <string name="edition_ready">已更新，共 %1$d 项</string>
     <string name="edition_restore">查看全部</string>
-    <string name="edition_open">展开图鉴</string>
     <string name="edition_stamp_desc">遗境智游</string>
     <style name="EditionIcon" parent="">
         <item name="android:layout_width">46dp</item>

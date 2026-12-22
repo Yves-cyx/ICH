@@ -18,18 +18,18 @@
                 android:indeterminate="true" android:visibility="gone" />
         </FrameLayout>
         <LinearLayout android:id="@+id/navigation" android:layout_width="match_parent" android:layout_height="@dimen/ich_bar_height"
-            android:paddingHorizontal="9dp" android:orientation="horizontal">
+            android:paddingStart="9dp" android:paddingEnd="9dp" android:orientation="horizontal">
             <FrameLayout android:id="@+id/tab_discover" android:contentDescription="@string/discover" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:focusable="true" android:background="@drawable/ich_tab_state">
-                <TextView style="@style/IchTab" android:text="@string/discover" android:drawableStart="@drawable/ich_nav_atlas" />
+                <TextView style="@style/IchTab" android:text="@string/discover" app:drawableStartCompat="@drawable/ich_nav_atlas" />
             </FrameLayout>
             <FrameLayout android:id="@+id/tab_stage" android:contentDescription="@string/tab_experience" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:focusable="true" android:background="@drawable/ich_tab_state">
-                <TextView style="@style/IchTab" android:text="@string/tab_experience" android:drawableStart="@drawable/ich_nav_play" />
+                <TextView style="@style/IchTab" android:text="@string/tab_experience" app:drawableStartCompat="@drawable/ich_nav_play" />
             </FrameLayout>
             <FrameLayout android:id="@+id/tab_profile" android:contentDescription="@string/profile" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:focusable="true" android:background="@drawable/ich_tab_state">
-                <TextView style="@style/IchTab" android:text="@string/profile" android:drawableStart="@drawable/ich_nav_me" />
+                <TextView style="@style/IchTab" android:text="@string/profile" app:drawableStartCompat="@drawable/ich_nav_me" />
             </FrameLayout>
         </LinearLayout>
     </LinearLayout>

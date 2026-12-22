@@ -22,6 +22,7 @@ final class ClothRibbon implements View.OnTouchListener {
         this.scene = scene;
         density = ui.ribbon.getResources().getDisplayMetrics().density;
         slop = ViewConfiguration.get(ui.ribbon.getContext()).getScaledTouchSlop();
+        ui.swatch.setClipToOutline(true);
         ui.ribbon.setOnClickListener(v -> toggle());
         ui.ribbon.setOnTouchListener(this);
     }

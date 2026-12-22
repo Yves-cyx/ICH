@@ -5,19 +5,19 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:paddingStart="24dp" android:paddingEnd="18dp" android:minHeight="@dimen/ich_bar_height">
         <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:drawableStart="@drawable/ich_flower" android:text="@string/catalog_heading" />
-        <TextView android:id="@+id/directory" style="@style/IchEntry" android:drawableEnd="@drawable/ich_menu"
+            android:layout_weight="1" app:drawableStartCompat="@drawable/ich_flower" android:text="@string/catalog_heading" />
+        <TextView android:id="@+id/directory" style="@style/IchEntry" app:drawableEndCompat="@drawable/ich_menu"
             android:text="@string/ich_directory" android:textColor="@color/ich_header_action" />
     </LinearLayout>
     <LinearLayout style="@style/IchComposition">
         <LinearLayout style="@style/IchPicture" android:layout_weight="43">
             <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="34" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="18dp"
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="18dp" android:paddingEnd="18dp"
                 android:gravity="center_vertical">
                 <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:textSize="13sp" android:letterSpacing="0.035" android:drawableStart="@drawable/ich_hill"
+                    android:layout_weight="1" android:textSize="13sp" android:letterSpacing="0.035" app:drawableStartCompat="@drawable/ich_hill"
                     android:text="@string/ich_origin" />
-                <TextView android:id="@+id/zoom" style="@style/IchEntry" android:drawableEnd="@drawable/ich_lens"
+                <TextView android:id="@+id/zoom" style="@style/IchEntry" app:drawableEndCompat="@drawable/ich_lens"
                     android:shadowColor="#FF191817" android:shadowRadius="5" android:shadowDy="1"
                     android:textSize="14sp" android:textColor="#FFFFFF" android:text="@string/ich_zoom" />
             </LinearLayout>
@@ -25,14 +25,14 @@
         </LinearLayout>
         <androidx.core.widget.NestedScrollView style="@style/IchCaption" android:layout_weight="41">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="21dp">
+                android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="21dp" android:paddingEnd="21dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:gravity="center_horizontal" android:layout_marginEnd="17dp" android:orientation="vertical">
                         <androidx.appcompat.widget.AppCompatTextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="@string/ich_number" android:contentDescription="@string/ich_number_label"
                             app:fontFamily="@font/ich_numbers" android:includeFontPadding="false" android:textColor="@color/ich_ochre" android:textSize="25sp" />
-                        <View android:layout_width="23dp" android:layout_height="1dp" android:layout_marginVertical="8dp"
+                        <View android:layout_width="23dp" android:layout_height="1dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp"
                             android:background="@color/ich_ochre" android:alpha="0.52"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="@string/ich_technique" android:textSize="13sp" android:fontFamily="@font/ich_song" android:includeFontPadding="false"
@@ -55,7 +55,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
                     android:layout_marginTop="17dp" android:layout_marginBottom="6dp">
                     <TextView android:id="@+id/read" style="@style/IchEntry" android:text="@string/ich_read"
-                        android:drawableStart="@drawable/ich_nav_atlas" />
+                        app:drawableStartCompat="@drawable/ich_nav_atlas" />
                     <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
                     <FrameLayout android:id="@+id/make" android:layout_width="182dp" android:layout_height="64dp"
                         android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackgroundBorderless"

@@ -17,7 +17,7 @@
                 android:background="@drawable/edition_seal" android:fontFamily="@font/ich_song"
                 android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFAF0"
                 android:contentDescription="@string/edition_stamp_desc" android:text="@string/edition_brand"
-                android:textSize="8dp" android:lineSpacingExtra="-2dp" android:letterSpacing="0.06" />
+                android:textSize="8sp" android:lineSpacingExtra="-2dp" android:letterSpacing="0.06" />
         </LinearLayout>
         <androidx.appcompat.widget.AppCompatEditText android:id="@+id/search_query"
             android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"

@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="56dp"
-        android:paddingHorizontal="8dp">
+        android:paddingStart="8dp" android:paddingEnd="8dp">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/detail_back"
@@ -28,7 +28,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="serif"
+            android:fontFamily="@font/ich_song"
             android:text="@string/catalog_detail_title"
             android:textColor="?attr/colorOnSurface"
             android:textSize="18sp"
@@ -88,13 +88,17 @@
                     android:layout_height="match_parent"
                     android:scaleType="center"
                     android:src="@drawable/ic_catalog_placeholder" />
+                <TextView android:id="@+id/magnify" style="@style/IchEntry" android:layout_gravity="top|end"
+                    android:layout_marginEnd="16dp" android:layout_marginTop="12dp" android:text="@string/folio_view_dye"
+                    android:shadowColor="#99000000" android:shadowRadius="5" android:shadowDy="1"
+                    android:textColor="#FFFCF3" android:visibility="gone" />
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="24dp"
+                android:paddingStart="24dp" android:paddingEnd="24dp"
                 android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
@@ -111,6 +115,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
                     android:textAppearance="@style/Feiyi.Headline"
+                    android:fontFamily="@font/ich_song" android:textSize="27sp"
                     android:letterSpacing="0.04"
                     android:visibility="gone" />
 
@@ -119,7 +124,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_experiences"
                     android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
@@ -138,14 +143,14 @@
                     android:id="@+id/ask_guide"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="问小影 · 了解这项非遗" app:icon="@drawable/ic_my_chat"
+                    android:fontFamily="@font/ich_song" android:text="@string/folio_detail_guide" app:icon="@drawable/ic_my_chat"
                     android:visibility="gone" />
                 <TextView
                     android:id="@+id/intro_heading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_intro"
                     android:textColor="@color/ich_indigo"
                     android:textSize="18sp"
@@ -167,7 +172,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_features"
                     android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
@@ -190,7 +195,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_background"
                     android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
@@ -213,7 +218,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_sources"
                     android:textColor="@color/ich_indigo"
                     android:textSize="17sp"

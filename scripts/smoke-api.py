@@ -87,7 +87,7 @@ cover_url = by_id[7]["coverUrl"]
 assert cover_url and cover_url.startswith("/images/heritage/"), cover_url
 with urllib.request.urlopen(urllib.parse.urljoin(base + "/", cover_url), timeout=8) as cover:
     assert cover.status == 200 and cover.headers.get_content_type() == "image/jpeg"
-    assert cover.read(3) == b"\xff\xd8\xff"
+    assert cover.read().startswith(b"\xff\xd8\xff")
 call("GET", "/images/heritage/does-not-exist.jpg", status=404)
 
 # 搜索覆盖三个字段，分页须保留原有数组结构。
@@ -279,4 +279,4 @@ assert submitted["primaryAxis"] == "CRAFT" and submitted["secondaryAxis"] == "MU
 assert submitted["scores"] == [3, 1, 1, 1, 0, 0] and submitted["choices"] == [0, 0, 0, 2, 0, 1]
 assert call("GET", "/api/me/heritage-personality", token=fresh_token)["data"] == submitted
 assert call("GET", "/api/me/heritage-personality", token=other)["data"] is None
-print("PASS: all APIs (catalog, covers, details, favorites, auth, password, works, craft works, preferences, personality, isolation)")
+print("PASS: HTTP checks (chat authorization/validation, catalog, covers, details, favorites, auth, password, works, craft works, preferences, personality, isolation)")

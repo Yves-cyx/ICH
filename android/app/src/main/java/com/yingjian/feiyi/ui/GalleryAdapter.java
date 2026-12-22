@@ -44,8 +44,19 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
 
     void submit(List<Sheet> next) {
         if (sheets.equals(next)) return;
+        var prior = sheets;
+        var diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(new androidx.recyclerview.widget.DiffUtil.Callback() {
+            @Override public int getOldListSize() { return prior.size(); }
+            @Override public int getNewListSize() { return next.size(); }
+            @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                return prior.get(oldPos).entries().get(0).id == next.get(newPos).entries().get(0).id;
+            }
+            @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                return prior.get(oldPos).equals(next.get(newPos));
+            }
+        });
         sheets = next;
-        notifyDataSetChanged();
+        diff.dispatchUpdatesTo(this);
     }
 
     @Override public long getItemId(int position) { return sheets.get(position).entries().get(0).id; }
@@ -129,6 +140,7 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
         private int photoHeight;
         private float u;
         private boolean cutout;
+        private int washWidth;
 
         Tile(Context context, Consumer<Heritage> listener, Typeface song) {
             super(context);
@@ -159,6 +171,7 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
         void bind(Heritage next, Frame geometry, CatalogCoverLoader loader) {
             entry = next;
             frame = geometry;
+            washWidth = -1;
             heading = CatalogEdition.title(next.title, frame.type() == Treatment.VERTICAL);
             region = CatalogEdition.location(next.region, frame.width() <= 175);
             setContentDescription(next.title + "，" + CatalogEdition.location(next.region, false) + "，" + next.category);
@@ -200,12 +213,7 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             region = CatalogEdition.location(entry.region, frame.width() <= 175);
             boolean banner = frame.type() == Treatment.THEATRE;
             boolean upright = frame.type() == Treatment.VERTICAL;
-            if (!cutout && (upright || banner)) {
-                int color = banner ? 0xff000000 : 0xffeee7dc;
-                shade.setShader(new LinearGradient(0, 0, getWidth() * (banner ? .46f : frame.width() > 240 ? .43f : .75f), 0,
-                        new int[]{color, banner ? 0xff000000 : 0xcceee7dc, color & 0x00ffffff},
-                        new float[]{0, banner ? .65f : .32f, 1}, Shader.TileMode.CLAMP));
-            } else shade.setShader(null);
+            if (washWidth != getWidth()) buildWash(upright, banner);
             float zoom = Math.min(getResources().getConfiguration().fontScale, 1.22f);
             title.setTextSize((upright ? 22 : banner ? 18 : 16) * u * zoom);
             place.setTextSize(11.5f * u * zoom);
@@ -225,6 +233,16 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
                 }
                 heading = TextUtils.ellipsize(heading, title, banner ? limit : getWidth(), TextUtils.TruncateAt.END).toString();
             }
+        }
+
+        private void buildWash(boolean upright, boolean banner) {
+            washWidth = getWidth();
+            if (!cutout && (upright || banner)) {
+                int color = banner ? 0xff000000 : 0xffeee7dc;
+                shade.setShader(new LinearGradient(0, 0, washWidth * (banner ? .46f : frame.width() > 240 ? .43f : .75f), 0,
+                        new int[]{color, banner ? 0xff000000 : 0xcceee7dc, color & 0x00ffffff},
+                        new float[]{0, banner ? .65f : .32f, 1}, Shader.TileMode.CLAMP));
+            } else shade.setShader(null);
         }
 
         @Override protected void dispatchDraw(Canvas canvas) {

@@ -11,7 +11,7 @@
                 android:paddingStart="20dp" android:paddingEnd="11dp">
                 <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/profile"
-                    android:drawableStart="@drawable/ich_flower" android:maxLines="1" />
+                    app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1" />
                 <ImageButton android:id="@+id/settings" style="@style/EditionIcon"
                     android:contentDescription="@string/my_settings" android:src="@drawable/folio_settings" />
             </LinearLayout>
@@ -57,26 +57,26 @@
                 android:orientation="horizontal" android:gravity="center_vertical" />
         </com.yingjian.feiyi.ui.ProfileFolio>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingHorizontal="24dp">
+            android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp">
             <TextView android:id="@+id/account" style="@style/ProfileLabel" android:visibility="gone" />
             <TextView android:id="@+id/bio" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="6dp" android:textSize="14sp" android:textColor="@color/ich_muted" android:visibility="gone" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+                android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false">
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                     android:orientation="vertical">
                     <TextView android:id="@+id/personality" style="@style/ich_profile_tool"
-                        android:drawableStart="@drawable/ic_my_radar" android:text="@string/my_personality" />
+                        app:drawableStartCompat="@drawable/ic_my_radar" android:text="@string/my_personality" />
                     <TextView android:id="@+id/assistant" style="@style/ich_profile_tool"
-                        android:drawableStart="@drawable/ic_my_chat" android:text="@string/my_assistant" />
+                        app:drawableStartCompat="@drawable/ic_my_chat" android:text="@string/my_assistant" />
                 </LinearLayout>
                 <LinearLayout android:id="@+id/ribbon" android:layout_width="100dp" android:layout_height="152dp"
                         android:gravity="center" android:focusable="true" android:clickable="true" android:contentDescription="@string/ich_profile_unfold">
                         <ImageView android:id="@+id/swatch" android:layout_width="50dp" android:layout_height="128dp"
                             android:background="@drawable/ich_profile_swatch" android:foreground="@drawable/ich_profile_stitches"
-                            android:clipToOutline="true" android:scaleType="centerCrop" android:src="@drawable/craft_dye_photo" android:importantForAccessibility="no"/>
+                            android:scaleType="centerCrop" android:src="@drawable/craft_dye_photo" android:importantForAccessibility="no"/>
                         <TextView android:id="@+id/pull" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginStart="15dp" android:drawableBottom="@drawable/ich_profile_down" android:drawablePadding="9dp"
+                            android:layout_marginStart="15dp" app:drawableBottomCompat="@drawable/ich_profile_down" android:drawablePadding="9dp"
                             android:gravity="center" android:text="@string/ich_profile_unfold_vertical" android:importantForAccessibility="no"
                             android:textSize="15sp" android:fontFamily="@font/ich_song" android:textColor="@color/ich_ink"/>
                     </LinearLayout>

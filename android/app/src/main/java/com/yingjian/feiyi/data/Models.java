@@ -37,7 +37,14 @@ public final class Models {
         public final String role;
         public final String content;
 
+        public final transient boolean local;
+
         public ChatTurn(String role, String content) {
+            this(role, content, false);
+        }
+
+        public ChatTurn(String role, String content, boolean local) {
+            this.local = local;
             this.role = role;
             this.content = content;
         }

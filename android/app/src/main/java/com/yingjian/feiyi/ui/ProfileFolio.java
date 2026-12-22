@@ -72,7 +72,7 @@ public final class ProfileFolio extends FrameLayout {
         LayoutParams lp = (LayoutParams) child.getLayoutParams();
         lp.leftMargin = left;
         lp.topMargin = top;
-        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.gravity = Gravity.TOP | Gravity.START;
         lp.width = w;
         lp.height = h;
     }
@@ -101,12 +101,16 @@ public final class ProfileFolio extends FrameLayout {
         box(R.id.work_heading, left + side, Math.round(h * .747f), space, Math.max(dp(44), Math.round(h * .068f)));
         box(R.id.work_strip, left + (body - 3 * pieces - dp(14)) / 2,
                 Math.round(h * .816f), pieces * 3 + dp(14), pieces);
+        super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
         int paper = getContext().getColor(R.color.folio_paper);
         gradient = new LinearGradient(0, 0, 0, artHeight,
                 new int[]{0x8b0d0b07, 0x4d120904, 0x00120904, 0x00120904,
                         night ? 0xd9182427 : 0xc0f6e9da, paper},
                 new float[]{0, .16f, .36f, .63f, .895f, 1}, Shader.TileMode.CLAMP);
-        super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
 
     @Override protected void onDraw(Canvas canvas) {

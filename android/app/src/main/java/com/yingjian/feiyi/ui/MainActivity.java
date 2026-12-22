@@ -159,6 +159,8 @@ public final class MainActivity extends AppCompatActivity {
             if (scenePage == Page.FOLIO && explore != null) {
                 explore.landing.setTopInset(bars.top);
                 top = 0;
+            } else if (auth != null && scenePage == Page.FOLIO) {
+                top = 0;
             } else if (scenePage == Page.FOLIO && profile != null) {
                 profile.portfolio.setTopInset(bars.top);
                 top = 0;
@@ -318,10 +320,14 @@ public final class MainActivity extends AppCompatActivity {
         visible(shell.toolbar, false);
         visible(shell.navigation, false);
         auth = PageAuthBinding.inflate(getLayoutInflater(), shell.content, false);
-        Work poster = new Work();
-        poster.name = "host";
-        poster.x = .37f;
-        auth.hero.showWork(poster, true, false);
+        scene(Page.FOLIO, false);
+        auth.hero.getLayoutParams().height = (int) Math.min(getResources().getDisplayMetrics().heightPixels * .365f,
+                getResources().getDisplayMetrics().widthPixels * .79f);
+        auth.password.setOnEditorActionListener((v, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            if (auth.submit.isEnabled()) auth.submit.performClick();
+            return true;
+        });
         setRegisterMode(registering);
         auth.switchMode.setOnClickListener(view -> {
             model.authError.setValue(null);
@@ -345,6 +351,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void setRegisterMode(boolean enabled) {
         registering = enabled;
+        auth.caption.setText(enabled ? R.string.folio_register_note : R.string.folio_login_note);
         auth.submit.setText(enabled ? R.string.register : R.string.login);
         auth.switchMode.setText(enabled ? R.string.back_to_login : R.string.register);
     }
@@ -499,6 +506,9 @@ public final class MainActivity extends AppCompatActivity {
         if (ready) {
             Passport.read(this, entry.id);
             if ("tie_dye".equals(entry.artKey)) {
+                visible(detail.magnify, true);
+                detail.magnify.setOnClickListener(v -> showCourtyard());
+                detail.coverFrame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
                 detail.coverFrame.setOnClickListener(v -> showCourtyard());
                 detail.coverFrame.setContentDescription(getString(R.string.ich_zoom));
             }
@@ -554,6 +564,9 @@ public final class MainActivity extends AppCompatActivity {
             for (int j = i; j < Math.min(i + columns, links.size()); j++) {
                 var link = links.get(j);
                 var button = new MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle);
+                button.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.ich_song));
+                button.setTextSize(15);
+                button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
                 button.setTextColor(getColor(R.color.ich_indigo));
                 button.setIconResource(R.drawable.ic_explore_arrow);
                 button.setIconTint(ColorStateList.valueOf(getColor(R.color.ich_indigo)));
@@ -1065,17 +1078,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void openAssistant(String title) {
         assistantTopic = title;
-        if (com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST || Boolean.TRUE.equals(model.signedIn.getValue())) {
-            launchGuide();
-            return;
-        }
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_assistant)
-                .setMessage(R.string.assistant_login_prompt)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.login, (dialog, which) -> {
-                    assistantAfterLogin = true;
-                    requestSignIn();
-                }).show();
+        launchGuide();
     }
 
     private void showSettings() {

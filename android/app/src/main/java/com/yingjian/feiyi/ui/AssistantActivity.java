@@ -83,6 +83,14 @@ public final class AssistantActivity extends AppCompatActivity {
             }
         }
         page.toolbar.setNavigationOnClickListener(view -> finish());
+        if (!BuildConfig.DIRECT_AI_TEST && "guest".equals(Passport.owner(this))
+                && getIntent().getBooleanExtra("returnCatalog", false)) {
+            page.toolbar.getMenu().add(R.string.login).setOnMenuItemClickListener(item -> {
+                setResult(RESULT_FIRST_USER);
+                finish();
+                return true;
+            }).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        }
         if (BuildConfig.DIRECT_AI_TEST) {
             page.toolbar.getMenu().add(R.string.assistant_direct_key)
                     .setOnMenuItemClickListener(item -> { promptForKey(); return true; })
@@ -179,7 +187,15 @@ public final class AssistantActivity extends AppCompatActivity {
         if (state.sending()) status = getText(R.string.assistant_waiting);
         else if (state.truncated()) status = getText(R.string.assistant_truncated);
         if (status == null && !hasCredential()) status = BuildConfig.DIRECT_AI_TEST
-                ? "点右上角 API Key 连接小影，发送后才发起问答。" : "请先从「我的」登录，再向小影提问。";
+                ? "点右上角 API Key 连接小影，发送后才发起问答。" : getString(R.string.guide_local);
+        if (status == null && !BuildConfig.DIRECT_AI_TEST) {
+            boolean guest = "guest".equals(Passport.owner(this));
+            boolean enabled = getSharedPreferences("member_preferences", MODE_PRIVATE)
+                    .getBoolean("assistantEnabled", false);
+            if (guest || !enabled) status = getString(R.string.guide_local);
+            else if (!state.turns().isEmpty() && state.turns().get(state.turns().size() - 1).local)
+                status = getString(R.string.guide_local_unavailable);
+        }
         page.status.setText(status);
         page.status.setVisibility(status == null ? View.GONE : View.VISIBLE);
         page.errorActions.setVisibility(state.error() == null ? View.GONE : View.VISIBLE);
@@ -203,8 +219,7 @@ public final class AssistantActivity extends AppCompatActivity {
     }
 
     private boolean hasCredential() {
-        return BuildConfig.DIRECT_AI_TEST ? DirectDeepSeek.configured() :
-                Passport.owner(this) != null && !"guest".equals(Passport.owner(this));
+        return !BuildConfig.DIRECT_AI_TEST || DirectDeepSeek.configured();
     }
 
     private final class MessagesAdapter extends ListAdapter<ChatTurn, MessagesAdapter.Bubble> {
@@ -239,7 +254,8 @@ public final class AssistantActivity extends AppCompatActivity {
             bubble.views.assistantAvatar.setVisibility(user ? View.GONE : View.VISIBLE);
             bubble.views.userAvatar.setVisibility(user ? View.VISIBLE : View.GONE);
             if (user) bindUserAvatar(bubble.views.userAvatar);
-            bubble.views.author.setText(user ? R.string.assistant_author_user : R.string.assistant_author_bot);
+            bubble.views.author.setText(user ? R.string.assistant_author_user
+                    : turn.local ? R.string.guide_sources : R.string.assistant_author_bot);
             var label = bubble.views.message;
             label.setMovementMethod(null);
             label.setTextIsSelectable(false);

@@ -35,8 +35,6 @@
         <item name="android:paddingBottom">12dp</item>
         <item name="android:stateListAnimator">@animator/folio_press</item>
     </style>
-    <string name="folio_make">去创作</string>
-    <string name="folio_make_named">动手体验%1$s</string>
     <string name="folio_history_empty">还没有足迹，去图鉴看看</string>
     <string name="folio_stamps_count">探索护照，已收集 %1$d 枚印章</string>
     <string name="folio_history_page">探索足迹</string>
@@ -70,7 +68,8 @@
         <item name="android:drawableEnd">@drawable/folio_more</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
     </style>
-    <style name="ProfileWork" parent="">
-        <item name="cornerSize">11dp</item>
-    </style>
+    <string name="folio_login_note">登录后，可同步收藏和上传工坊作品。</string>
+    <string name="folio_register_note">账号为 3 至 24 位字母、数字或下划线，密码至少 8 位。</string>
+    <string name="folio_detail_guide">问小影 · 了解这项非遗</string>
+    <string name="folio_view_dye">近看布纹</string>
 </resources>

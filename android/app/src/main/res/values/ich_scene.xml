@@ -55,7 +55,8 @@
         <item name="android:letterSpacing">0.07</item>
         <item name="android:gravity">center</item>
         <item name="android:drawablePadding">9dp</item>
-        <item name="android:paddingHorizontal">5dp</item>
+        <item name="android:paddingStart">5dp</item>
+        <item name="android:paddingEnd">5dp</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 final class HandwritingPad extends View {
     private static final float PAD = 256f;
     private static final float INSET = 12f;
+    private final Paint guide = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ArrayList<Path> strokes = new ArrayList<>();
     private Path writing;
@@ -25,6 +26,7 @@ final class HandwritingPad extends View {
         super(context);
         setContentDescription(context.getString(R.string.type_handwriting));
         pen.setStrokeWidth(8f);
+        guide.setColor(0xffdecdb7);
         pen.setStyle(Paint.Style.STROKE);
         pen.setStrokeCap(Paint.Cap.ROUND);
         pen.setStrokeJoin(Paint.Join.ROUND);
@@ -51,8 +53,6 @@ final class HandwritingPad extends View {
         canvas.scale(scale(), scale());
         canvas.clipRect(0, 0, PAD, PAD);
         canvas.drawColor(0xfffbf1e1);
-        Paint guide = new Paint(Paint.ANTI_ALIAS_FLAG);
-        guide.setColor(0xffdecdb7);
         canvas.drawLine(PAD / 2, 0, PAD / 2, PAD, guide);
         canvas.drawLine(0, PAD / 2, PAD, PAD / 2, guide);
         for (Path stroke : strokes) canvas.drawPath(stroke, pen);
