@@ -27,7 +27,7 @@ public final class ProfileFolio extends FrameLayout {
     private Drawable fabric;
     private ValueAnimator reveal;
     private float fraction;
-    private int usable, inset, artHeight;
+    private int usable, inset, artHeight, artWidth;
     private LinearGradient gradient;
 
     public ProfileFolio(Context context, AttributeSet attrs) {
@@ -82,6 +82,11 @@ public final class ProfileFolio extends FrameLayout {
         int body = Math.min(width, dp(545));
         int left = (width - body) / 2;
         float type = Math.min(getResources().getConfiguration().fontScale, 1.5f);
+        if (width >= dp(510) && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            wide(widthSpec, width, type);
+            return;
+        }
+        artWidth = width;
         int h = Math.max(Math.max(usable, dp(598) + inset), Math.round(body * 1.60f));
         h = Math.max(h, dp(550 * type) + inset);
         int side = Math.round(body * .06f), space = body - side * 2;
@@ -104,6 +109,39 @@ public final class ProfileFolio extends FrameLayout {
         super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
 
+    // Retain the reading order on a short landscape screen, with the desk at left.
+    private void wide(int spec, int width, float type) {
+        int h = Math.max(usable, inset + dp(199 * Math.max(1, .84f * type)));
+        int left = artWidth = Math.round(width * .506f);
+        int inner = h - inset;
+        int edge = dp(13);
+        int side = width - left - 2*edge;
+        int avatar = Math.min(dp(80), Math.round(inner * .27f));
+        int stats = Math.max(dp(53 * type), Math.round(inner * .24f));
+        int y = h - stats - dp(7);
+        artHeight = y;
+        box(R.id.folio_header, 0, inset, left, dp(49));
+        box(R.id.identity, edge, y - avatar - dp(5), left - 2*edge, avatar);
+        View circle = findViewById(R.id.avatar_action);
+        circle.getLayoutParams().width = avatar;
+        circle.getLayoutParams().height = avatar;
+        ((TextView) findViewById(R.id.name)).setMaxWidth(Math.max(dp(60), left - 2*edge - avatar - dp(58)));
+        box(R.id.numbers, 0, y, left, stats);
+        int labelHeight = Math.max(dp(43), Math.min(dp(56), inner/5));
+        int remaining = inner - 2*labelHeight - dp(8);
+        int stamps = Math.min(side/4, Math.round(remaining*.43f));
+        int pieces = Math.min((side - dp(14))/3, remaining - stamps);
+        int offset = inset + Math.max(0, remaining - stamps - pieces)/2;
+        box(R.id.passport, left+edge, offset, side, labelHeight);
+        offset += labelHeight;
+        box(R.id.stamp_strip, left+edge, offset, side, stamps);
+        offset += stamps;
+        box(R.id.work_heading, left+edge, offset, side, labelHeight);
+        int strip = pieces*3+dp(14);
+        box(R.id.work_strip, left+edge+(side-strip)/2, offset+labelHeight, strip, pieces);
+        super.onMeasure(spec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+    }
+
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
         int paper = getContext().getColor(R.color.folio_paper);
@@ -114,7 +152,7 @@ public final class ProfileFolio extends FrameLayout {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        int w = getWidth();
+        int w = artWidth;
         desk.setBounds(0, 0, w, artHeight);
         desk.draw(canvas);
         if (fraction > 0 && fabric != null) {
@@ -128,5 +166,11 @@ public final class ProfileFolio extends FrameLayout {
         }
         shade.setShader(gradient);
         canvas.drawRect(0, 0, w, artHeight, shade);
+        if (w < getWidth() && !night) {
+            shade.setShader(null);
+            shade.setColor(0x70362c1d);
+            canvas.drawRect(w, 0, getWidth(), inset, shade);
+            shade.setColor(0xff000000);
+        }
     }
 }

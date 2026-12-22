@@ -25,6 +25,11 @@ public final class ExperienceLanding extends FrameLayout {
     private final int paper;
     private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable illustration;
+    private final android.graphics.ColorMatrixColorFilter dusk = new android.graphics.ColorMatrixColorFilter(
+            new float[] {
+                    .92f, 0, .05f, 0, 36, 0, .95f, .12f, 0, 18, 0, 0, 1.04f, 0, 17,
+                    -.85f, -3f, -.55f, 1, 760
+            });
     private final Rect leftPanel = new Rect(), rightPanel = new Rect();
     private int inset;
     private View header, hero;
@@ -38,7 +43,7 @@ public final class ExperienceLanding extends FrameLayout {
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         paper = context.getColor(R.color.folio_paper);
-        illustration = ContextCompat.getDrawable(context, R.drawable.ich_theater);
+        illustration = ContextCompat.getDrawable(context, R.drawable.ich_theater).mutate();
         setWillNotDraw(false);
     }
 
@@ -73,7 +78,7 @@ public final class ExperienceLanding extends FrameLayout {
     @Override protected void onMeasure(int width, int height) {
         int w = MeasureSpec.getSize(width);
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        int min = dp(landscape ? 300 : 536) + inset;
+        int min = dp(landscape ? 205 : 415) + inset;
         int h = Math.max(min, MeasureSpec.getSize(height));
         wide = w > h * 1.06f;
         int stageW = wide ? Math.round(w * .53f) : w;
@@ -82,8 +87,15 @@ public final class ExperienceLanding extends FrameLayout {
         rightPanel.set(wide ? stageW : 0, wide ? 0 : stageH, w, h);
         int head = Math.min(inset + dp(55), Math.round(stageH * .36f));
         header.measure(exact(stageW), exact(head - inset));
-        float scale = Math.min(1.08f, stageW / (390f * density));
+        float scale = Math.min(1.08f, Math.min(stageW / (390f * density), stageH / (327f * density)));
+        scale = Math.max(.69f, scale);
         float textScale = Math.max(1, getResources().getConfiguration().fontScale);
+        android.widget.LinearLayout titleBlock = findViewById(R.id.headline);
+        int indent = dp(29 * Math.min(1f, scale));
+        titleBlock.setPaddingRelative(indent, 0, dp(4), wide ? dp(9) : 0);
+        for (int i : new int[]{0, 2}) {
+            ((TextView) titleBlock.getChildAt(i)).setTextSize(Math.min(16, 16 * scale / textScale));
+        }
         name.setTextSize(Math.min(39, 37 * scale / textScale));
         enter.setTextSize(19 * scale / textScale);
         var params = (LayoutParams) enter.getLayoutParams();
@@ -100,7 +112,7 @@ public final class ExperienceLanding extends FrameLayout {
 
     private void measureLabel(TextView label, int half, int padding, float textScale) {
         label.setPadding(0, 0, 0, padding);
-        label.setTextSize(Math.min(20, 19.5f * half / dp(194) / textScale));
+        label.setTextSize(Math.max(14f / textScale, Math.min(20, 19.5f * half / dp(194) / textScale)));
         label.measure(exact(half), exact(rightPanel.height()));
     }
 
@@ -119,7 +131,7 @@ public final class ExperienceLanding extends FrameLayout {
                 new int[]{0x850e0904, 0x460f0802, 0x00000000, 0x00000000, night ? 0xee182427 : 0x28f6e9da, paper},
                 new float[]{0, .135f, .34f, .54f, .80f, 1}, Shader.TileMode.CLAMP);
         bottom = new LinearGradient(0, rightPanel.top, 0, h,
-                new int[]{paper, night ? 0x64182427 : 0x00f6e9da, night ? 0x64182427 : 0x00f6e9da, paper, paper},
+                new int[]{paper, night ? 0x07182427 : 0x00f6e9da, night ? 0x07182427 : 0x00f6e9da, paper, paper},
                 new float[]{0, .165f, .697f, .865f, 1}, Shader.TileMode.CLAMP);
     }
 
@@ -135,6 +147,7 @@ public final class ExperienceLanding extends FrameLayout {
         int w = panel.width(), h = Math.round(panel.height() / (to - from));
         int y = panel.top - Math.round(h * from);
         illustration.setBounds(panel.left, y, panel.left + w, y + h);
+        if (night) illustration.setColorFilter(panel == rightPanel ? dusk : null);
         illustration.draw(canvas);
         wash.setShader(overlay);
         canvas.drawRect(panel, wash);

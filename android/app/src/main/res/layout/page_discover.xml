@@ -17,12 +17,14 @@
                 android:background="@drawable/edition_seal" android:fontFamily="@font/ich_song"
                 android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFAF0"
                 android:contentDescription="@string/edition_stamp_desc" android:text="@string/edition_brand"
-                android:textSize="8sp" android:lineSpacingExtra="-2dp" android:letterSpacing="0.06" />
+                android:textSize="8sp" android:maxLines="2" app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="6sp" app:autoSizeMaxTextSize="8sp" app:autoSizeStepGranularity="1px"
+                android:lineSpacingExtra="-2dp" android:letterSpacing="0.06" />
         </LinearLayout>
         <androidx.appcompat.widget.AppCompatEditText android:id="@+id/search_query"
             android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
             android:minHeight="48dp" android:hint="@string/catalog_search_hint" android:background="@null"
-            android:imeOptions="actionSearch" android:importantForAutofill="no"
+            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" android:importantForAutofill="no"
             android:inputType="text" android:maxLength="80" android:padding="0dp"
             android:saveEnabled="false" android:singleLine="true" android:visibility="gone"
             android:fontFamily="@font/ich_song" android:textSize="15sp"

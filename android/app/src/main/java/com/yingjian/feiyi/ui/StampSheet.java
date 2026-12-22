@@ -38,6 +38,9 @@ final class StampSheet extends Drawable {
         if (index == 8) {
             cell = new Rect(843, 844, 1214, 1215);
         } else {
+            if ((context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+                ink.setColorFilter(new android.graphics.PorterDuffColorFilter(0xffef8060, android.graphics.PorterDuff.Mode.SRC_IN));
             int x = index % 3 * size, y = index / 3 * size;
             cell = new Rect(x + 6, y + 6, x + size - 6, y + size - 6);
         }

@@ -94,8 +94,19 @@ final class EditionController {
         model = data;
         Context context = page.getRoot().getContext();
         adapter = new GalleryAdapter(loader, open);
-        int columns = context.getResources().getConfiguration().screenWidthDp >= 680 ? 2 : 1;
+        int columns = context.getResources().getConfiguration().screenWidthDp >= 580 ? 2 : 1;
         page.items.setLayoutManager(columns == 1 ? new LinearLayoutManager(context) : new GridLayoutManager(context, columns));
+        if (columns > 1) {
+            int gap = Math.round(7 * context.getResources().getDisplayMetrics().density);
+            page.items.addItemDecoration(new androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+                @Override public void getItemOffsets(android.graphics.Rect out, View child,
+                        androidx.recyclerview.widget.RecyclerView parent, androidx.recyclerview.widget.RecyclerView.State state) {
+                    int column = ((GridLayoutManager.LayoutParams) child.getLayoutParams()).getSpanIndex();
+                    if (column == 0) out.right = gap;
+                    else out.left = gap;
+                }
+            });
+        }
         page.items.setItemAnimator(null);
         page.items.setAdapter(adapter);
         filters = new TextView[] {page.all, page.craft, page.stage, page.music};
