@@ -1,0 +1,16 @@
+<resources>
+    <string name="dictation_title">语音输入</string>
+    <string name="dictation_connecting">正在连接系统语音服务…</string>
+    <string name="dictation_prompt">请说出问题，确认文字后再发送。</string>
+    <string name="dictation_processing">正在识别…</string>
+    <string name="dictation_unavailable">系统语音服务不可用，请用输入法的麦克风或打字提问。</string>
+    <string name="dictation_permission">请在系统设置中允许麦克风权限，或使用输入法提问。</string>
+    <string name="dictation_empty">没听清，请重试或使用输入法。</string>
+    <string name="dictation_no_result">没有收到识别文字</string>
+    <string name="dictation_retry">改用应用内识别</string>
+    <string name="dictation_language">系统缺少中文语音支持，请使用输入法的麦克风。</string>
+    <string name="dictation_network">语音服务连接失败，请检查网络或使用输入法。</string>
+    <string name="dictation_limit">问题最多 500 字，请编辑后再发送。</string>
+    <string name="dictation_audio">未能使用麦克风，请检查它是否被其他应用占用。</string>
+    <string name="dictation_busy">语音服务正忙，请稍后再试。</string>
+</resources>

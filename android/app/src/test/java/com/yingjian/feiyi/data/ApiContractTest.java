@@ -103,6 +103,13 @@ public class ApiContractTest {
         for (Request r : List.of(list, put, remove)) assertEquals(AUTH, r.header("Authorization"));
     }
 
+    @Test public void assistantDefaultsOnUnlessExplicitlyDisabled() {
+        assertTrue(Preferences.defaults().assistantEnabled());
+        assertTrue(new Preferences().assistantEnabled());
+        assertTrue(new Preferences(null, new Assistant(null, "brief")).assistantEnabled());
+        assertFalse(new Preferences(null, new Assistant(false, "detailed")).assistantEnabled());
+    }
+
     @Test public void accountSettingsUsePasswordChangeAndSparsePreferences() throws IOException {
         Request password = api.changePassword(AUTH, new PasswordChange("previous", "changed1")).request();
         assertEquals("PUT", password.method());

@@ -27,6 +27,7 @@ import com.yingjian.feiyi.data.Models.Heritage;
 import com.yingjian.feiyi.data.Models.InterestRequest;
 import com.yingjian.feiyi.data.Models.PersonalityAnswer;
 import com.yingjian.feiyi.data.Models.PersonalityResult;
+import com.yingjian.feiyi.data.Models.Preferences;
 import com.yingjian.feiyi.data.Repository;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -342,7 +343,8 @@ public final class PersonalityActivity extends AppCompatActivity {
         }
         boolean canPersonalize = com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST
                 ? DirectDeepSeek.configured() : !scope.equals("guest")
-                && getSharedPreferences("member_preferences", MODE_PRIVATE).getBoolean("assistantEnabled", false);
+                && getSharedPreferences("member_preferences", MODE_PRIVATE)
+                        .getBoolean("assistantEnabled", Preferences.DEFAULT_ASSISTANT_ENABLED);
         if (canPersonalize) personalizeRecommendations(result, venues, heading, intro);
     }
 

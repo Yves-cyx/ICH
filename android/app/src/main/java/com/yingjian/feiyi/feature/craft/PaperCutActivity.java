@@ -113,7 +113,6 @@ public final class PaperCutActivity extends AppCompatActivity {
             binding.handFold.setEnabled(free.canFold());
             binding.handFold.setAlpha(free.canFold()?1:.46f);
             binding.resetZoom.setEnabled(!free.folding && !free.busy());
-            binding.resetZoom.setAlpha(free.folding?.42f:1f);
             binding.handCut.setEnabled(!free.busy());
             for(com.google.android.material.button.MaterialButton button:new com.google.android.material.button.MaterialButton[]{binding.handFold,binding.handCut}){
                 boolean active=free.folding==(button==binding.handFold);
@@ -128,7 +127,6 @@ public final class PaperCutActivity extends AppCompatActivity {
         binding.fold.setVisibility(foldReady || paper.isUnfolded() || !paper.isLesson()
                 ? View.VISIBLE : View.INVISIBLE);
         binding.fold.setEnabled(foldReady);
-        binding.fold.setAlpha(foldReady?1:.48f);
         binding.fold.setText(paper.foldLabel());
         binding.save.setVisibility(paper.isUnfolded() ? View.VISIBLE : View.INVISIBLE);
         binding.save.setEnabled(paper.canSave() && !saving);

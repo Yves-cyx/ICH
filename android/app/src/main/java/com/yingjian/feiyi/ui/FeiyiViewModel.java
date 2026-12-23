@@ -27,6 +27,8 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 public final class FeiyiViewModel extends AndroidViewModel {
+    enum PreferenceStatus { READY, LOADING, SAVING, SAVE_FAILED }
+    final MutableLiveData<PreferenceStatus> preferenceStatus = new MutableLiveData<>(PreferenceStatus.READY);
     final MutableLiveData<Boolean> signedIn = new MutableLiveData<>(false);
     final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     final MutableLiveData<String> authError = new MutableLiveData<>();
@@ -350,13 +352,16 @@ public final class FeiyiViewModel extends AndroidViewModel {
     private void applyPreferences(Preferences value) {
         repository.cachePreferences(value);
         preferences.setValue(value);
+        preferenceStatus.setValue(PreferenceStatus.READY);
     }
 
     void loadPreferences() {
         if (session.isEmpty()) return;
         String token = session;
+        preferenceStatus.setValue(PreferenceStatus.LOADING);
         execute(() -> repository.preferences(token), this::applyPreferences, error -> {
             if (isUnauthorized(error)) expireSession();
+            else preferenceStatus.setValue(PreferenceStatus.READY);
         });
     }
 
@@ -378,10 +383,14 @@ public final class FeiyiViewModel extends AndroidViewModel {
         Assistant assistantPatch = (nextEnabled != null || nextStyle != null) ? new Assistant(nextEnabled, nextStyle) : null;
         Preferences patch = new Preferences(appearancePatch, assistantPatch);
         String token = session;
+        preferenceStatus.setValue(PreferenceStatus.SAVING);
         execute(() -> repository.updatePreferences(token, patch), updated -> {
             applyPreferences(updated);
             message.setValue("偏好已保存");
-        }, this::handlePrivateError);
+        }, error -> {
+            preferenceStatus.setValue(PreferenceStatus.SAVE_FAILED);
+            handlePrivateError(error);
+        });
     }
 
     void saveProfile(String nickname, String bio) {

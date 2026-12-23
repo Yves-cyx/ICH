@@ -212,6 +212,7 @@ public final class Models {
     }
 
     public static class Preferences {
+        public static final boolean DEFAULT_ASSISTANT_ENABLED = true;
         public Appearance appearance;
         public Assistant assistant;
         public Preferences() {}
@@ -221,7 +222,7 @@ public final class Models {
         }
 
         public static Preferences defaults() {
-            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(false, "brief"));
+            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(DEFAULT_ASSISTANT_ENABLED, "brief"));
         }
 
         public String themeMode() {
@@ -233,7 +234,7 @@ public final class Models {
         }
 
         public boolean assistantEnabled() {
-            return assistant != null && Boolean.TRUE.equals(assistant.enabled);
+            return assistant == null || assistant.enabled == null ? DEFAULT_ASSISTANT_ENABLED : assistant.enabled;
         }
 
         public String responseStyle() {

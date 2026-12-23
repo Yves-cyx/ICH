@@ -95,14 +95,18 @@ public final class WorkshopStage extends LinearLayout {
                 lp.width=0;lp.weight=main?1.13f:1;
                 if(!tight && main)b.setIconResource(id==R.id.advance?R.drawable.ic_craft9_water:R.drawable.ic_craft9_ink);
             }
-            b.setIconTint(ColorStateList.valueOf(main?0xff351e0e:GOLD));
-            b.setTextColor(main ? 0xff351e0e : GOLD);
-            b.setBackgroundTintList(ColorStateList.valueOf(main ? GOLD : 0x19ffedcb));
+            // Keep disabled labels legible against the scene. Dimming the entire button
+            // as well as its label made the next step disappear on dark backgrounds.
+            int[][] states = {{-android.R.attr.state_enabled}, {}};
+            ColorStateList ink = new ColorStateList(states, new int[]{
+                    main ? 0xff392b1f : 0xffbeb5a7, main ? 0xff351e0e : GOLD});
+            b.setIconTint(ink);
+            b.setTextColor(ink);
+            b.setBackgroundTintList(new ColorStateList(states, new int[]{
+                    main ? 0xffb7ac99 : 0x0fffeaca, main ? GOLD : 0x19ffedcb}));
             b.setCornerRadius(dp(4));
             b.setStrokeWidth(dp(1));
             b.setStrokeColor(ColorStateList.valueOf(main?0xfffff2cf:0x50dfbb7d));
-            b.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},
-                    new int[]{main?0x92351e0e:0x77ffdfa3,main?0xff351e0e:GOLD}));
             b.setTextSize(tight?13:14);
             b.setLetterSpacing(.012f);
         } else if(v instanceof TextView label) {
