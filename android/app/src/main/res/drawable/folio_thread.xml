@@ -4,6 +4,6 @@
         android:strokeLineCap="round" android:strokeWidth="0.85" android:strokeColor="@color/folio_ink"
         android:fillColor="@android:color/transparent" />
     <path android:pathData="M118,5a22,22 0,1 1,-0.01,0Z" android:fillColor="@color/folio_red" />
-    <path android:pathData="M97,27H129M121,19L129,27L121,35" android:strokeLineCap="round" android:strokeWidth="1.15"
+    <path android:pathData="M106,27H128M121,20L128,27L121,34" android:strokeLineCap="round" android:strokeWidth="1.15"
         android:strokeColor="#FFFAEA" android:fillColor="@android:color/transparent" />
 </vector>

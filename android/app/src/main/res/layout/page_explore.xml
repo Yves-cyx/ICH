@@ -21,10 +21,12 @@
                     <TextView style="@style/FolioLink" android:text="@string/folio_performance"
                         app:drawableStartCompat="@drawable/folio_hand" android:gravity="center_vertical" android:drawablePadding="9dp" />
                     <TextView android:id="@+id/stage_name" style="@style/FolioLink" android:textSize="37sp"
+                        android:textStyle="bold"
                         android:text="@string/folio_title" android:layout_marginTop="5dp" android:layout_marginBottom="5dp" />
                     <TextView style="@style/FolioLink" android:text="@string/folio_play" />
                 </LinearLayout>
                 <TextView android:id="@+id/enter" style="@style/FolioLink" android:text="@string/folio_enter"
+                    android:textStyle="bold"
                     android:importantForAccessibility="no" android:layout_width="142dp" android:layout_height="56dp"
                     android:textSize="19sp" android:gravity="center_vertical" android:paddingStart="12dp"
                     android:paddingEnd="0dp" android:background="@drawable/folio_thread"

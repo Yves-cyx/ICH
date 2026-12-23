@@ -116,8 +116,9 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             horizontal = width / 364f;
             int available = getParent() instanceof RecyclerView rv ? rv.getHeight() : 0;
             if (available == 0 && getParent() instanceof RecyclerView rv) available = rv.getMeasuredHeight();
-            // On short devices keep the photographs usable and allow the last row to scroll.
-            vertical = Math.max(horizontal * .87f, Math.min(available / 647f, horizontal * 1.06f));
+            // Keep the footnotes on the first sheet above the tabs, including 320 x 640 phones.
+            // In landscape or with the keyboard open, scroll rather than flatten the pictures.
+            vertical = Math.max(horizontal * .79f, Math.min(available / 647f, horizontal * 1.06f));
             if (available == 0) vertical = horizontal;
             float textUnit = Math.min(density * 1.25f, Math.max(density * .86f, horizontal));
             for (int i = 0; i < getChildCount(); i++) {

@@ -104,7 +104,7 @@ public final class ExperienceLanding extends FrameLayout {
         params.setMarginEnd(dp(19 * scale));
         hero.measure(exact(stageW), exact(stageH - head));
         int half = rightPanel.width() / 2;
-        int padding = Math.round(rightPanel.height() * .049f);
+        int padding = Math.round(rightPanel.height() * .077f);
         measureLabel(gallery, half, padding, textScale);
         measureLabel(workshop, half, padding, textScale);
         setMeasuredDimension(w, h);
@@ -112,7 +112,7 @@ public final class ExperienceLanding extends FrameLayout {
 
     private void measureLabel(TextView label, int half, int padding, float textScale) {
         label.setPadding(0, 0, 0, padding);
-        label.setTextSize(Math.max(14f / textScale, Math.min(20, 19.5f * half / dp(194) / textScale)));
+        label.setTextSize(Math.max(14f / textScale, Math.min(20.5f, 20 * half / dp(194) / textScale)));
         label.measure(exact(half), exact(rightPanel.height()));
     }
 
@@ -131,8 +131,9 @@ public final class ExperienceLanding extends FrameLayout {
                 new int[]{0x850e0904, 0x460f0802, 0x00000000, 0x00000000, night ? 0xee182427 : 0x28f6e9da, paper},
                 new float[]{0, .135f, .34f, .54f, .80f, 1}, Shader.TileMode.CLAMP);
         bottom = new LinearGradient(0, rightPanel.top, 0, h,
-                new int[]{paper, night ? 0x07182427 : 0x00f6e9da, night ? 0x07182427 : 0x00f6e9da, paper, paper},
-                new float[]{0, .165f, .697f, .865f, 1}, Shader.TileMode.CLAMP);
+                new int[]{paper, night ? 0x07182427 : 0x00f6e9da, night ? 0x07182427 : 0x00f6e9da,
+                        night ? paper : 0x72f6e9da, night ? paper : 0xfff3ebdf},
+                new float[]{0, .165f, .73f, .883f, 1}, Shader.TileMode.CLAMP);
     }
 
     @Override protected void onDraw(Canvas canvas) {

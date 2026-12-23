@@ -56,6 +56,8 @@ final class ProfileShelf {
         context = ui.getRoot().getContext();
         ui.getRoot().addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) ->
                 ui.portfolio.setHeight(b - t));
+        ui.getRoot().setOnScrollChangeListener((View v, int x, int y, int oldX, int oldY) ->
+                ui.portfolio.shadeStatusBar(y));
     }
 
     void reload() {
@@ -143,7 +145,7 @@ final class ProfileShelf {
                 seal.setAlpha(.21f);
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
-            if (i > 0) lp.setMarginStart(dp(13));
+            if (i > 0) lp.setMarginStart(dp(10));
             ui.stampStrip.addView(seal, lp);
         }
     }
@@ -222,6 +224,15 @@ final class ProfileShelf {
 
     private static void deliver(WeakReference<ImageView> target, Bitmap bitmap) {
         ImageView view = target.get();
-        if (view != null && bitmap != null) view.post(() -> view.setImageBitmap(bitmap));
+        if (view == null || bitmap == null) return;
+        view.post(() -> {
+            // A vertical woodblock print has a signature near the foot of the sheet.
+            // Extend its paper tone through the square frame and keep the entire print.
+            if (bitmap.getHeight() > bitmap.getWidth()) {
+                view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                view.setBackgroundColor(bitmap.getPixel(0, 0));
+            }
+            view.setImageBitmap(bitmap);
+        });
     }
 }

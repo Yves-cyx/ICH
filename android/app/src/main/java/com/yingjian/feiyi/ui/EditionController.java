@@ -249,7 +249,8 @@ final class EditionController {
         }
         if (start) {
             position = null;
-            page.items.scrollToPosition(0);
+            // A spread is taller than the viewport. Align its top even if row 0 was partly visible.
+            ((LinearLayoutManager) page.items.getLayoutManager()).scrollToPositionWithOffset(0, 0);
         } else if (position != null && count > 0) {
             page.items.getLayoutManager().onRestoreInstanceState(position);
             position = null;

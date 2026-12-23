@@ -29,6 +29,7 @@
         <item name="android:textSize">16sp</item>
     </style>
     <style name="FolioPortal" parent="FolioLink">
+        <item name="android:textStyle">bold</item>
         <item name="android:gravity">bottom|center_horizontal</item>
         <item name="android:focusable">true</item>
         <item name="android:textSize">20sp</item>
@@ -62,6 +63,7 @@
         <item name="android:textColor">@color/folio_profile</item>
     </style>
     <style name="ProfileTitle" parent="FolioLink">
+        <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/folio_profile</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:textSize">20sp</item>

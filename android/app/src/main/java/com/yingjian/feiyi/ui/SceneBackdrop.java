@@ -23,7 +23,7 @@ public final class SceneBackdrop extends View {
     private final Rect source = new Rect(), frame = new Rect();
     private final Path reveal = new Path();
     private final boolean night, twoColumns;
-    private Bitmap panels, textile;
+    private Bitmap panels, textile, paper;
     private LinearGradient light, shelf;
     private Page page = Page.PLAIN;
     private boolean reading, compact;
@@ -44,6 +44,8 @@ public final class SceneBackdrop extends View {
         reading = textFirst;
         if (next != Page.PLAIN && next != Page.FOLIO && panels == null)
             panels = BitmapFactory.decodeResource(getResources(), R.drawable.ich_scenes);
+        if (next == Page.FOLIO && !night && paper == null)
+            paper = BitmapFactory.decodeResource(getResources(), R.drawable.craft_type_paper);
         updateLight();
         invalidate();
     }
@@ -116,7 +118,7 @@ public final class SceneBackdrop extends View {
 
     private void drawPanel(Canvas canvas, Bitmap bitmap, int col, int count) {
         int w = getWidth(), h = getHeight();
-        boolean wide = twoColumns && !reading;
+        boolean wide = twoColumns && !reading && page != Page.FOLIO;
         if (wide) w = Math.round(w * .60f);
         int start = bitmap.getWidth() * col / count + 2;
         int end = bitmap.getWidth() * (col + 1) / count - 2;
@@ -134,7 +136,14 @@ public final class SceneBackdrop extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (page == Page.FOLIO) {
-            canvas.drawColor(getContext().getColor(R.color.folio_paper));
+            if (paper == null) canvas.drawColor(getContext().getColor(R.color.folio_paper));
+            else {
+                // A single translucent print surface continues underneath the gesture area.
+                canvas.drawColor(0xfffcf4e8);
+                paint.setAlpha(48);
+                drawPanel(canvas, paper, 0, 1);
+                paint.setAlpha(255);
+            }
             return;
         }
         if (page == Page.PLAIN) {

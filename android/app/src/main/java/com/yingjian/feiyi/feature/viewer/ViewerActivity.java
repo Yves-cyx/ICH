@@ -135,13 +135,26 @@ public final class ViewerActivity extends Activity {
         heading.addView(headline);
         GallerySelector selector=new GallerySelector(this,this::swipeExhibit);
         selector.setPadding(0,dp(6),0,dp(10));
+        selector.setBaselineAligned(false);
         for(Exhibit item : Exhibit.values()) {
             int index=item.ordinal();
             TextView option=control(item.label,13);
+            option.setMaxLines(1);
             option.setOnClickListener(view -> selectExhibit(item));
             exhibitOptions[index]=option;
             addOption(selector,option,index,exhibitOptions.length);
         }
+        // Keep the five names in one line at the same size, even in a narrow split window.
+        float preferred=exhibitOptions[0].getTextSize();
+        selector.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB) -> {
+            if(r-l==oldR-oldL) return;
+            float size=preferred;
+            for(TextView option:exhibitOptions) {
+                int room=option.getWidth()-option.getCompoundPaddingLeft()-option.getCompoundPaddingRight()-dp(4);
+                if(room>0) size=Math.min(size,(float)room/option.length());
+            }
+            for(TextView option:exhibitOptions) option.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,size);
+        });
         heading.addView(selector);
         headingTitle=text("",29,CREAM);
         headingTitle.setTypeface(Typeface.create("serif",Typeface.BOLD));

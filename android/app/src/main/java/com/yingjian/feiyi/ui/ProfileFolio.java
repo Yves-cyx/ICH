@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -24,6 +25,8 @@ public final class ProfileFolio extends FrameLayout {
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mask = new Path();
     private final Drawable desk;
+    private final GradientDrawable statusShade = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xca1a1710, 0x991a1710, 0x001a1710});
     private Drawable fabric;
     private ValueAnimator reveal;
     private float fraction;
@@ -36,11 +39,19 @@ public final class ProfileFolio extends FrameLayout {
         night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         desk = ContextCompat.getDrawable(context, R.drawable.ich_desk);
+        getOverlay().add(statusShade);
         setWillNotDraw(false);
     }
 
     void setTopInset(int top) { viewport(usable, top); }
     void setHeight(int height) { viewport(height, inset); }
+
+    // The clock remains white as the light paper scrolls up behind the status bar.
+    void shadeStatusBar(int scrollY) {
+        int top = Math.max(0, scrollY);
+        statusShade.setAlpha(Math.min(255, Math.round(255f * top / dp(80))));
+        statusShade.setBounds(0, top, getWidth(), top + Math.round(inset * 1.45f));
+    }
 
     private void viewport(int height, int statusBar) {
         if (usable == height && inset == statusBar) return;
@@ -94,16 +105,16 @@ public final class ProfileFolio extends FrameLayout {
         int avatar = Math.min(Math.round(body * .214f), Math.round(h * .118f));
         int strip = Math.round(h * .116f);
         int pieces = Math.min((space - dp(14)) / 3, Math.round(h * .158f));
-        artHeight = Math.round(h * .44f);
+        artHeight = Math.round(h * .467f);
         box(R.id.folio_header, left, inset, body, dp(55));
-        box(R.id.identity, left + side, Math.round(h * .408f) - avatar / 2, space, avatar);
+        box(R.id.identity, left + side, Math.round(h * .418f) - avatar / 2, space, avatar);
         View circle = findViewById(R.id.avatar_action);
         circle.getLayoutParams().width = avatar;
         circle.getLayoutParams().height = avatar;
         ((TextView) findViewById(R.id.name)).setMaxWidth(space - avatar - dp(64));
         box(R.id.numbers, left + side / 2, Math.round(h * .474f), body - side, Math.round(h * .093f));
         box(R.id.passport, left + side, Math.round(h * .562f), space, Math.max(dp(44), Math.round(h * .068f)));
-        box(R.id.stamp_strip, left + side, Math.round(h * .628f), space, strip);
+        box(R.id.stamp_strip, left + side - dp(4), Math.round(h * .628f), space + dp(8), strip);
         box(R.id.work_heading, left + side, Math.round(h * .747f), space, Math.max(dp(44), Math.round(h * .068f)));
         box(R.id.work_strip, left + (body - 3 * pieces - dp(14)) / 2,
                 Math.round(h * .816f), pieces * 3 + dp(14), pieces);
@@ -145,11 +156,11 @@ public final class ProfileFolio extends FrameLayout {
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        int paper = getContext().getColor(R.color.folio_paper);
+        int paper = night ? getContext().getColor(R.color.folio_paper) : 0xfff3ebdf;
         gradient = new LinearGradient(0, 0, 0, artHeight,
                 new int[]{0x8b0d0b07, 0x4d120904, 0x00120904, 0x00120904,
-                        night ? 0xd9182427 : 0xc0f6e9da, paper},
-                new float[]{0, .16f, .36f, .63f, .895f, 1}, Shader.TileMode.CLAMP);
+                        night ? 0xd9182427 : 0xbaf3ebdf, paper},
+                new float[]{0, .16f, .36f, .63f, .885f, 1}, Shader.TileMode.CLAMP);
     }
 
     @Override protected void onDraw(Canvas canvas) {
