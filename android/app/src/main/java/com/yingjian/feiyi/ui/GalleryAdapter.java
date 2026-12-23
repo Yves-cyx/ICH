@@ -319,8 +319,19 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             // These particular studio photographs have plain edges. Keep the vase neck,
             // the outline of the New Year print and the instrument's headstock intact.
             entireObject = !strip && (id == 13 || id == 19 || id == 49);
-            edges.setShader(null);
+            prepareEdges(getDrawable());
             invalidate();
+        }
+
+        @Override public void setImageDrawable(Drawable drawable) {
+            super.setImageDrawable(drawable);
+            if (entireObject) prepareEdges(drawable);
+        }
+
+        private void prepareEdges(Drawable drawable) {
+            edges.setShader(entireObject && drawable instanceof android.graphics.drawable.BitmapDrawable image
+                    ? new android.graphics.BitmapShader(image.getBitmap(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                    : null);
         }
 
         boolean artwork(RectF area) {
@@ -352,10 +363,8 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             Drawable source = getDrawable();
             int state = canvas.save();
             canvas.translate(frame.left, frame.top);
-            if (entireObject && source instanceof android.graphics.drawable.BitmapDrawable image) {
+            if (edges.getShader() != null && source instanceof android.graphics.drawable.BitmapDrawable image) {
                 var bitmap = image.getBitmap();
-                if (edges.getShader() == null)
-                    edges.setShader(new android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
                 float zoom = frame.width() / bitmap.getWidth();
                 canvas.scale(zoom, zoom);
                 canvas.drawPaint(edges);

@@ -34,7 +34,7 @@ public final class ExperienceLanding extends FrameLayout {
     private final Rect leftPanel = new Rect(), rightPanel = new Rect();
     private int inset;
     private View header, hero;
-    private TextView gallery, workshop, name, enter;
+    private TextView gallery, workshop, name, enter, genre, episode;
     private boolean wide;
     private LinearGradient top, bottom;
 
@@ -53,6 +53,8 @@ public final class ExperienceLanding extends FrameLayout {
         header = findViewById(R.id.folio_header);
         hero = findViewById(R.id.hero);
         name = findViewById(R.id.stage_name);
+        genre = findViewById(R.id.stage_genre);
+        episode = findViewById(R.id.stage_episode);
         enter = findViewById(R.id.enter);
         gallery = findViewById(R.id.open_gallery);
         workshop = findViewById(R.id.open_workshop);
@@ -94,9 +96,9 @@ public final class ExperienceLanding extends FrameLayout {
         android.widget.LinearLayout titleBlock = findViewById(R.id.headline);
         int indent = dp(29 * Math.min(1f, scale));
         titleBlock.setPaddingRelative(indent, 0, dp(4), wide ? dp(9) : 0);
-        for (int i : new int[]{0, 2}) {
-            ((TextView) titleBlock.getChildAt(i)).setTextSize(Math.min(16, 16 * scale / textScale));
-        }
+        float caption = Math.min(16, 16 * scale / textScale);
+        genre.setTextSize(caption);
+        episode.setTextSize(caption);
         name.setTextSize(Math.min(39, 37 * scale / textScale));
         enter.setTextSize(19 * scale / textScale);
         var params = (LayoutParams) enter.getLayoutParams();
