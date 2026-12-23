@@ -30,13 +30,15 @@ public final class JourneyRunner extends Instrumentation {
     private Activity screen;
     private long start;
     private boolean exportMovie;
-    private boolean orbit, routes;
+    private boolean orbit, routes, folio, spreads;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         exportMovie = "yes".equals(arguments.getString("export"));
         orbit = "orbit".equals(arguments.getString("flow"));
         routes = "routes".equals(arguments.getString("flow"));
+        folio = "folio".equals(arguments.getString("flow"));
+        spreads = "spreads".equals(arguments.getString("flow"));
         start();
     }
 
@@ -44,6 +46,18 @@ public final class JourneyRunner extends Instrumentation {
         Bundle result = new Bundle();
         try {
             open(MainActivity.class);
+            if (spreads) {
+                int count = inspectSpreads();
+                result.putString("stream", "\nPASS " + count + " distinct catalog entries in reading order");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
+            if (folio) {
+                checkFolio();
+                result.putString("stream", "\nPASS first spread, category reset, interrupted cover, scroll position, five exhibit names");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             if (routes) {
                 catalogRoutes();
                 result.putString("stream", "\nPASS 8 catalog records, 11 experience links, search and return path");
@@ -134,6 +148,98 @@ public final class JourneyRunner extends Instrumentation {
             if (v != null && v.isShown()) ref.set(v);
         });
         return ref.get();
+    }
+
+    private androidx.recyclerview.widget.RecyclerView visibleCatalog() {
+        long deadline = SystemClock.uptimeMillis() + 6000;
+        while (shown(R.id.items) == null && SystemClock.uptimeMillis() < deadline) pause(100);
+        var list = (androidx.recyclerview.widget.RecyclerView) shown(R.id.items);
+        if (list == null || list.getChildCount() == 0) throw new AssertionError("No catalog loaded");
+        return list;
+    }
+
+    private int inspectSpreads() throws Exception {
+        var list = visibleCatalog();
+        var pages = (androidx.recyclerview.widget.LinearLayoutManager) list.getLayoutManager();
+        var entries = new java.util.HashSet<String>();
+        for (int i = 0; i < list.getAdapter().getItemCount(); i++) {
+            int index = i;
+            runOnMainSync(() -> pages.scrollToPositionWithOffset(index, 0));
+            pause(540);
+            ViewGroup sheet = currentSpread(index);
+            for (int j = 0; j < sheet.getChildCount(); j++) {
+                View tile = sheet.getChildAt(j);
+                String label = String.valueOf(tile.getContentDescription());
+                if (!tile.isClickable() || !tile.isShown() || tile.getWidth() == 0 || tile.getHeight() == 0
+                        || "null".equals(label) || !entries.add(label))
+                    throw new AssertionError("Missing or repeated tile: " + label);
+            }
+            capture("spread-" + index);
+        }
+        String count = ((TextView) shown(R.id.count)).getText().toString().trim();
+        if (!count.equals(entries.size() + " 项")) throw new AssertionError("Wrong catalog count " + count);
+        return entries.size();
+    }
+
+    // Run on a phone in portrait, with either opening spread, at normal or enlarged font size.
+    private void checkFolio() throws Exception {
+        visibleCatalog();
+        tapId(R.id.stage);
+        tapId(R.id.all);
+        var list = (androidx.recyclerview.widget.RecyclerView) shown(R.id.items);
+        AtomicReference<ViewGroup> first = new AtomicReference<>();
+        runOnMainSync(() -> first.set((ViewGroup) list.getChildAt(0)));
+        ViewGroup sheet = first.get();
+        if (sheet == null || sheet.getTop() != 0 || sheet.getChildCount() < 5)
+            throw new AssertionError("First spread not aligned after filtering");
+        for (int i = 0; i < sheet.getChildCount(); i++) {
+            if (sheet.getChildAt(i).getBottom() > list.getHeight())
+                throw new AssertionError("Caption behind navigation on tile " + i);
+        }
+        capture("folio-start");
+        // Start part-way through a later group. Trigger Back during, then after, the cover motion.
+        runOnMainSync(() -> ((androidx.recyclerview.widget.LinearLayoutManager) list.getLayoutManager())
+                .scrollToPositionWithOffset(2, -24));
+        pause(820);
+        for (int delay : new int[]{65, 460}) {
+            ViewGroup spread = currentSpread(2);
+            if (spread.getTop() != -24) throw new AssertionError("Wrong initial scroll offset");
+            View tile = spread.getChildAt(0);
+            String title = tile.getContentDescription().toString().split("，")[0];
+            runOnMainSync(tile::performClick);
+            pause(delay);
+            if (shown(R.id.detail_back) == null) throw new AssertionError("Missing detail " + title);
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            pause(660);
+            ViewGroup back = currentSpread(2);
+            if (back.getTop() != -24 || !back.getChildAt(0).getContentDescription().equals(tile.getContentDescription())
+                    || back.getAlpha() != 1 || shown(R.id.items).getAlpha() != 1)
+                throw new AssertionError("Lost catalog position or visibility for " + title);
+        }
+        tapId(R.id.tab_profile);
+        tapId(R.id.tab_discover);
+        if (currentSpread(2).getTop() != -24) throw new AssertionError("Lost position across tabs");
+        capture("folio-return");
+        tapId(R.id.tab_stage);
+        visit(R.id.open_gallery, ViewerActivity.class);
+        for (String name : new String[]{"青花瓷", "雕漆", "皮影", "古琴", "景泰蓝"}) {
+            TextView view = (TextView) await(name, 3800);
+            var layout = view.getLayout();
+            if (layout == null || layout.getLineCount() != 1 || layout.getLineEnd(0) != name.length()
+                    || layout.getEllipsisCount(0) > 0 || layout.getLineWidth(0) > view.getWidth())
+                throw new AssertionError("Clipped exhibit name " + name);
+        }
+        capture("folio-labels");
+    }
+
+    private ViewGroup currentSpread(int index) {
+        AtomicReference<ViewGroup> found = new AtomicReference<>();
+        runOnMainSync(() -> {
+            androidx.recyclerview.widget.RecyclerView list = screen.findViewById(R.id.items);
+            if (list != null) found.set((ViewGroup) list.getLayoutManager().findViewByPosition(index));
+        });
+        if (found.get() == null) throw new AssertionError("Lost spread " + index);
+        return found.get();
     }
 
     private void catalogRoutes() throws Exception {
