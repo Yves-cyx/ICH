@@ -44,6 +44,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
             "uniform int uEnamelRegion;\n"+
             "uniform bool uInspect;\n"+
             "uniform float uLamp;\n"+
+            "uniform float uDivider;\n"+
             "uniform float uPatternFocus;\n"+
             "uniform int uPatternRegion;\n"+
             "in vec3 vPosition;\n"+
@@ -76,6 +77,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
             "    if(uPedestal){\n"+
             "        if(uGuqin){\n"+
             "            float oval=length(vPosition.xz*vec2(.62,1.25));\n"+
+            "            if(oval>1.285) discard;\n"+
             "            float rim=1.0-smoothstep(.01,.025,abs(oval-1.24));\n"+
             "            float inner=1.0-smoothstep(.01,.025,abs(oval-1.16));\n"+
             "            float falloff=exp(-oval*oval*1.55);\n"+
@@ -85,14 +87,18 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
             "        }\n"+
             "        float r=length(vPosition.xz);\n"+
             "        float radius=uLacquer ? 1.52 : 1.16;\n"+
+            "        if(r>radius+.135) discard;\n"+
             "        float ring=1.0-smoothstep(0.005,0.017,abs(r-radius));\n"+
             "        float second=1.0-smoothstep(0.005,0.015,abs(r-radius-0.09));\n"+
             "        float glow=exp(-2.25*r*r)*(1.0-exp(-8.0*r*r)*0.65);\n"+
             "        vec3 background=uLacquer ? vec3(0.09,0.061,0.057) : vec3(0.043,0.075,0.106);\n"+
             "        vec3 accent=uLacquer ? vec3(0.43,0.26,0.16) : vec3(0.17,0.31,0.46);\n"+
-            "        outColor=vec4(background+accent*(glow*0.42+ring*0.42+second*0.19),1.0);\n"+
+            "        outColor=vec4(background+accent*(glow*.52+ring*.68+second*.33),1.0);\n"+
             "    } else {\n"+
             "        vec3 base=texture(uScan,vUv).rgb;\n"+
+            "        if (uDivider >= 0.0 && gl_FragCoord.x < uDivider+1.5) {\n"+
+            "            outColor=vec4(gl_FragCoord.x > uDivider-1.5 ? vec3(.99,.83,.57) : base,1.0); return;\n"+
+            "        }\n"+
             "        vec3 N=normalize(vNormal);\n"+
             "        vec3 E=normalize(uEye-vPosition);\n"+
             "        if(uGuqin){\n"+
@@ -124,7 +130,8 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
             "        vec3 L=normalize(vec3(-0.56,0.74,0.64));\n"+
             "        float shading=0.91+0.12*max(dot(N,L),0.0)+0.035*max(dot(N,vec3(0.72,0.12,-0.68)),0.0);\n"+
             "        float rim=pow(1.0-abs(dot(N,E)),3.0)*0.025;\n"+
-            "        vec3 porcelain=base*shading+vec3(0.73,0.85,1.0)*rim;\n"+
+            "        float sheen=pow(max(dot(reflect(-E,N),normalize(vec3(-.53,.52,.67))),0.),42.);\n"+
+            "        vec3 porcelain=base*shading+vec3(.73,.85,1.)*(rim*1.8+.075*sheen);\n"+
             "        float muted=dot(porcelain,vec3(0.2126,0.7152,0.0722));\n"+
             "        vec3 subdued=mix(vec3(muted),porcelain,0.22)*0.47;\n"+
             "        float emphasis=uPatternFocus>0.0 ? (1.0-regionMask(N))*uPatternFocus : 0.0;\n"+
@@ -142,6 +149,8 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
     private final float[] projection=new float[16], view=new float[16], viewProjection=new float[16];
     private final float[] eye=new float[3];
     volatile ScanView.Camera camera=ScanView.FRONT;
+    volatile float divider = -1;
+    private int dividerSlot, surfaceWidth;
     volatile float patternFocus;
     volatile PatternRegion patternRegion=PatternRegion.COURTYARD;
     private Exhibit requested=Exhibit.PORCELAIN;
@@ -159,6 +168,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
     private PuppetModel puppetModel;
     private Exhibit displayed;
     private float floorHeight;
+    private HallLight hall;
     volatile float displayAspect=1f;
     private int program,positionSlot,normalSlot,uvSlot,matrixSlot,eyeSlot,tableSlot,samplerSlot,focusSlot,regionSlot;
     private int tangentSlot,lacquerSlot,guqinSlot,enamelSlot,inspectSlot,lampSlot,normalSamplerSlot,textureLimit;
@@ -184,6 +194,9 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
         puppetModel=null;
         program=colorTexture=normalTexture=meshVertices=meshIndices=floorVertices=indexCount=0;
         try {
+            hall=null;
+            try { hall=new HallLight(); }
+            catch (RuntimeException e) { android.util.Log.w("ScanRenderer","Using solid gallery backdrop",e); }
             program=link(VERTEX,FRAGMENT);
             positionSlot=GLES30.glGetAttribLocation(program,"aPosition");
             normalSlot=GLES30.glGetAttribLocation(program,"aNormal");
@@ -193,6 +206,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
             eyeSlot=GLES30.glGetUniformLocation(program,"uEye");
             tableSlot=GLES30.glGetUniformLocation(program,"uPedestal");
             samplerSlot=GLES30.glGetUniformLocation(program,"uScan");
+            dividerSlot=GLES30.glGetUniformLocation(program,"uDivider");
             focusSlot=GLES30.glGetUniformLocation(program,"uPatternFocus");
             regionSlot=GLES30.glGetUniformLocation(program,"uPatternRegion");
             normalSamplerSlot=GLES30.glGetUniformLocation(program,"uNormalMap");
@@ -273,6 +287,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
     }
 
     @Override public void onSurfaceChanged(GL10 ignored,int w,int h) {
+        surfaceWidth=w;
         GLES30.glViewport(0,0,w,h);
     }
 
@@ -291,6 +306,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
         if(indexCount==0 && puppetModel==null) return;
         ScanView.Camera pose=camera;
         float aspect=Math.max(.05f,displayAspect);
+        if(hall!=null) hall.draw(exhibit,pose.yaw,aspect);
         float distance=pose.distance*Math.max(1f,.55f/Math.max(.28f,aspect));
         float span=distance*(float)Math.cos(pose.pitch);
         eye[0]=span*(float)Math.sin(pose.yaw);
@@ -317,6 +333,7 @@ final class ScanRenderer implements GLSurfaceView.Renderer {
         GLES30.glUseProgram(program);
         GLES30.glUniformMatrix4fv(matrixSlot,1,false,viewProjection,0);
         GLES30.glUniform3fv(eyeSlot,1,eye,0);
+        GLES30.glUniform1f(dividerSlot,divider*surfaceWidth);
         GLES30.glUniform1f(focusSlot,focus);
         GLES30.glUniform1i(regionSlot,patternRegion.ordinal());
         GLES30.glUniform1i(lacquerSlot,lacquer ? 1 : 0);

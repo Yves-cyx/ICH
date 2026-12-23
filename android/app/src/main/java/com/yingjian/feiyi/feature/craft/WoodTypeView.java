@@ -45,11 +45,35 @@ public final class WoodTypeView extends View {
     }
 
     static final Typeface TYPEFACE = Typeface.create("serif", Typeface.BOLD);
-    static final int CAPACITY = 8;
-    private static final int ROWS = 4;
+    static final int CAPACITY = 16;
+    private static final int[] INKS={0xff221d16,0xffa32714,0xff143c66};
+    private boolean horizontal,dragSeal;
+    private int paperTone,inkTone;
+    float sealX=77,sealY=400;
+    private final Bitmap brushHead;
+    private final Rect brushSource=new Rect();
+    private final RectF brushDest=new RectF(-42,-149,42,-9);
+    private final Paint timber=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final RectF grip=new RectF(-60,-27,60,14);
+
+    void format(boolean horizontal,int paperTone,int inkTone) {
+        if(this.horizontal!=horizontal || this.paperTone!=paperTone || this.inkTone!=inkTone)
+            printFace=null;
+        this.horizontal=horizontal;
+        this.paperTone=paperTone;
+        this.inkTone=inkTone;
+    }
     private static final int WIDTH = 360;
     private static final int HEIGHT = 480;
-    private static final int PAPER_MESH = 16;
+    private static final int PAPER_MESH = 32;
+    private final Paint silk = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Shader damask = new LinearGradient(20,0,340,0,
+            new int[]{0xff172729,0xff40605b,0xff203736,0xff385852,0xff121e20},null,Shader.TileMode.CLAMP);
+    private final Shader wet = new LinearGradient(0,-7,0,7,
+            new int[]{0x00120d0a,0x8c8999ae,0xbbffe3a3,0x00211d1c},
+            new float[]{0,.44f,.55f,1},Shader.TileMode.CLAMP);
+    private long impactAt = -10000;
+    private int impactSlot = -1;
     private static final PorterDuffXfermode LIFT_INK = new PorterDuffXfermode(PorterDuff.Mode.DST_OUT);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -72,8 +96,28 @@ public final class WoodTypeView extends View {
     private final int[] printReveal = new int[paperLight.length];
     private final float touchSlop;
     private Bitmap printFace;
+    // The rubbing preview is a reduced proof. Its opacity follows local pressure on the mesh.
+    private Bitmap proof;
+    private final int[] pressureInk=new int[(PAPER_MESH+1)*(PAPER_MESH+1)];
+    private void rub(float x,float y) {
+        if (proof==null) {
+            proof=Bitmap.createBitmap(360,480,Bitmap.Config.ARGB_8888);
+            Canvas preview=new Canvas(proof);
+            preview.scale(360f/sheet.width(),480f/sheet.height());
+            preview.translate(-sheet.left,-sheet.top);
+            drawPrint(preview,false);
+        }
+        for(int i=0;i<pressureInk.length;i++){
+            float dx=paperPoints[2*i]-x,dy=paperPoints[2*i+1]-y;
+            float pressure=Math.max(0,1-dx*dx/4100f-dy*dy/1350f);
+            int alpha=Math.min(160,(pressureInk[i]>>>24)+Math.round(pressure*64));
+            pressureInk[i]=(alpha<<24)|0x00ffffff;
+        }
+        invalidate();
+    }
     private final Paint cinnabar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String seal = "";
+    private final StudioLight lighting = new StudioLight();
     private float stamp = 1f;
     private static final float CONTACT = .41f;
     private List<WoodGlyph> letters = Collections.emptyList();
@@ -111,9 +155,13 @@ public final class WoodTypeView extends View {
 
     public WoodTypeView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize=2;
+        brushHead=BitmapFactory.decodeResource(getResources(),R.drawable.craft_ink_brush,options);
+        brushSource.set(0,0,brushHead.getWidth(),brushHead.getHeight()*88/100);
         wood = loadStock(R.drawable.craft_type_wood, .97f, .81f, .63f, -20f, -22f, -23f);
         paper = loadStock(R.drawable.craft_type_paper, .28f, .28f, .29f, 194f, 183f, 164f);
-        atmosphere = new WorkshopAtmosphere(context, R.drawable.craft_stage_wood, WorkshopAtmosphere.Scene.TYPE);
+        atmosphere = new WorkshopAtmosphere(context, R.drawable.craft_study, WorkshopAtmosphere.Scene.TYPE);
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         paint.setTypeface(TYPEFACE);
         paint.setTextAlign(Paint.Align.CENTER);
@@ -133,7 +181,10 @@ public final class WoodTypeView extends View {
 
     void show(Stage stage, List<WoodGlyph> letters, float[] ink, float transition, int lineSlots) {
         if (stage == Stage.COMPOSE && displayedLetters < letters.size()) {
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             insertedAt = SystemClock.uptimeMillis();
+            impactAt = insertedAt + 286;
+            impactSlot = letters.size()-1;
         }
         displayedLetters = letters.size();
         this.stage = stage;
@@ -142,7 +193,10 @@ public final class WoodTypeView extends View {
         this.transition = transition;
         this.lineSlots = lineSlots;
         if (stage != Stage.INK) brushing = automatic = false;
-        if (stage != Stage.COVERED) rubbing = false;
+        if (stage != Stage.COVERED) {
+            rubbing = false;
+            if(proof!=null){proof=null;java.util.Arrays.fill(pressureInk,0);}
+        }
         if (stage != Stage.COMPOSE || selectedSlot >= letters.size()) selectedSlot = -1;
         if (stage != Stage.COMPOSE || pressedSlot >= letters.size()) clearDrag();
         if (stage != Stage.RESULT) printFace = null;
@@ -160,8 +214,20 @@ public final class WoodTypeView extends View {
         canvas.save();
         canvas.translate((getWidth() - WIDTH * scale) / 2f, (getHeight() - HEIGHT * scale) / 2f);
         canvas.scale(scale, scale);
+        if(stage==Stage.RESULT || lifting) {
+            float breath = (float)Math.sin((lifting ? lift : transition)*Math.PI);
+            float impact = Math.max(0f, (stamp - CONTACT) / (1f - CONTACT));
+            float recoil = (float)Math.sin(impact*14) * (1-impact)*(1-impact);
+            canvas.translate(0, 4.5f*recoil);
+            float z=1-.108f*breath;
+            canvas.scale(z,z,180,240);
+            canvas.rotate(-4.6f*breath,180,240);
+        }
         if (stage == Stage.RESULT && transition == 1f) {
+            drawMount(canvas,1);
             drawMovingPaper(canvas, true, 1f);
+            drawSpindles(canvas, 1f);
+            imprint(canvas);
             sweepPrintLight(canvas);
             if (stamp < 1f) drawStamp(canvas);
         } else {
@@ -171,7 +237,10 @@ public final class WoodTypeView extends View {
                         tray.bottom + 12, Math.round(255f * (1f - smooth((opening - .4f) / .6f))));
                 drawTray(canvas);
                 canvas.restoreToCount(layer);
+                float spread = smooth((opening-.48f)/.52f);
+                drawMount(canvas, spread);
                 drawMovingPaper(canvas, true, opening);
+                drawSpindles(canvas, spread);
             } else {
                 drawTray(canvas);
                 if (stage == Stage.COMPOSE || stage == Stage.INK) drawSun(canvas);
@@ -187,41 +256,86 @@ public final class WoodTypeView extends View {
                 if (stage == Stage.INK) drawInkTrail(canvas);
                 if (brushing || automatic) drawBrush(canvas);
                 if (dragging) drawDraggedTile(canvas);
+                if (stage == Stage.COMPOSE) drawShavings(canvas);
             }
         }
         canvas.restore();
+        lighting.reveal(canvas,this,lifting ? lift : stage == Stage.RESULT ? transition : 0,atmosphere.time());
         atmosphere.drawReaction(canvas, getWidth());
+    }
+
+    private void drawMount(Canvas canvas,float f) {
+        if (f<=0) return;
+        canvas.save();
+        canvas.scale(.84f+.16f*f,.045f+.955f*f,180,240);
+        silk.setColor(0x79170702);
+        canvas.drawRoundRect(29,27,347,477,5,5,silk);
+        silk.setShader(damask);
+        silk.setAlpha(255);
+        canvas.drawRect(24,16,336,464,silk);
+        silk.setShader(null);
+        atmosphere.objects.silk(canvas,24,16,336,464);
+        silk.setColor(0xb6edc485);
+        silk.setStrokeWidth(.8f);
+        silk.setStyle(Paint.Style.STROKE);
+        canvas.drawRect(28,24,332,456,silk);
+        canvas.drawRect(40,44,320,436,silk);
+        silk.setStyle(Paint.Style.FILL);
+        canvas.restore();
+    }
+
+    // The rollers retain their diameter while the silk unrolls behind the sheet.
+    private void drawSpindles(Canvas canvas, float spread) {
+        if (spread <= 0) return;
+        float distance = 10 + 214*spread;
+        int alpha = Math.round(255*smooth(spread*7));
+        for (int side = -1; side <= 1; side += 2) {
+            canvas.save();
+            canvas.translate(0,240 + side*distance);
+            canvas.scale(.84f+.16f*spread, 1f, 180, 0);
+            silk.setColor(((alpha/3)<<24) | 0x220900);
+            canvas.drawRoundRect(13,-2,352,12,5,5,silk);
+            atmosphere.objects.rail(canvas,false,180,0,347,alpha);
+            float glint = 4*(float)Math.sin(side*distance*.11f);
+            silk.setColor(((alpha/2)<<24) | 0xffe5a1);
+            canvas.drawRect(27,glint-1,333,glint,silk);
+            canvas.restore();
+        }
+        silk.setAlpha(255);
+    }
+
+    private void drawShavings(Canvas c) {
+        float t = (SystemClock.uptimeMillis()-impactAt)/590f;
+        if(t<0 || t>=1 || impactSlot<0 || impactSlot>=letters.size()) return;
+        placeTile(impactSlot);
+        for(int i=0;i<21;i++) {
+            float dx = (float)Math.sin(i*37.2);
+            float x = tile.centerX()+dx*(tile.width()*.4f + (26+i%6*9)*t);
+            float y = tile.bottom + 84*t*t - (66+i%5*19)*t;
+            c.save();
+            c.translate(x,y);
+            c.rotate(i*31+272*t);
+            paint.setColor(((int)(225*(1-t))<<24) | (i%2==0 ? 0xdf9b4e : 0xffdd8f));
+            c.drawOval(-.9f,-2-i%3,.9f,2,paint);
+            c.restore();
+        }
     }
 
     private void drawSun(Canvas canvas) {
         float t = atmosphere.time();
         canvas.save();
-        canvas.clipRect(-160, -120, 520, 600);
-        canvas.translate(180 + 115 * (float) Math.sin(t * 1.13f), 240);
-        canvas.rotate(26 + 6 * (float) Math.cos(t * 1.46f));
+        canvas.clipRect(tray);
+        canvas.translate(103 + 94*(float)Math.sin(t*.91),240);
+        canvas.rotate(28 + 6*(float)Math.cos(t*1.46));
         beam.setShader(sun);
-        canvas.drawRect(-72, -450, 72, 450, beam);
+        beam.setAlpha(108+(int)(43*Math.sin(t*9)));
+        canvas.drawRect(-72,-340,72,340,beam);
         beam.setShader(null);
-        for (int i = 0; i < 4; i++) {
-            canvas.save();
-            canvas.translate(82 + i * 61, -80 + (float) Math.sin(t * 2 + i) * 28);
-            canvas.rotate(52 + i * 17 + (float) Math.sin(t*1.8 + i) * 11);
-            beam.setColor(0x26190b05);
-            canvas.drawRect(-2, -20, 2, 260, beam);
-            for (int j = 0; j < 6; j++) {
-                canvas.save();
-                canvas.translate(0, j * 36);
-                canvas.rotate((j%2 == 0 ? -1 : 1) * (37 + 14 * (float) Math.sin(t*3 + i + j*.62f)));
-                canvas.drawOval(-7, 0, 7, 82, beam);
-                canvas.restore();
-            }
-            canvas.restore();
-        }
         canvas.restore();
     }
 
     private void drawInkPool(Canvas canvas) {
-        atmosphere.locate(inkPool, .015f, .032f, .245f, .167f);
+        atmosphere.locate(inkPool, .93f, .386f, 1.10f, .478f);
         canvas.save();
         canvas.translate(inkPool.centerX(), inkPool.centerY());
         canvas.scale(inkPool.width() * .5f, inkPool.height() * .5f);
@@ -252,12 +366,14 @@ public final class WoodTypeView extends View {
         canvas.restore();
     }
 
-    Bitmap renderPrint() {
-        Bitmap image = Bitmap.createBitmap(720, 960, Bitmap.Config.ARGB_8888);
+    Bitmap renderPrint() { return renderPrint(true); }
+
+    private Bitmap renderPrint(boolean signed) {
+        Bitmap image = Bitmap.createBitmap(1080, 1440, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(image);
         canvas.scale(image.getWidth() / sheet.width(), image.getHeight() / sheet.height());
         canvas.translate(-sheet.left, -sheet.top);
-        drawPrint(canvas);
+        drawPrint(canvas, signed);
         return image;
     }
 
@@ -297,7 +413,7 @@ public final class WoodTypeView extends View {
         }
         paint.setColor(0x46624a34);
         canvas.drawRect(77, 89, 283, 95, paint);
-        int slots = lineSlots == 0 ? CAPACITY : lineSlots;
+        int slots = lineSlots;
         for (int i = 0; i < slots; i++) {
             placeTile(i);
             if (i < letters.size() && (!dragging || i != pressedSlot)) {
@@ -325,6 +441,14 @@ public final class WoodTypeView extends View {
 
     private void drawTile(Canvas canvas, int slot, boolean lifted) {
         float depth = lifted ? 8f : 4f;
+        float oscillation=atmosphere.flameMotion();
+        float elevation=lifted?2.3f:1;
+        float dx=(tile.centerX()-20)*.041f*elevation*(1+.24f*oscillation);
+        float dy=(tile.centerY()-28)*.022f*elevation*(1+.19f*oscillation);
+        paint.setColor(0x6230190c);
+        canvas.drawRoundRect(tile.left+dx,tile.top+dy,tile.right+dx,tile.bottom+dy,4,4,paint);
+        paint.setColor(0x62331507);
+        canvas.drawRoundRect(tile.left+depth,tile.top+depth,tile.right+depth*(1.55f+.22f*oscillation),tile.bottom+depth*1.7f,4,4,paint);
         paint.setColor(lifted ? 0x693b2a21 : 0x4231241b);
         canvas.drawRoundRect(tile.left + 1f, tile.top + depth, tile.right + depth, tile.bottom + depth + 2f,
                 3, 3, paint);
@@ -351,23 +475,33 @@ public final class WoodTypeView extends View {
 
         canvas.scale(-1f, 1f, tile.centerX(), tile.centerY());
         float x = tile.centerX();
-        float textSize = lineSlots == 0 ? 48f : tile.height() * .86f;
-        float baseline = tile.centerY() + (lineSlots == 0 ? 14f : textSize * .30f);
+        float textSize = Math.min(tile.width(),tile.height())*.83f;
+        float baseline = tile.centerY() + textSize*.33f;
         paint.setTextSize(textSize);
+        paint.setColor(0xff321904);
+        drawGlyph(canvas,slot,x-2.4f,baseline+3.2f);
         paint.setColor(0xff593b27);
         drawGlyph(canvas, slot, x - 1.55f, baseline + 1.85f);
         paint.setColor(0xffd8b080);
         drawGlyph(canvas, slot, x + .5f, baseline - .6f);
-        paint.setColor(blend(0xffc8a576, 0xff201c18, ink[slot]));
+        paint.setColor(blend(letters.get(slot).handwriting()==null ? 0xffe6c58c : 0xffffdf9a, INKS[inkTone], ink[slot]));
         drawGlyph(canvas, slot, x, baseline);
         if (ink[slot] > 0f) {
             float sheen = .5f + .5f * (float) Math.sin(atmosphere.time() * 3.1f - slot * .54f);
-            int slit = canvas.save();
             float y = tile.top + sheen * tile.height();
-            canvas.clipRect(tile.left, y - 2.7f, tile.right, y + 2.7f);
-            paint.setColor(0xff644736);
-            drawGlyph(canvas, slot, x, baseline);
-            canvas.restoreToCount(slit);
+            canvas.save();
+            canvas.translate(0, y);
+            if (letters.get(slot).handwriting() == null) {
+                paint.setShader(wet);
+            } else {
+                canvas.clipRect(tile.left,-2.2f,tile.right,2.2f);
+                paint.setColor(0xffc3aa83);
+            }
+            paint.setAlpha((int)(Math.min(1,ink[slot])*195));
+            drawGlyph(canvas, slot, x, baseline-y);
+            paint.setShader(null);
+            paint.setAlpha(255);
+            canvas.restore();
         }
         canvas.restore();
     }
@@ -379,7 +513,7 @@ public final class WoodTypeView extends View {
             return;
         }
         float size = paint.getTextSize();
-        float top = baseline - size * .80f;
+        float top = baseline - size * .83f;
         glyphBounds.set(x - size / 2, top, x + size / 2, top + size);
         paint.setColorFilter(new PorterDuffColorFilter(paint.getColor() | 0xff000000, PorterDuff.Mode.SRC_IN));
         canvas.drawBitmap(glyph.handwriting(), null, glyphBounds, paint);
@@ -415,7 +549,10 @@ public final class WoodTypeView extends View {
     }
 
     private void trailPoint() {
-        CraftFeedback.play(this, CraftFeedback.BRUSH);
+        int previous = (trail+strokeX.length-1)%strokeX.length;
+        float speed=(float)Math.hypot(lastX-strokeX[previous],lastY-strokeY[previous]);
+        if(speed>1 || automatic) CraftFeedback.playAt(this,CraftFeedback.BRUSH,lastX/WIDTH,
+                automatic ? .87f : Math.min(1.23f,.5f+speed*.056f));
         strokeX[trail] = lastX;
         strokeY[trail] = lastY;
         strokeAt[trail] = atmosphere.time() + .65f;
@@ -433,6 +570,17 @@ public final class WoodTypeView extends View {
                 if (left <= 0 || !tile.contains(strokeX[j], strokeY[j])) continue;
                 paint.setColor(((int) (left * 58) << 24) | 0x130e09);
                 canvas.drawOval(strokeX[j]-28, strokeY[j]-10, strokeX[j]+28, strokeY[j]+10, paint);
+                int prev=(j+strokeAt.length-1)%strokeAt.length;
+                if (strokeAt[j]>strokeAt[prev] && strokeAt[j]-strokeAt[prev]<.112f &&
+                        Math.abs(strokeX[j]-strokeX[prev])<35 && Math.abs(strokeY[j]-strokeY[prev])<48) {
+                    paint.setStrokeWidth(.85f);
+                    for(int hair=-7;hair<=7;hair++) {
+                        float shift = (float)Math.sin(hair*3.73f)*1.5f;
+                        float x=hair*3.25f;
+                        paint.setColor(((int)(left*(hair%4==0?59:86))<<24) | (hair%4==0?0xffdc9f:0x120905));
+                        canvas.drawLine(strokeX[prev]+x,strokeY[prev],strokeX[j]+x+shift,strokeY[j],paint);
+                    }
+                }
             }
             canvas.restore();
         }
@@ -448,7 +596,9 @@ public final class WoodTypeView extends View {
         canvas.drawRoundRect(-57,-18,64,32,10,10,paint);
         paint.setColor(0xff442a1f);
         canvas.drawRoundRect(-60,-24,60,22,8,8,paint);
-        paint.setColor(0xffab6534);
+        timber.setAlpha(255);
+        canvas.drawBitmap(wood,null,grip,timber);
+        paint.setColor(0x66bc6f20);
         canvas.drawRoundRect(-60,-27,60,14,8,8,paint);
         paint.setColor(0xffebbc7c);
         for(int j = -51; j <= 51; j += 3) canvas.drawLine(j, 13, j, 19, paint);
@@ -471,33 +621,39 @@ public final class WoodTypeView extends View {
             paint.setColor(i%4 == 0 ? 0xff594237 : 0xff191412);
             canvas.drawLine(i*.87f,-21,i + bend,6+i%3,paint);
         }
-        paint.setColor(0xffa06332);
-        canvas.drawRoundRect(-28,-32,28,-15,4,4,paint);
-        paint.setColor(0xfff2c07c);
-        canvas.drawRect(-27,-19,27,-17,paint);
-        paint.setColor(0xff6e381c);
-        canvas.drawRoundRect(-6,-101,6,-26,6,6,paint);
-        paint.setColor(0xffc38852);
-        canvas.drawRoundRect(-4,-98,1,-29,3,3,paint);
+        canvas.drawBitmap(brushHead,brushSource,brushDest,timber);
         canvas.restore();
     }
 
     private void placeTile(int i) {
-        if (lineSlots > 0) {
-            float pitch = 290f / lineSlots;
-            float top = 98f + i * pitch;
-            tile.set(WIDTH / 2f - 37f, top, WIDTH / 2f + 37f, top + pitch - 6f);
-            return;
+        int count=Math.max(1,lineSlots);
+        int across,down,row,col;
+        if(horizontal) {
+            across=count<=7 ? count : (count==9 || count==10 ? 5 : 4);
+            down=(count+across-1)/across;
+            row=i/across;
+            col=across-1-i%across;
+        } else {
+            down=count<=7 ? count : (count==9 || count==10 ? 5 : 4);
+            across=(count+down-1)/down;
+            col=i/down;
+            row=i%down;
         }
-        float left = 88f + i / ROWS * 106f;
-        float top = 96f + i % ROWS * 75f;
-        tile.set(left, top, left + 78f, top + 62f);
+        float pitchX=Math.min(98,193f/across),pitchY=Math.min(96,291f/down);
+        float x=180+(col-(across-1)*.5f)*pitchX;
+        float y=241+(row-(down-1)*.5f)*pitchY;
+        float w=Math.min(pitchX-5,pitchY*1.28f)*.5f;
+        float h=Math.min(pitchY-5,pitchX*1.28f)*.5f;
+        tile.set(x-w,y-h,x+w,y+h);
     }
 
     void setSeal(String value, float t) {
         boolean strikes = stamp < CONTACT && t >= CONTACT && !value.isEmpty();
-        if (strikes) CraftFeedback.play(this, CraftFeedback.SEAL);
-        if (strikes || t == 0f || !seal.equals(value)) printFace = null;
+        if (strikes) {
+            CraftFeedback.play(this, CraftFeedback.SEAL);
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            atmosphere.react(getWidth()*.28f,getHeight()*.82f);
+        }
         seal = value;
         stamp = t;
         invalidate();
@@ -506,7 +662,7 @@ public final class WoodTypeView extends View {
     private void drawStamp(Canvas canvas) {
         float lift = 1f - smooth(stamp / CONTACT) + smooth((stamp - .57f) / .43f);
         canvas.save();
-        canvas.translate(77,400);
+        canvas.translate(sealX,sealY);
         cinnabar.setStyle(Paint.Style.FILL);
         cinnabar.setColor(0x642c1309);
         canvas.drawRoundRect(-19+lift*22,-16,24+lift*22,25,4,4,cinnabar);
@@ -531,7 +687,7 @@ public final class WoodTypeView extends View {
     private void imprint(Canvas canvas) {
         if (seal.isEmpty() || stamp < CONTACT) return;
         canvas.save();
-        canvas.translate(77,400);
+        canvas.translate(sealX,sealY);
         canvas.rotate(-3);
         cinnabar.setColor(0xe6aa271a);
         cinnabar.setStyle(Paint.Style.STROKE);
@@ -556,38 +712,53 @@ public final class WoodTypeView extends View {
         canvas.restore();
     }
 
-    private void drawPrint(Canvas canvas) {
+    private void drawPrint(Canvas canvas, boolean signed) {
         paint.setAlpha(255);
         canvas.drawBitmap(paper, null, sheet, paint);
+        if(paperTone!=0) {
+            paint.setColor(paperTone==1 ? 0x47d39428:0x56438789);
+            canvas.drawRect(sheet,paint);
+            if(paperTone==1) {
+                Random flecks=new Random(357);
+                paint.setColor(0x99ad7723);
+                for(int j=0;j<410;j++){
+                    float u=sheet.left+flecks.nextFloat()*sheet.width();
+                    float v=sheet.top+flecks.nextFloat()*sheet.height();
+                    canvas.drawOval(u,v,u+.35f+flecks.nextFloat()*2,v+.85f,paint);
+                }
+            }
+        }
         int layer = canvas.saveLayer(sheet, null);
         for (int i = 0; i < letters.size(); i++) {
             if (ink[i] <= 0f) continue;
             placeTile(i);
-            float textSize = lineSlots == 0 ? 53f : tile.height() * 1.03f;
+            float textSize = Math.min(tile.width(),tile.height())*.97f;
             paint.setTextSize(textSize);
             float x = WIDTH - tile.centerX();
-            float baseline = tile.centerY() + (lineSlots == 0 ? 16f : textSize * .30f);
+            float baseline = tile.centerY() + textSize*.33f;
             float density = (float) Math.sqrt(Math.min(1, ink[i] / 1.45f));
             paint.setColor(0xff3c3022);
             paint.setAlpha(Math.round(45f * density));
             drawGlyph(canvas, i, x + .6f, baseline + .32f);
-            paint.setColor(0xff2b261d);
+            paint.setColor(INKS[inkTone]);
             paint.setAlpha(Math.round(230 * density));
             drawGlyph(canvas, i, x, baseline);
         }
-        imprint(canvas);
         paint.setAlpha(255);
         paint.setXfermode(LIFT_INK);
         canvas.drawBitmap(inkGrain, null, printBounds, paint);
         paint.setXfermode(null);
         canvas.restoreToCount(layer);
+        if (signed) imprint(canvas);
     }
 
     private void drawMovingPaper(Canvas canvas, boolean revealing, float progress) {
         float wave = (float) Math.sin(Math.PI * progress);
         float slide = revealing ? 0f : 1f - progress;
+        float mounted = revealing ? smooth((progress-.48f)/.52f) : 0;
         float wind = !lifting && !rubbing && progress == 1f
                 ? .5f + .5f * (float) Math.sin(atmosphere.time() * 2.4f) : 0f;
+        wind *= 1-mounted;
         for (int row = 0; row <= PAPER_MESH; row++) {
             float y = row / (float) PAPER_MESH;
             for (int col = 0; col <= PAPER_MESH; col++) {
@@ -599,8 +770,16 @@ public final class WoodTypeView extends View {
                 float ridge = revealing ? wave * (float) Math.exp(-front * front * 87f) : 0;
                 float bend = (revealing ? wave * corner : slide * corner) + fringe;
                 paperPoints[index * 2] = sheet.left + x * sheet.width() + bend * 33f - slide * 26f;
-                paperPoints[index * 2 + 1] = sheet.top + y * sheet.height() - bend * 61f - slide * 124f - ridge * 26;
-                int light = Math.round(255f - 47f * bend - 58 * ridge);
+                paperPoints[index * 2 + 1] = sheet.top + y * sheet.height() - bend * 61f - slide * 124f - ridge * 39;
+                if (revealing) paperPoints[index*2] += ridge*11f*(x-.23f);
+                float pressure = 0;
+                if (rubbing) {
+                    float dx = paperPoints[index*2]-lastX, dy = paperPoints[index*2+1]-lastY;
+                    pressure = (float)Math.exp(-dx*dx/2700f - dy*dy/740f);
+                    paperPoints[index*2+1] += pressure*6;
+                }
+                float shine = revealing ? wave*(float)Math.exp(-(front+.07f)*(front+.07f)*250) : 0;
+                int light = Math.min(255, Math.round(255f - 47f*bend - 109*ridge + 72*shine - 45*pressure));
                 int shading = light << 16 | light << 8 | light;
                 paperLight[index] = 0xff000000 | shading;
                 if (revealing) {
@@ -618,14 +797,16 @@ public final class WoodTypeView extends View {
         for (int row = PAPER_MESH - 1; row > 0; row--) addPaperEdge(row, 0);
         outline.close();
         canvas.save();
-        canvas.translate(3f + 6f * (wave + wind), 5f + 9f * (wave + wind));
+        canvas.translate((1-mounted)*(3f + 6f*(wave+wind)), (1-mounted)*(5f + 9f*(wave+wind)));
         paint.setColor(0x42413123);
         canvas.drawPath(outline, paint);
         canvas.restore();
         paint.setAlpha(255);
         canvas.drawBitmapMesh(paper, PAPER_MESH, PAPER_MESH, paperPoints, 0, paperLight, 0, paint);
+        if(!revealing && proof!=null)
+            canvas.drawBitmapMesh(proof,PAPER_MESH,PAPER_MESH,paperPoints,0,pressureInk,0,paint);
         if (revealing) {
-            if (printFace == null) printFace = renderPrint();
+            if (printFace == null) printFace = renderPrint(false);
             canvas.drawBitmapMesh(printFace, PAPER_MESH, PAPER_MESH, paperPoints, 0, printReveal, 0, paint);
             paint.setColor(((int) (155 * wave + 110 * wind) << 24) | 0xffe5bd);
             paint.setStyle(Paint.Style.STROKE);
@@ -650,6 +831,13 @@ public final class WoodTypeView extends View {
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        boolean consumed = super.dispatchTouchEvent(event);
+        atmosphere.follow(this, event, consumed);
+        return consumed;
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         float scale = scale();
         if (scale <= 0f) return false;
@@ -657,6 +845,16 @@ public final class WoodTypeView extends View {
         float y = (event.getY() - (getHeight() - HEIGHT * scale) / 2f) / scale;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) atmosphere.react(event.getX(), event.getY());
+        if(stage==Stage.RESULT && transition==1 && stamp==1 && !seal.isEmpty()) {
+            if(action==MotionEvent.ACTION_DOWN) dragSeal=Math.hypot(x-sealX,y-sealY)<44;
+            if(!dragSeal)return false;
+            if(action==MotionEvent.ACTION_MOVE) {
+                sealX=Math.max(sheet.left+26,Math.min(sheet.right-26,x));
+                sealY=Math.max(sheet.top+26,Math.min(sheet.bottom-26,y));
+                invalidate();
+            } else if(action!=MotionEvent.ACTION_DOWN)dragSeal=false;
+            return true;
+        }
         if (stage == Stage.COVERED && transition == 1f && revealListener != null) {
             return liftPaper(action, x, y);
         }
@@ -724,6 +922,7 @@ public final class WoodTypeView extends View {
                     lastX = x;
                     lastY = y;
                     printFace = null;
+                    rub(x,y);
                     return true;
                 }
                 if (!lifting) return false;
@@ -791,6 +990,8 @@ public final class WoodTypeView extends View {
 
     private void swap(int from, int to) {
         selectedSlot = -1;
+        impactAt = SystemClock.uptimeMillis();
+        impactSlot = to;
         swapListener.swap(from, to);
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
     }

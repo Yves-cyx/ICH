@@ -1,9 +1,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
     android:paddingTop="6dp" android:paddingBottom="6dp">
-    <ImageView android:id="@+id/assistant_avatar" android:layout_width="34dp" android:layout_height="34dp"
+    <com.yingjian.feiyi.ui.GuideFigure android:id="@+id/assistant_avatar" android:layout_width="48dp" android:layout_height="48dp"
         android:layout_marginTop="18dp" android:layout_marginEnd="9dp"
-        android:src="@drawable/ic_assistant_avatar" android:importantForAccessibility="no" />
+        android:src="@drawable/journey_guide" android:contentDescription="朗读这条回答" android:background="?attr/selectableItemBackgroundBorderless" />
     <LinearLayout android:id="@+id/message_column"
         android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
         <TextView android:id="@+id/author" android:layout_width="wrap_content" android:layout_height="wrap_content"

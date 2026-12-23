@@ -1,0 +1,7 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/craft_stage_paper" />
+    <item><shape>
+        <gradient android:angle="270" android:startColor="#DB180D05"
+            android:centerColor="#88281205" android:endColor="#FF190E08" android:centerY="0.32" />
+    </shape></item>
+</layer-list>

@@ -24,7 +24,7 @@ final class HandwritingPad extends View {
     HandwritingPad(Context context) {
         super(context);
         setContentDescription(context.getString(R.string.type_handwriting));
-        pen.setStrokeWidth(8f);
+        pen.setStrokeWidth(10f);
         pen.setStyle(Paint.Style.STROKE);
         pen.setStrokeCap(Paint.Cap.ROUND);
         pen.setStrokeJoin(Paint.Join.ROUND);
@@ -71,7 +71,12 @@ final class HandwritingPad extends View {
                 writing.lineTo(x + .01f, y);
             }
             case MotionEvent.ACTION_MOVE -> {
-                if (writing != null) writing.lineTo(x, y);
+                if (writing != null) {
+                    for(int i=0;i<event.getHistorySize();i++)
+                        writing.lineTo(Math.max(0,Math.min(PAD,(event.getHistoricalX(i)-left())/scale())),
+                                Math.max(0,Math.min(PAD,(event.getHistoricalY(i)-top())/scale())));
+                    writing.lineTo(x,y);
+                }
             }
             case MotionEvent.ACTION_UP -> {
                 if (writing != null) {

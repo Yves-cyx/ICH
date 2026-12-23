@@ -9,6 +9,9 @@
     <string name="craft_work_saved">已存到工坊作品</string>
     <string name="craft_work_save_failed">保存失败，请重试。</string>
     <string name="craft_work_read_failed">这张作品暂时无法打开。</string>
+    <string name="paper_scene">壹　梅窗映雪</string>
+    <string name="dye_scene">贰　苍山晴风</string>
+    <string name="type_scene">叁　夜雨书斋</string>
     <string name="craft_workshop">手作工坊</string>
     <string name="paper_cutting">折纸剪花</string>
     <string name="craft_paper_photo_caption">沈松柏用剪刀裁剪纸样</string>
@@ -29,6 +32,7 @@
     <string name="paper_references">参考样式</string>
     <string name="paper_pattern_flower">团花</string>
     <string name="paper_pattern_butterfly">蝴蝶</string>
+    <string name="paper_pattern_lotus">八瓣莲花</string>
     <string name="paper_pattern_window">窗花</string>
     <string name="paper_reference_name">看参考 · %1$s</string>
     <string name="paper_reference_continue">继续剪</string>
@@ -44,7 +48,11 @@
     <string name="paper_back">返回</string>
     <string name="paper_canvas_description">剪纸画布</string>
     <string name="paper_folded_hint">从一条纸边划到另一条，或在纸内围一圈镂空。</string>
-    <string name="paper_open_hint">迎光看窗花。可折回继续剪，保存时只保留剪纸。</string>
+    <string name="paper_display">迎光看</string>
+    <string name="paper_free_fold">已折 %1$d 次 · 拖动纸角过半松手，可横、竖、斜折。</string>
+    <string name="paper_start_cut">已折 %1$d 次 · 沿边剪或画圈，双指可缩放。</string>
+    <string name="paper_free_cut">已折 %1$d 次 · 沿边剪或画圈，撤销剪口可再折。</string>
+    <string name="paper_open_hint">拖动窗花，迎光看镂空。折回可以继续剪。</string>
     <string name="paper_cut_retry">再试一次。让划线两端接触纸边，或在纸内首尾相接。</string>
     <string name="paper_undo">撤销</string>
     <string name="paper_unfold">展开</string>

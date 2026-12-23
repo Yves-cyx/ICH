@@ -17,9 +17,10 @@ final class DyeCloth {
     final Bitmap dryGather;
     final Bitmap wetGather;
 
-    record Knot(float x, float y, boolean wide) {
+    record Knot(float x, float y, boolean wide, int tension) {
+        Knot(float x,float y,boolean wide) {this(x,y,wide,1);}
         float radius() {
-            return wide ? .155f : .096f;
+            return (wide ? .155f : .096f) * (.84f + .16f*tension);
         }
     }
 
@@ -57,53 +58,52 @@ final class DyeCloth {
     }
 
     Bitmap render(List<Knot> knots, float depth, DyeExposure exposure) {
+        int resolution = knots.isEmpty() ? SIZE : 1080;
         boolean wet = depth > 0;
-        int[] pixels = new int[SIZE * SIZE];
-        for (int row = 0; row < SIZE; row++) {
-            float y = (row + .5f) / SIZE;
+        int[] pixels = new int[resolution * resolution];
+        // Compute the slow pleat field once on a coarser grid. The weave, edge
+        // fibres and final PNG stay at native output resolution.
+        DyeResist field = knots.isEmpty() ? null : new DyeResist(resolution/2);
+        if (field != null) {
+            for (Knot knot : knots) field.add(knot.x(),knot.y(),knot.radius(),knot.tension());
+        }
+        // Factor the textile mottling into column and row terms. This avoids
+        // millions of trigonometric calls for a single sheet.
+        double[] sx=new double[resolution],cx=new double[resolution];
+        double[] cosX=new double[resolution],sinX=new double[resolution];
+        for(int i=0;i<resolution;i++) {
+            float u=(i+.5f)/resolution;
+            sx[i]=Math.sin(u*13.5);
+            cx[i]=Math.cos(u*8);
+            cosX[i]=Math.cos(u*13.5);
+            sinX[i]=Math.sin(u*8);
+        }
+        for (int row = 0; row < resolution; row++) {
+            float v=(row+.5f)/resolution;
+            double cosY=Math.cos(v*7), sy=Math.sin(v*7);
+            double sinY=Math.sin(v*19), cy=Math.cos(v*19);
+            float y = (row + .5f) / resolution;
             float strength = exposure == null ? 1 : exposure.strength(y);
-            for (int col = 0; col < SIZE; col++) {
-                float x = (col + .5f) / SIZE;
-                int index = row * SIZE + col;
+            for (int col = 0; col < resolution; col++) {
+                float x = (col + .5f) / resolution;
+                int index = row * resolution + col;
                 float edge = Math.min(Math.min(x, 1 - x), Math.min(y, 1 - y));
-                float texture = weave[index];
-                float mottling = (float) (.028 * Math.sin(x * 13.5 + y * 7) + .024 * Math.cos(y * 19 - x * 8));
+                float texture = weave[(row * SIZE / resolution)*SIZE + col*SIZE/resolution];
+                float mottling = (float)(.028*(sx[col]*cosY+cosX[col]*sy)
+                        + .024*(cy*cx[col]+sinY*sinX[col]));
                 float stain = wet ? .93f + mottling : 0f;
-                for (int i = 0; i < knots.size(); i++) {
-                    Knot knot = knots.get(i);
-                    float dx = (x - knot.x()) / knot.radius();
-                    float dy = (y - knot.y()) / knot.radius();
-                    float squared = dx * dx + dy * dy;
-                    if (squared > 3.15f) continue;
-                    float distance = (float) Math.sqrt(squared);
-                    double angle = Math.atan2(dy, dx) + knot.x() * 7.3 + knot.y() * 5.7;
-                    float spread = (float) (1f + .092 * Math.cos(angle * 2 - .4)
-                            + .054 * Math.sin(angle * 3 + .8));
-                    float pleats = (float) (.062 * Math.sin(angle * 6 + distance * 2.1)
-                            + .030 * Math.cos(angle * 15 - distance * 2.8));
-                    float wetEdge = distance * spread + pleats + texture * .003f;
-                    float core = smooth((wetEdge - .20f) / .83f);
-                    // Offset the outer resist band and break it where the pinched folds admit more dye.
-                    float opening = (float) (.68 + .28 * Math.cos(angle * 3 + distance * 6));
-                    float outer = (float) (1.18 + .062 * Math.sin(angle * 5 + 1.2));
-                    float rings = band(wetEdge, .72f, .18f) * .27f
-                            + band(wetEdge, outer, .17f) * .37f * opening;
-                    float resistance = core - rings;
-                    stain = Math.min(stain, clamp(resistance));
+                if (field != null) {
+                    float resist = field.sample(col,row);
+                    // Vary the dye front at thread scale without softening the cloth.
+                    stain = Math.min(stain, clamp(resist + texture*.011f*resist*(1-resist)));
                 }
                 float density = clamp(stain - (wet ? texture * .0014f : 0f));
-                if (wet && depth < 1f) density *= penetration(x, y, depth);
+                if (wet && depth < 1f && exposure != null) density *= exposure.penetration(x, y, depth);
                 int alpha = (int) (255 * clamp((edge * SIZE - 1.45f + texture * .055f) / 2.0f));
                 pixels[index] = color(density * strength, texture, alpha);
             }
         }
-        return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888);
-    }
-
-    static float penetration(float x, float y, float depth) {
-        if (depth <= 0) return 0;
-        float edge = .057f * (float) Math.sin(15 * x + y * 3) + .023f * (float) Math.cos(x * 39);
-        return smooth((y - 1f + 1.32f * depth + edge) / .23f);
+        return Bitmap.createBitmap(pixels, resolution, resolution, Bitmap.Config.ARGB_8888);
     }
 
     private Bitmap gatheredCloth(boolean wet) {
@@ -146,7 +146,7 @@ final class DyeCloth {
 
     private static float smooth(float value) {
         float t = clamp(value);
-        return t * t * (3f - 2f * t);
+        return t*t*(3f-2f*t);
     }
 
     private static float clamp(float value) {

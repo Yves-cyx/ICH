@@ -88,7 +88,90 @@ public final class ViewerActivity extends Activity {
     private GuqinAudio guqinAudio;
     private TextView spin, patterns, light, craft, brand, provenance, headingTitle, headingCredit, gestures;
     private TextView joints, resetPose, splitPuppet, layersPuppet, openStage;
-    private TextView listen;
+    private TextView listen, tour;
+    private LinearLayout compareControls;
+    private ImageView reference;
+    private final com.yingjian.feiyi.ui.GuideVoice voice = new com.yingjian.feiyi.ui.GuideVoice(this);
+    private void endCompare() {
+        viewer.divide(-1);
+        reference.setVisibility(View.GONE);
+        compareControls.setVisibility(View.GONE);
+    }
+
+    private void compare() {
+        setSpin(false);
+        setGalleryFocus(true);
+        if (exhibit==Exhibit.PUPPET) {
+            reference.setImageResource(R.drawable.met_60988);
+            reference.setVisibility(View.VISIBLE);
+        } else {
+            compareControls.setVisibility(View.VISIBLE);
+            SeekBar slide=(SeekBar)compareControls.getChildAt(1);
+            slide.setProgress(50);
+            viewer.divide(.5f);
+        }
+    }
+
+    private void tourMenu() {
+        boolean puppet = exhibit==Exhibit.PUPPET;
+        boolean stage = puppet && puppetMode==PuppetMode.STAGE;
+        boolean comparing = compareControls.isShown() || reference.isShown();
+        var options = new java.util.ArrayList<String>();
+        options.add(voice.active() ? "停止讲解" : "听当前展签");
+        if (!stage) {
+            options.add(comparing ? "结束对照" : puppet ? "馆藏原照对照" : "原贴图与展灯对比");
+            options.add("放大当前细节");
+        }
+        new AlertDialog.Builder(this).setTitle(exhibit.title)
+                .setItems(options.toArray(new String[0]),(d,i)->{
+                    if (i==0) {
+                        guqinAudio.stop();
+                        if (voice.active()) voice.stop();
+                        else voice.toggle(exhibit.title+"。"+viewTitle.getText()+"。"+viewDetail.getText());
+                    } else if (i==1) {
+                        if (comparing) { endCompare(); setGalleryFocus(false); }
+                        else compare();
+                    } else {
+                        setSpin(false);
+                        viewer.inspectDetail();
+                    }
+                }).setNegativeButton("关闭",null).show();
+    }
+
+    private void addComparison(FrameLayout stage) {
+        reference=new ImageView(this);
+        reference.setBackgroundColor(0xfff9f5ed);
+        reference.setPadding(dp(3),dp(3),dp(3),dp(3));
+        reference.setContentDescription("大都会艺术博物馆 · 武将皮影原照，点按收起");
+        reference.setOnClickListener(v -> { endCompare(); setGalleryFocus(false); });
+        reference.setVisibility(View.GONE);
+        var inset=new FrameLayout.LayoutParams(dp(112),dp(154),Gravity.START|Gravity.TOP);
+        inset.setMargins(dp(8),dp(10),0,0);
+        stage.addView(reference,inset);
+        compareControls=column();
+        compareControls.setVisibility(View.GONE);
+        compareControls.setBackgroundColor(0xd8101b25);
+        var label=text("原贴图     /     展灯渲染          点此结束对照",12,CREAM);
+        label.setGravity(Gravity.CENTER);
+        label.setOnClickListener(v -> { endCompare(); setGalleryFocus(false); });
+        compareControls.addView(label,-1,dp(34));
+        SeekBar slide=new SeekBar(this);
+        slide.setContentDescription("调整原贴图的显示比例");
+        slide.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar,int progress,boolean user) {
+                viewer.divide(progress/100f);
+            }
+            public void onStartTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        compareControls.addView(slide,-1,dp(40));
+        stage.addView(compareControls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+    }
+
+    @Override protected void onDestroy() {
+        voice.close();
+        super.onDestroy();
+    }
     private TextView viewTitle, viewDetail, loading, cardLocation, cardTitle, cardCaption, lampDirection;
     private TextView puppetSourceNote;
     private LinearLayout page, panel, patternCard, angleRow, patternRow, lacquerRow, craftRow, lampRow;
@@ -96,6 +179,36 @@ public final class ViewerActivity extends Activity {
     private LinearLayout guqinRow;
     private LinearLayout audioPanel;
     private boolean audioOpen;
+    private boolean immersive;
+    private TextView expand;
+    private final Runnable focusAfterSpin = () -> {
+        if (this.spinning && !immersive && !audioOpen && !this.patternOpen && hasWindowFocus()
+                && !getSystemService(android.view.accessibility.AccessibilityManager.class).isTouchExplorationEnabled()) setGalleryFocus(true);
+    };
+
+    private void setGalleryFocus(boolean active) {
+        page.removeCallbacks(focusAfterSpin);
+        if (!active) endCompare();
+        if (immersive == active) return;
+        immersive = active;
+        headingTitle.setVisibility(active ? View.GONE : View.VISIBLE);
+        headingCredit.setVisibility(active ? View.GONE : View.VISIBLE);
+        panel.setVisibility(active ? View.GONE : View.VISIBLE);
+        expand.setText(active ? "显示展签" : "沉浸");
+        expand.setContentDescription(active ? "退出沉浸，显示展签" : "沉浸观赏，收起展签");
+        if (!active) {
+            panel.setTranslationY(dp(18));
+            panel.setAlpha(0f);
+            panel.animate().translationY(0).alpha(1f).setDuration(260).start();
+        }
+        viewer.requestRender();
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (page != null && e.getActionMasked()==android.view.MotionEvent.ACTION_DOWN)
+            page.removeCallbacks(focusAfterSpin);
+        return super.dispatchTouchEvent(e);
+    }
     private LinearLayout enamelRow;
     private TextView enamelCraft;
     private EnamelViewpoint enamelViewpoint;
@@ -123,9 +236,19 @@ public final class ViewerActivity extends Activity {
         brand=text("互动展馆",13,BLUE);
         brand.setLetterSpacing(.075f);
         headline.addView(brand,new LinearLayout.LayoutParams(0,-2,1f));
+        tour=control("导览",12);
+        tour.setPadding(dp(8),0,dp(8),0);
+        tour.setOnClickListener(v -> tourMenu());
+        voice.onChange=active -> tour.setText(active ? "停讲" : "导览");
+        headline.addView(tour,new LinearLayout.LayoutParams(-2,dp(44)));
         TextView ask=control("问小影",12);
         ask.setPadding(dp(8),0,dp(8),0);
-        ask.setOnClickListener(v -> com.yingjian.feiyi.ui.Guide.open(this,exhibit.title));
+        ask.setOnClickListener(v -> {
+            String focus = viewTitle.getText().toString().trim();
+            String subject = loading.getVisibility()==View.VISIBLE || focus.isEmpty()
+                    ? exhibit.title : exhibit.title + " · " + focus;
+            com.yingjian.feiyi.ui.Guide.open(this,subject);
+        });
         headline.addView(ask,new LinearLayout.LayoutParams(-2,dp(44)));
         provenance=control("展品资料",12);
         provenance.setPadding(dp(10),0,dp(10),0);
@@ -176,11 +299,15 @@ public final class ViewerActivity extends Activity {
         FrameLayout.LayoutParams cardSize=new FrameLayout.LayoutParams(dp(142),-2,Gravity.END|Gravity.CENTER_VERTICAL);
         cardSize.setMarginEnd(dp(12));
         stage.addView(patternCard,cardSize);
+        addComparison(stage);
         page.addView(stage,new LinearLayout.LayoutParams(-1,0,1f));
 
         LinearLayout interaction=row();
         interaction.setPadding(dp(19),0,dp(18),0);
         gestures=text("单指旋转 · 双指缩放",12,MUTED);
+        gestures.setMaxLines(2);
+        gestures.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        gestures.setPadding(0,0,dp(3),0);
         interaction.addView(gestures,new LinearLayout.LayoutParams(0,-2,1f));
         patterns=interactionButton(interaction,"看纹样",() -> {
             if(patternOpen) closePattern(); else openPattern();
@@ -210,6 +337,14 @@ public final class ViewerActivity extends Activity {
             setSpin(!spinning);
         });
         interaction.addView(spin,new LinearLayout.LayoutParams(-2,dp(41)));
+        expand = control("沉浸",12);
+        expand.setContentDescription("沉浸观赏，收起展签");
+        expand.setPadding(dp(9),0,dp(9),0);
+        expand.setMinWidth(dp(48));
+        expand.setOnClickListener(v -> setGalleryFocus(!immersive));
+        LinearLayout.LayoutParams expandSize = new LinearLayout.LayoutParams(-2,dp(41));
+        expandSize.leftMargin = dp(7);
+        interaction.addView(expand,expandSize);
         LinearLayout.LayoutParams interactionSize=new LinearLayout.LayoutParams(-1,dp(53));
         interactionSize.bottomMargin=dp(3);
         page.addView(interaction,interactionSize);
@@ -331,11 +466,16 @@ public final class ViewerActivity extends Activity {
         viewDetail.setMinHeight(dp(48));
         viewDetail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(viewDetail);
+        viewDetail.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) { voice.stop(); }
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(android.text.Editable s) {}
+        });
         audioPanel=column();
         LinearLayout tracks=row();
         for(GuqinAudio.Clip clip : GuqinAudio.Clip.values()) {
             TextView option=control(clip.label,14);
-            option.setOnClickListener(view -> guqinAudio.toggle(clip));
+            option.setOnClickListener(view -> { voice.stop(); guqinAudio.toggle(clip); });
             audioOptions[clip.ordinal()]=option;
             addOption(tracks,option,clip.ordinal(),audioOptions.length);
         }
@@ -395,10 +535,21 @@ public final class ViewerActivity extends Activity {
     }
 
     private void selectExhibit(Exhibit target) {
-        if(target!=exhibit) showExhibit(target);
+        if(target==exhibit) return;
+        int direction = target.ordinal()>exhibit.ordinal() ? 1 : -1;
+        showExhibit(target);
+        for(View text : new View[]{headingTitle,headingCredit,viewTitle,viewDetail}) {
+            text.animate().cancel();
+            text.setTranslationX(direction * dp(25));
+            text.setAlpha(.25f);
+            text.animate().translationX(0).alpha(1f).setDuration(360).start();
+        }
     }
 
     private void showExhibit(Exhibit target) {
+        setGalleryFocus(false);
+        loading.animate().cancel();
+        loading.setAlpha(1);
         setGuqinAudioOpen(false);
         setSpin(false);
         setPatternOpen(false);
@@ -419,6 +570,8 @@ public final class ViewerActivity extends Activity {
         getWindow().setNavigationBarColor(controls);
         panel.setBackgroundColor(controls);
         brand.setTextColor(accent);
+        expand.setTextColor(accent);
+        expand.setBackground(outline(controls,edge(),13));
         provenance.setTextColor(secondary);
         provenance.setBackground(outline(controls,edge(),10));
         headingTitle.setText(exhibit.title);
@@ -541,7 +694,13 @@ public final class ViewerActivity extends Activity {
     }
 
     private void showPuppetMode(PuppetMode mode) {
+        endCompare();
         boolean leavingStage=puppetMode==PuppetMode.STAGE;
+        // Part selection can happen while the first frame is still fading in.
+        if (mode==PuppetMode.STAGE || leavingStage) {
+            loading.animate().cancel();
+            loading.setAlpha(1);
+        }
         puppetMode=mode;
         puppetPart=null;
         updatePuppetVisibility();
@@ -854,10 +1013,14 @@ public final class ViewerActivity extends Activity {
         spinning=active;
         spin.setText(active ? "暂停旋转" : "自动旋转");
         viewer.setSpinning(active);
+        page.removeCallbacks(focusAfterSpin);
+        if(active) page.postDelayed(focusAfterSpin,4200);
     }
 
     private void onLoadFailed(Exhibit failed) {
         if(exhibit!=failed) return;
+        loading.animate().cancel();
+        loading.setAlpha(1);
         loading.setText("模型加载失败，点此重试");
         loading.setVisibility(View.VISIBLE);
         loading.setOnClickListener(view -> {
@@ -869,7 +1032,11 @@ public final class ViewerActivity extends Activity {
 
     private void onModelReady(Exhibit loaded,Bitmap[] images) {
         if(exhibit!=loaded || (loaded==Exhibit.PUPPET && puppetMode==PuppetMode.STAGE)) return;
-        loading.setVisibility(View.GONE);
+        loading.animate().cancel();
+        loading.animate().alpha(0).setDuration(330).withEndAction(() -> {
+            loading.setVisibility(View.GONE);
+            loading.setAlpha(1);
+        }).start();
         if (!isFinishing() && !isDestroyed()) {
             java.util.Set<String> ids = new java.util.HashSet<>();
             for (Exhibit item : Exhibit.values()) ids.add(item.assetId);
@@ -883,6 +1050,8 @@ public final class ViewerActivity extends Activity {
     }
 
     private void setModelControlsEnabled(boolean enabled) {
+        tour.setEnabled(enabled);
+        expand.setEnabled(enabled);
         enamelCraft.setEnabled(enabled);
         for(TextView option : enamelOptions) option.setEnabled(enabled);
         patterns.setEnabled(enabled);
@@ -926,6 +1095,7 @@ public final class ViewerActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        voice.stop();
         super.onPause();
         guqinAudio.stop();
         setSpin(false);

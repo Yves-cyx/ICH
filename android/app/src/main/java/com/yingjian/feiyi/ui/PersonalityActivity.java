@@ -161,7 +161,10 @@ public final class PersonalityActivity extends AppCompatActivity {
         if (!venues.isEmpty()) {
             text.setColor(0xff533d30);
             text.setTextSize(36);
-            c.drawText(venues.get(0).name(),84,1450,text);
+            String stop = venues.get(0).region() + "  ·  " + venues.get(0).name();
+            text.setTextScaleX(Math.min(1f, 910f / text.measureText(stop)));
+            c.drawText(stop,84,1450,text);
+            text.setTextScaleX(1f);
         }
         return image;
     }
@@ -211,6 +214,11 @@ public final class PersonalityActivity extends AppCompatActivity {
     }
 
     private void showQuestion() {
+        content.setCameraDistance(dp(1400));
+        content.setRotationY(-19);
+        content.setAlpha(.45f);
+        content.animate().rotationY(0).alpha(1).setDuration(300)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         var question = InterestQuiz.QUESTIONS[step];
         addText(getString(R.string.my_quiz_step, step + 1, choices.length), R.style.Feiyi_Copy);
         addText(question.text(), R.style.Feiyi_Headline);
@@ -226,7 +234,18 @@ public final class PersonalityActivity extends AppCompatActivity {
             choice.setText(options[index].text());
             choice.setMinHeight(dp(64));
             choice.setPadding(dp(4), dp(8), dp(6), dp(8));
-            group.addView(choice, new RadioGroup.LayoutParams(-1, -2));
+            var surface = new android.graphics.drawable.StateListDrawable();
+            for (boolean picked : new boolean[]{true,false}) {
+                var tile = new android.graphics.drawable.GradientDrawable();
+                tile.setColor(picked ? 0xffe2eee7 : 0xfffdfaf4);
+                tile.setStroke(dp(1), picked ? 0xff286256 : 0xffebdfce);
+                tile.setCornerRadius(dp(13));
+                surface.addState(picked ? new int[]{android.R.attr.state_checked} : new int[]{},tile);
+            }
+            choice.setBackground(surface);
+            var row = new RadioGroup.LayoutParams(-1, -2);
+            row.topMargin = dp(10);
+            group.addView(choice, row);
         }
         if (choices[step] >= 0) group.check(ids[choices[step]]);
         boolean last = step == choices.length - 1;
@@ -243,6 +262,12 @@ public final class PersonalityActivity extends AppCompatActivity {
         group.setOnCheckedChangeListener((buttons, checked) -> {
             for (int i = 0; i < ids.length; i++) {
                 if (ids[i] == checked) {
+                    var selected = buttons.getChildAt(i);
+                    selected.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    selected.setScaleX(.96f);
+                    selected.setScaleY(.96f);
+                    selected.animate().scaleX(1).scaleY(1).setDuration(215)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator()).start();
                     choices[step] = i;
                     advance.setEnabled(true);
                     break;
@@ -261,6 +286,13 @@ public final class PersonalityActivity extends AppCompatActivity {
         if (result.secondary() != null) subtitle += "  ·  " + getString(LABELS[result.secondary().ordinal()]);
         cover = new HeritageArt(this, axis, portrait.title(), subtitle);
         content.addView(cover, new LinearLayout.LayoutParams(-1, dp(146)));
+        content.animate().cancel();
+        content.setAlpha(1);
+        content.setRotationY(0);
+        cover.setAlpha(0f);
+        cover.setTranslationY(dp(15));
+        cover.animate().alpha(1f).translationY(0f).setDuration(520)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         addText(portrait.invitation(), R.style.Feiyi_Copy).setPadding(0,dp(6),0,0);
         radar = addRadar(result.scores(), 3);
         showRecommendations(result);

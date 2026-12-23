@@ -56,6 +56,7 @@ public final class MainActivity extends AppCompatActivity {
     private CloudCraftWorksAdapter cloudCraftCards;
     private LocalWorksAdapter localWorkCards;
     private String pendingWorkExport;
+    private boolean pendingMount;
     private boolean registering;
     private boolean lit;
     private boolean updatingStage;
@@ -64,6 +65,161 @@ public final class MainActivity extends AppCompatActivity {
     private boolean assistantAfterLogin;
     private String assistantTopic;
     private boolean cloudWorks;
+    private int kindIndex;
+    private boolean oldestFirst;
+    private int scanVersion;
+    private static final java.util.concurrent.ExecutorService SAVED_FILES =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private String[] craftKinds() {
+        return new String[]{"全部", getString(R.string.paper_cutting),getString(R.string.craft_dye_title),
+                getString(R.string.craft_type_title)};
+    }
+
+    private void workTools() {
+        collection.workKind.setOnClickListener(v -> {
+            var menu = new android.widget.PopupMenu(this, v);
+            String[] names = craftKinds();
+            for (int i=0; i<names.length; i++) menu.getMenu().add(0,i,0,names[i]);
+            menu.setOnMenuItemClickListener(item -> {
+                kindIndex = item.getItemId();
+                renderCollection();
+                return true;
+            });
+            menu.show();
+        });
+        collection.workOrder.setOnClickListener(v -> {
+            oldestFirst = !oldestFirst;
+            renderCollection();
+        });
+    }
+
+    private void scanLocal() {
+        int version = ++scanVersion;
+        var app = getApplicationContext();
+        var current = collection;
+        SAVED_FILES.execute(() -> {
+            var files = CraftWorks.listSaved(app);
+            runOnUiThread(() -> {
+                if (version != scanVersion || isDestroyed() || current != collection ||
+                        cloudWorks || myPage != MyPage.WORKS) return;
+                var shown = new java.util.ArrayList<>(Arrays.asList(files));
+                String selection = craftKinds()[kindIndex];
+                if (kindIndex != 0) shown.removeIf(work -> !selection.equals(work.title()));
+                if (oldestFirst) Collections.reverse(shown);
+                localWorkCards.submitList(shown);
+                visible(current.workKind,true);
+                visible(current.workOrder,true);
+                current.workKind.setText(selection + "  ▾");
+                current.workOrder.setText(oldestFirst ? "最早优先 ↑" : "最新优先 ↓");
+                current.workTotal.setText(shown.size()+" 件");
+                visible(current.workTools, files.length > 0);
+                showText(current.note, files.length==0 ? getString(R.string.craft_no_works)
+                        : shown.isEmpty() ? "还没有「" + selection + "」作品" : null);
+                visible(current.action,shown.isEmpty());
+                if (shown.isEmpty()) {
+                    current.action.setText(R.string.craft_workshop);
+                    current.action.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
+                }
+            });
+        });
+    }
+
+    private ProfileIllustration.Art studyArt;
+    private boolean loadingStudy;
+    private int previousBar;
+    private android.graphics.drawable.Drawable previousForeground;
+    private boolean previousDarkIcons;
+    private ColorStateList previousIcons, previousLabels, previousIndicator;
+
+    private void styleStudy(boolean entering) {
+        var bar = androidx.core.view.WindowCompat.getInsetsController(getWindow(),shell.getRoot());
+        var nav = shell.navigation;
+        if (entering) {
+            previousBar = getWindow().getStatusBarColor();
+            previousDarkIcons = bar.isAppearanceLightStatusBars();
+            previousIcons = nav.getItemIconTintList();
+            previousLabels = nav.getItemTextColor();
+            previousIndicator = nav.getItemActiveIndicatorColor();
+            getWindow().setStatusBarColor(0xff211a12);
+            bar.setAppearanceLightStatusBars(false);
+            ColorStateList ink = new ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                    new int[]{getColor(R.color.study_ink),getColor(R.color.study_caption)});
+            nav.setItemIconTintList(ink);
+            nav.setItemTextColor(ink);
+            nav.setItemActiveIndicatorColor(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+            View current = nav.findViewById(R.id.tab_profile);
+            previousForeground = current.getForeground();
+            current.setForeground(getDrawable(R.drawable.study_underline));
+        } else {
+            getWindow().setStatusBarColor(previousBar);
+            bar.setAppearanceLightStatusBars(previousDarkIcons);
+            nav.setItemIconTintList(previousIcons);
+            nav.setItemTextColor(previousLabels);
+            nav.setItemActiveIndicatorColor(previousIndicator);
+            nav.findViewById(R.id.tab_profile).setForeground(previousForeground);
+        }
+        nav.getMenu().findItem(R.id.tab_discover).setIcon(entering ? R.drawable.ic_study_book : R.drawable.ic_discover);
+        nav.getMenu().findItem(R.id.tab_stage).setIcon(entering ? R.drawable.ic_study_star : R.drawable.ic_stage);
+        nav.getMenu().findItem(R.id.tab_profile).setIcon(entering ? R.drawable.ic_study_me : R.drawable.ic_profile);
+    }
+
+    private void loadStudy() {
+        if (studyArt != null) {
+            studyArt.apply(profile);
+            return;
+        }
+        if (loadingStudy) return;
+        loadingStudy = true;
+        var resources = getResources();
+        SAVED_FILES.execute(() -> {
+            var art = new ProfileIllustration.Art(resources);
+            runOnUiThread(() -> {
+                loadingStudy = false;
+                if (isDestroyed()) return;
+                studyArt = art;
+                if (profile != null) {
+                    art.apply(profile);
+                    if (profile.avatar.getDrawable() == null) renderAvatar(null);
+                }
+            });
+        });
+    }
+
+    private void stat(android.widget.TextView view, String value,String label) {
+        String number = value.length()==1 && Character.isDigit(value.charAt(0)) ? "0"+value : value;
+        var text = new android.text.SpannableString(number+"\n"+label);
+        text.setSpan(new android.text.style.RelativeSizeSpan(1.74f),0,number.length(),0);
+        text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.ITALIC),0,number.length(),0);
+        text.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.study_ink)),0,number.length(),0);
+        view.setText(text);
+        view.setContentDescription(label + "，" + value);
+    }
+
+    private void refreshCounts() {
+        if (profile==null) return;
+        var ids = model.favoriteIds.getValue();
+        stat(profile.favoriteStat,!Boolean.TRUE.equals(model.signedIn.getValue()) || ids == null || (ids.isEmpty() &&
+                (Boolean.TRUE.equals(model.favoritesLoading.getValue()) || model.favoritesNote.getValue()!=null))
+                ? "—" : String.valueOf(ids.size()),"收藏");
+        var book = Passport.book(this,model.profileScope());
+        int earned = Passport.count(book);
+        stat(profile.sealStat,String.valueOf(earned),"已集印章");
+        profile.sealShelf.stamps(book);
+        profile.passport.setContentDescription("我的印谱，非遗探索护照，已集"+earned+"枚印章");
+    }
+
+    private void countLocal() {
+        var page = profile;
+        var app = getApplicationContext();
+        SAVED_FILES.execute(() -> {
+            int total = CraftWorks.savedCount(app);
+            runOnUiThread(() -> {
+                if (page == profile && !isDestroyed()) stat(page.workStat,String.valueOf(total),"本机作品");
+            });
+        });
+    }
     private MyPage myPage = MyPage.HOME;
     private int tab = R.id.tab_discover;
     private String catalogQuery = "";
@@ -111,9 +267,12 @@ public final class MainActivity extends AppCompatActivity {
             new ActivityResultContracts.CreateDocument("image/png"), destination -> {
                 String filename = pendingWorkExport;
                 pendingWorkExport = null;
+                boolean mount=pendingMount;
+                pendingMount=false;
                 if (destination == null || filename == null) return;
                 new Thread(() -> {
-                    boolean saved = CraftWorks.exportSaved(this, filename, destination);
+                    boolean saved = mount ? WorkGallery.export(getApplicationContext(),filename,destination)
+                            : CraftWorks.exportSaved(this, filename, destination);
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
                             Snackbar.make(shell.content, saved ? R.string.my_work_exported
@@ -145,7 +304,10 @@ public final class MainActivity extends AppCompatActivity {
             assistantAfterLogin = savedState.getBoolean("assistantAfterLogin");
             assistantTopic = savedState.getString("assistantTopic");
             cloudWorks = savedState.getBoolean("myCloud");
+            kindIndex = savedState.getInt("workKind");
+            oldestFirst = savedState.getBoolean("oldestFirst");
             pendingWorkExport = savedState.getString("myWorkExport");
+            pendingMount=savedState.getBoolean("workMount");
             myPage = MyPage.valueOf(savedState.getString("myPage", MyPage.HOME.name()));
             experience = Experience.CREATE.name().equals(savedState.getString("experience"))
                     ? Experience.CREATE : Experience.STAGE;
@@ -215,10 +377,10 @@ public final class MainActivity extends AppCompatActivity {
         });
         model.catalog.observe(this, ignored -> renderCatalog());
         model.catalogNote.observe(this, ignored -> renderCatalog());
-        model.favoriteIds.observe(this, ignored -> renderDetail());
+        model.favoriteIds.observe(this, ignored -> { renderDetail(); refreshCounts(); });
         model.favoriteItems.observe(this, ignored -> renderCollection());
         model.favoritesNote.observe(this, ignored -> renderCollection());
-        model.favoritesLoading.observe(this, ignored -> renderCollection());
+        model.favoritesLoading.observe(this, ignored -> { renderCollection(); refreshCounts(); });
         model.detail.observe(this, ignored -> renderDetail());
         model.detailNote.observe(this, ignored -> renderDetail());
         model.profile.observe(this, ignored -> renderProfile());
@@ -625,12 +787,21 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showProfile() {
         profile = PageProfileBinding.inflate(getLayoutInflater(), shell.content, false);
+        visible(shell.toolbar,false);
+        styleStudy(true);
+        loadStudy();
+        ProfileIllustration.fitToScreen(profile);
+        profile.workStat.setOnClickListener(v -> profile.myWorks.performClick());
+        profile.sealStat.setOnClickListener(v -> profile.passport.performClick());
+        stat(profile.workStat,"…","本机作品");
+        countLocal();
         profile.avatarAction.setOnClickListener(view -> chooseAvatarSource());
         profile.edit.setOnClickListener(view -> {
             if (Boolean.TRUE.equals(model.signedIn.getValue())) editProfile();
             else requestSignIn();
         });
         profile.favorites.setOnClickListener(view -> openMyPage(MyPage.FAVORITES));
+        profile.favoriteStat.setOnClickListener(view -> profile.favorites.performClick());
         profile.myWorks.setOnClickListener(view -> {
             cloudWorks = false;
             openMyPage(MyPage.WORKS);
@@ -650,7 +821,7 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderProfile() {
         if (profile == null) return;
-        profile.passport.setText("非遗探索护照    ·    " + Passport.count(Passport.book(this, model.profileScope())) + " 枚印章");
+        refreshCounts();
         Profile person = model.profile.getValue();
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
         if (person == null) profile.name.setText(signedIn ? R.string.my_member : R.string.my_visitor);
@@ -683,6 +854,7 @@ public final class MainActivity extends AppCompatActivity {
             collection.localCards.setLayoutManager(new GridLayoutManager(this, columns));
             localWorkCards = new LocalWorksAdapter(this::previewLocalWork);
             collection.localCards.setAdapter(localWorkCards);
+            workTools();
             collection.source.check(cloudWorks ? R.id.cloud : R.id.local);
             collection.source.addOnButtonCheckedListener((group, id, checked) -> {
                 if (!checked) return;
@@ -738,16 +910,11 @@ public final class MainActivity extends AppCompatActivity {
         visible(collection.cards, cloudWorks);
         visible(collection.localCards, !cloudWorks);
         if (!cloudWorks) {
-            var localWorks = CraftWorks.listSaved(this);
-            localWorkCards.submitList(Arrays.asList(localWorks));
-            showText(collection.note, localWorks.length == 0 ? getString(R.string.craft_no_works) : null);
-            if (localWorks.length == 0) {
-                collection.action.setText(R.string.craft_workshop);
-                collection.action.setOnClickListener(view -> AppNavigator.openCraftWorkshop(this));
-                visible(collection.action, true);
-            }
+            scanLocal();
             return;
         }
+        ++scanVersion;
+        visible(collection.workTools,false);
 
         if (!Boolean.TRUE.equals(model.signedIn.getValue())) {
             workCards.submitList(Collections.emptyList());
@@ -763,6 +930,13 @@ public final class MainActivity extends AppCompatActivity {
                 ? Collections.emptyList() : model.craftWorks.getValue();
         workCards.submitList(works);
         cloudCraftCards.submitList(craftWorks);
+        if (!Boolean.TRUE.equals(model.worksLoading.getValue()) && model.worksNote.getValue()==null
+                && !(works.isEmpty() && craftWorks.isEmpty())) {
+            visible(collection.workTools,true);
+            visible(collection.workKind,false);
+            visible(collection.workOrder,false);
+            collection.workTotal.setText("云端作品   ·   "+(works.size()+craftWorks.size())+" 件");
+        }
         String note = model.worksNote.getValue();
         if (Boolean.TRUE.equals(model.worksLoading.getValue())) note = getString(R.string.my_loading_cloud);
         else if (note == null && works.isEmpty() && craftWorks.isEmpty()) note = getString(R.string.my_empty_cloud);
@@ -773,13 +947,35 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void previewLocalWork(CraftWorks.SavedWork work) {
-        CraftWorks.showPreview(this, work, () -> {
-            pendingWorkExport = work.file().getName();
-            exportWork.launch(work.title() + ".png");
-        }, () -> {
-            if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
-            else model.uploadCraftWork(work);
+        var owner=journeyOwner();
+        SAVED_FILES.execute(() -> {
+            var image=CraftWorks.decodeImage(work.file(),2000);
+            runOnUiThread(() -> {
+                if(isFinishing() || isDestroyed() || myPage!=MyPage.WORKS ||
+                        cloudWorks || !java.util.Objects.equals(owner,journeyOwner())) return;
+                if(image==null) {
+                    Snackbar.make(shell.content,R.string.craft_work_read_failed,Snackbar.LENGTH_SHORT).show();
+                    return;
+                }
+                var meta=CraftWorks.parseMetadata(work.file());
+                var cloud=model.craftWorks.getValue();
+                boolean known=Boolean.TRUE.equals(model.signedIn.getValue()) && meta!=null && cloud!=null &&
+                        cloud.stream().anyMatch(item -> meta.clientId().equals(item.clientId));
+                var view=new WorkGallery(this,image,WorkGallery.name(this,work),meta==null?"":meta.kind());
+                view.present((known?"本机及云端":"本机保存")+"  ·  "+work.date(),work,
+                        () -> localWorkCards.notifyDataSetChanged(),
+                        () -> exportLocal(work,false),() -> exportLocal(work,true),known ? null : () -> {
+                            if (!Boolean.TRUE.equals(model.signedIn.getValue())) requestSignIn();
+                            else model.uploadCraftWork(work);
+                        });
+            });
         });
+    }
+
+    private void exportLocal(CraftWorks.SavedWork work, boolean mount) {
+        pendingWorkExport=work.file().getName();
+        pendingMount=mount;
+        exportWork.launch(WorkGallery.name(this,work).replace('/','_')+(mount?"-装裱":"")+".png");
     }
 
     private void craftWorkMenu(CraftWork work) {
@@ -793,12 +989,8 @@ public final class MainActivity extends AppCompatActivity {
                         Snackbar.make(shell.content, R.string.craft_work_read_failed, Snackbar.LENGTH_SHORT).show();
                         return;
                     }
-                    ImageView preview = new ImageView(this);
-                    preview.setImageBitmap(bitmap);
-                    preview.setAdjustViewBounds(true);
-                    preview.setMaxHeight(Math.round(420 * getResources().getDisplayMetrics().density));
-                    new MaterialAlertDialogBuilder(this).setTitle(work.title)
-                            .setView(preview).setPositiveButton(android.R.string.ok, null).show();
+                    new WorkGallery(this,bitmap,work.title==null?"云端作品":work.title,work.kind)
+                            .present("云端作品",null,null,null,null,null);
                 }, error -> {
                     if (!isFinishing() && !isDestroyed()) {
                         Snackbar.make(shell.content, error, Snackbar.LENGTH_LONG).show();
@@ -814,7 +1006,7 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (profile != null) renderProfile();
+        if (profile != null) { renderProfile(); countLocal(); }
         if (collection != null && myPage == MyPage.WORKS && !cloudWorks) renderCollection();
     }
 
@@ -997,11 +1189,10 @@ public final class MainActivity extends AppCompatActivity {
 
     private void renderAvatar(Bitmap image) {
         if (profile == null) return;
-        profile.avatar.setScaleType(image == null ? ImageView.ScaleType.CENTER_INSIDE : ImageView.ScaleType.CENTER_CROP);
-        profile.avatar.setImageTintList(image == null ? ColorStateList.valueOf(MaterialColors.getColor(profile.avatar,
-                com.google.android.material.R.attr.colorPrimary)) : null);
-        if (image == null) profile.avatar.setImageResource(R.drawable.ic_profile);
-        else profile.avatar.setImageBitmap(image);
+        // A null Bitmap would still install a non-null BitmapDrawable, preventing
+        // loadStudy from filling in the default portrait when the art arrives.
+        if (image == null && studyArt == null) profile.avatar.setImageDrawable(null);
+        else profile.avatar.setImageBitmap(image == null ? studyArt.pine : image);
     }
 
     private void editProfile() {
@@ -1044,6 +1235,7 @@ public final class MainActivity extends AppCompatActivity {
         auth = null;
         discover = null;
         stage = null;
+        if (profile != null) styleStudy(false);
         profile = null;
         collection = null;
         detail = null;
@@ -1090,7 +1282,10 @@ public final class MainActivity extends AppCompatActivity {
         out.putBoolean("assistantAfterLogin", assistantAfterLogin);
         out.putString("assistantTopic", assistantTopic);
         out.putBoolean("myCloud", cloudWorks);
+        out.putInt("workKind", kindIndex);
+        out.putBoolean("oldestFirst", oldestFirst);
         out.putString("myWorkExport", pendingWorkExport);
+        out.putBoolean("workMount",pendingMount);
         out.putString("myPage", myPage.name());
         out.putString("experience", experience.name());
         super.onSaveInstanceState(out);

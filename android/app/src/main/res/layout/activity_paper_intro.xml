@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface"
+    android:background="@drawable/craft_entry_paper"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -13,7 +13,8 @@
         android:layout_height="?attr/actionBarSize"
         app:navigationIcon="@drawable/ic_back"
         app:navigationContentDescription="@string/paper_back"
-        app:navigationIconTint="?attr/colorOnSurface"
+        app:navigationIconTint="#F7CD90"
+        app:titleTextColor="#FFF0D0"
         app:title="@string/paper_cutting" />
 
     <androidx.core.widget.NestedScrollView
@@ -29,16 +30,21 @@
             android:orientation="vertical">
             <com.yingjian.feiyi.feature.craft.PaperCutView
                 android:id="@+id/sample"
-                android:layout_width="match_parent"
-                android:layout_height="238dp"
+                android:layout_width="232dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_height="232dp"
                 android:layout_marginTop="4dp"
-                android:background="@color/craft_sample_surface"
+                android:background="@drawable/craft_entry_moon"
                 android:contentDescription="@string/paper_lesson_title" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:textColor="#FFE4AC"
+                android:gravity="center"
+                android:letterSpacing="0.16"
+                android:fontFamily="serif"
                 android:text="@string/paper_lesson_title"
                 android:textAppearance="@style/Feiyi.Headline" />
 
@@ -46,6 +52,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:textColor="#FCE8CB"
+                android:gravity="center"
                 android:text="@string/paper_lesson_intro"
                 android:textAppearance="@style/Feiyi.Copy" />
 
@@ -54,11 +62,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="18dp"
-                android:gravity="center_vertical">
+                android:gravity="center">
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/start_lesson"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    app:backgroundTint="#F9D494"
+                    android:textColor="#391B0B"
                     android:text="@string/paper_lesson_start"
                     app:cornerRadius="7dp" />
                 <com.google.android.material.button.MaterialButton
@@ -67,18 +77,23 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:textColor="#FFE4B6"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="#B5F2C784"
+                    app:cornerRadius="6dp"
                     android:text="@string/paper_start" />
             </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="?attr/colorOutline" />
+                android:background="#70DFB880" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:layout_marginBottom="8dp"
+                android:textColor="#FFDFAB"
                 android:text="@string/paper_references"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
 
@@ -86,7 +101,7 @@
                 android:id="@+id/references"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="horizontal" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

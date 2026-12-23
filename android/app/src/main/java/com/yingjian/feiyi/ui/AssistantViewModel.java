@@ -24,14 +24,30 @@ public final class AssistantViewModel extends AndroidViewModel {
     // Only completed turns, in process memory, separated by account and topic.
     private static final java.util.LinkedHashMap<String,List<ChatTurn>> history =
             new java.util.LinkedHashMap<>(8, .75f, true);
-    private String conversation;
+    private String conversation, prefix;
+    final MutableLiveData<String> partial = new MutableLiveData<>("");
+
+    List<String> topics() {
+        var list = new ArrayList<String>();
+        for (String key : history.keySet())
+            if (key.startsWith(prefix)) list.add(key.substring(prefix.length()));
+        Collections.reverse(list);
+        return list;
+    }
+
+    void clearMine() {
+        if (sending) return;
+        history.keySet().removeIf(key -> key.startsWith(prefix));
+        startOver();
+    }
     private GuideTopic topic;
     static void clearHistory() { history.clear(); }
 
     void bind(String owner, GuideTopic current) {
         if (conversation != null) return;
         topic = current;
-        conversation = owner + "|" + current.title();
+        prefix = owner + "|";
+        conversation = prefix + current.title();
         List<ChatTurn> previous = history.get(conversation);
         if (previous != null) {
             turns.addAll(previous);
@@ -99,7 +115,9 @@ public final class AssistantViewModel extends AndroidViewModel {
             try {
                 ChatAnswer answer;
                 if (BuildConfig.DIRECT_AI_TEST) {
-                    answer = DirectDeepSeek.chat(recent);
+                    answer = DirectDeepSeek.chat(recent, text -> main.post(() -> {
+                        if (!closed && sending) partial.setValue(text);
+                    }));
                 } else {
                     try (var repository = new Repository(getApplication())) {
                         String token = repository.session();
@@ -152,6 +170,7 @@ public final class AssistantViewModel extends AndroidViewModel {
     }
 
     private void publish() {
+        if (!sending) partial.setValue("");
         state.setValue(new State(new ArrayList<>(turns), sending, error, sessionExpired, truncated));
     }
 

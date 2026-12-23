@@ -45,7 +45,7 @@ final class LocalWorksAdapter extends ListAdapter<SavedWork, LocalWorksAdapter.C
         card.cancelThumbnail();
         SavedWork work = getItem(position);
         card.bound = work;
-        card.views.name.setText(work.title());
+        card.views.name.setText(WorkGallery.name(card.itemView.getContext(),work));
         card.views.date.setText(work.date());
         card.itemView.setOnClickListener(view -> open.accept(work));
         Bitmap cached = THUMBNAILS.get(work);

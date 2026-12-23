@@ -19,6 +19,10 @@
             android:layout_width="match_parent" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:padding="22dp">
+                <com.yingjian.feiyi.ui.GuideFigure android:id="@+id/guide_figure" android:layout_width="130dp"
+                    android:layout_height="130dp" android:layout_marginBottom="12dp"
+                    android:layout_gravity="center_horizontal" android:importantForAccessibility="no"
+                    android:src="@drawable/journey_guide" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:id="@+id/greeting" android:text="@string/assistant_greeting" android:textAppearance="@style/Feiyi.Headline" />
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -59,6 +63,9 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="bottom" android:paddingStart="14dp"
         android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="10dp">
+        <ImageButton android:id="@+id/dictate" android:layout_width="48dp" android:layout_height="52dp"
+            android:src="@drawable/ic_dictate" android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="语音输入" app:tint="?attr/colorPrimary" />
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"

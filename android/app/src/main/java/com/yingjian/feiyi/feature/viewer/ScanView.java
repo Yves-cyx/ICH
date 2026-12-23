@@ -168,6 +168,16 @@ final class ScanView extends GLSurfaceView {
         puppetTransition.start();
     }
 
+    void divide(float fraction) {
+        renderer.divider=fraction;
+        requestRender();
+    }
+
+    void inspectDetail() {
+        Camera pose=renderer.camera;
+        moveTo(new Camera(pose.yaw,pose.pitch,Math.max(2.25f,pose.distance*.69f),pose.center));
+    }
+
     void moveTo(Camera target) {
         stopTransition();
         Camera from=renderer.camera;
@@ -175,12 +185,13 @@ final class ScanView extends GLSurfaceView {
         delta=(float)Math.atan2(Math.sin(delta),Math.cos(delta));
         float angle=from.yaw+delta;
         transition=ValueAnimator.ofFloat(0f,1f);
-        transition.setDuration(540);
+        transition.setDuration(570 + (long)(145 * Math.abs(delta)));
         transition.setInterpolator(new AccelerateDecelerateInterpolator());
         transition.addUpdateListener(value -> {
             float p=(Float)value.getAnimatedValue();
             apply(new Camera(mix(from.yaw,angle,p),mix(from.pitch,target.pitch,p),
-                    mix(from.distance,target.distance,p),mix(from.center,target.center,p)));
+                    mix(from.distance,target.distance,p)+.24f*(float)Math.sin(p*Math.PI),
+                    mix(from.center,target.center,p)));
         });
         transition.start();
     }

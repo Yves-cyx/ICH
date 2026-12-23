@@ -16,6 +16,11 @@ final class HeritageArt extends View {
     private static final int GOLD = 0xfff6d699;
     private static final int IVORY = 0xfffff3d4;
     private final int motif;
+    private final android.graphics.Bitmap portrait;
+    private final android.graphics.Bitmap scene;
+    private final android.graphics.RectF bounds = new android.graphics.RectF();
+    private final Paint light = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private long entered;
     private final String title, subtitle;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -23,17 +28,43 @@ final class HeritageArt extends View {
     HeritageArt(Context context, int motif, String title, String subtitle) {
         super(context);
         this.motif = motif;
+        portrait = motif < 0 ? null : readCell(context, motif, com.yingjian.feiyi.R.drawable.journey_people);
+        scene = motif < 0 ? null : readCell(context, motif, com.yingjian.feiyi.R.drawable.interest_scenes);
+        light.setColor(GOLD);
         this.title = title;
         this.subtitle = subtitle;
         setContentDescription(title + "，" + subtitle);
     }
 
+    // Decode only the chosen cell. Keep the small gap between rows outside the crop.
+    private static android.graphics.Bitmap readCell(Context context, int cell, int resource) {
+        try (var stream = context.getResources().openRawResource(resource)) {
+            var decoder = android.graphics.BitmapRegionDecoder.newInstance(stream, false);
+            try {
+                int x = (cell % 3) * 512, y = cell < 3 ? 0 : 512;
+                return decoder.decodeRegion(new android.graphics.Rect(x,y,x+512,y+505), null);
+            } finally { decoder.recycle(); }
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     @Override protected void onDraw(Canvas c) {
         float scale = Math.min(getWidth()/360f,getHeight()/148f);
-        drawCover(c,(getWidth()-360*scale)/2,(getHeight()-148*scale)/2,scale);
+        long time = android.os.SystemClock.uptimeMillis();
+        if (entered == 0) entered = time;
+        float t = (time-entered)/1000f;
+        boolean moving = scene != null && (android.os.Build.VERSION.SDK_INT < 26
+                || android.animation.ValueAnimator.areAnimatorsEnabled());
+        paintCover(c,(getWidth()-360*scale)/2,(getHeight()-148*scale)/2,scale,moving ? t : -1);
+        if (moving && isShown()) postInvalidateDelayed(40);
     }
 
     void drawCover(Canvas c, float left, float top, float scale) {
+        paintCover(c,left,top,scale,-1);
+    }
+
+    private void paintCover(Canvas c, float left, float top, float scale, float t) {
         c.save();
         c.translate(left, top);
         c.scale(scale,scale);
@@ -45,6 +76,24 @@ final class HeritageArt extends View {
         p.setShader(new LinearGradient(0,0,340,180,ink,0xff151e2a, Shader.TileMode.CLAMP));
         c.drawRect(0,0,360,148,p);
         p.setShader(null);
+        float rise = t < 0 ? 0 : (float)Math.exp(-5*t);
+        if (scene != null) {
+            float drift = t < 0 ? 0 : 6*(float)Math.sin(t*.48);
+            bounds.set(66+drift,-71,372+drift,231);
+            p.setColor(0xffffffff);
+            p.setFilterBitmap(true);
+            c.drawBitmap(scene,null,bounds,p);
+            p.setShader(new LinearGradient(58,0,280,0,ink,ink & 0xffffff,Shader.TileMode.CLAMP));
+            c.drawRect(0,0,360,148,p);
+            p.setShader(null);
+            for (int i=0;i<32;i++) {
+                float a=i*2.4f+(t<0 ? 0 : t*.37f);
+                float radius=23+(i*47)%101+90*rise;
+                light.setAlpha(100+(int)(86*Math.sin(3*a+i)));
+                c.drawCircle(260+radius*(float)Math.cos(a),74+radius*(float)Math.sin(a),
+                        .52f+i%3*.36f+rise*1.7f,light);
+            }
+        } else {
         p.setColor(0x33f6d699);
         c.drawCircle(289,68,58,p);
         stroke(0x99f6d699,0.6f);
@@ -65,7 +114,16 @@ final class HeritageArt extends View {
             stroke(0x89ebca88,.55f);
             c.drawPath(path,p);
         }
+        }
         c.save();
+        if (portrait != null) {
+            p.setFilterBitmap(true);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xffffffff);
+            float y = 47*rise + (t < 0 ? 0 : 1.6f*(float)Math.sin(t*1.9));
+            bounds.set(211,5+y,358,150+y);
+            c.drawBitmap(portrait,null,bounds,p);
+        } else {
         c.translate(289,69);
         stroke(GOLD,1.5f);
         switch (motif) {
@@ -124,19 +182,32 @@ final class HeritageArt extends View {
                 }
             }
         }
+        }
         c.restore();
         p.setStyle(Paint.Style.FILL);
         p.setColor(GOLD);
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(11);
         c.drawText(motif<0 ? "遗 境 智 游    /    探 索 护 照" : "遗 境 智 游    /    非 遗 人 格",20,32,p);
+        if (motif<0) {
+            stroke(0x99f5cd8c,.7f);
+            c.drawRoundRect(6,6,354,142,10,10,p);
+            c.drawRoundRect(9,9,351,139,8,8,p);
+            p.setColor(0x4c000000);
+            c.drawLine(14,0,14,148,p);
+            p.setColor(0x59ffdf9c);
+            c.drawLine(15,0,15,148,p);
+            p.setStyle(Paint.Style.FILL);
+        }
         p.setTextSize(29);
         p.setTypeface(Typeface.create("serif",Typeface.BOLD));
         p.setColor(IVORY);
         c.drawText(title,19,78,p);
         p.setTypeface(Typeface.DEFAULT);
         p.setTextSize(13);
+        p.setTextScaleX(Math.min(1f, (portrait == null ? 200 : 185) / Math.max(1f,p.measureText(subtitle))));
         c.drawText(subtitle,21,106,p);
+        p.setTextScaleX(1f);
         c.restore();
     }
 

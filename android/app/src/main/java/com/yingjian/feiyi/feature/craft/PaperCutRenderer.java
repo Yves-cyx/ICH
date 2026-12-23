@@ -26,6 +26,8 @@ final class PaperCutRenderer {
     private final Matrix transform = new Matrix();
     private final float[] bounds = { 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f };
     private final float[] projected = new float[8];
+    StudioObjects objects;
+    float liftLight;
     private final Path loosePaper = new Path();
 
     PaperCutRenderer() {
@@ -64,11 +66,11 @@ final class PaperCutRenderer {
         paint.setAlpha(255);
     }
 
-    void backlight(Canvas canvas, Path opened, float progress, float time) {
+    void backlight(Canvas canvas, Path opened, float progress, float time, float panX, float panY) {
         float amount = sharpen(Math.max(0f, (progress - .48f) / .52f));
         if (amount <= 0f) return;
         canvas.save();
-        canvas.translate(-.13f + .08f * (float) Math.sin(time * .47f), -.15f);
+        canvas.translate(-.13f + .08f * (float) Math.sin(time * .47f)+panX, -.15f+panY);
         canvas.scale(1.12f, .96f);
         paint.setShader(windowLight);
         paint.setAlpha((int) (205 * amount));
@@ -76,11 +78,11 @@ final class PaperCutRenderer {
         paint.setShader(null);
         canvas.restore();
         canvas.save();
-        canvas.translate(.14f + .08f*(float)Math.sin(time*.47f), .16f + .04f*(float)Math.cos(time*.52f));
+        canvas.translate(.09f + .08f*(float)Math.sin(time*.47f)-.75f*panX, .11f + .04f*(float)Math.cos(time*.52f)-.73f*panY);
         canvas.skew(.09f, -.03f);
-        canvas.scale(1.07f, 1.05f);
+        canvas.scale(.99f, .988f);
         paint.setColor(0x30180300);
-        paint.setAlpha((int) (102 * amount));
+        paint.setAlpha((int) (51 * amount));
         canvas.drawPath(opened, paint);
         canvas.restore();
         paint.setAlpha(255);
@@ -121,6 +123,27 @@ final class PaperCutRenderer {
         }
     }
 
+    void artwork(Canvas canvas, Path opened, Path marks) {
+        if (marks == null) artwork(canvas, opened);
+        else {
+            face(canvas, opened, 0);
+            foldMarks(canvas, opened, marks);
+        }
+    }
+
+    void foldMarks(Canvas c, Path shape, Path marks) {
+        if (marks.isEmpty()) return;
+        c.save();
+        c.clipPath(shape);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x43510d09);
+        c.drawPath(marks,paint);
+        c.translate(.004f,.005f);
+        paint.setColor(0x34fff1cd);
+        c.drawPath(marks,paint);
+        c.restore();
+    }
+
     void artwork(Canvas canvas, Path opened) {
         face(canvas, opened, 0);
         crease(canvas, opened, false, true);
@@ -128,8 +151,10 @@ final class PaperCutRenderer {
 
     void scrap(Canvas canvas, Path scrap, float centerX, float centerY, float progress) {
         canvas.save();
-        canvas.translate(.36f * progress, .78f * progress * progress - .12f * (float) Math.sin(progress*6f));
-        canvas.rotate(152f * progress, centerX, centerY);
+        float drift = (centerX > .5f ? -.28f : .28f) * progress;
+        canvas.translate(drift + .16f*(float)Math.sin(progress*7),
+                1.3f * progress * progress - .15f * (float) Math.sin(progress*5f));
+        canvas.rotate(225f * progress, centerX, centerY);
         canvas.scale(1f, (float) Math.cos(progress * 6.3f), centerX, centerY);
         canvas.scale(1f - .20f * progress, 1f - .20f * progress, centerX, centerY);
         paint.setAlpha((int) (255 * (1f - progress * progress)));
@@ -140,41 +165,8 @@ final class PaperCutRenderer {
         canvas.restore();
     }
 
-    void scissors(Canvas canvas, float x, float y, float angle, float distance) {
-        canvas.save();
-        canvas.translate(x, y);
-        canvas.rotate(angle);
-        canvas.scale(.0022f, .0022f);
-        canvas.translate(-55, 0);
-        float gap = 3f + 9f * (.5f + .5f * (float) Math.sin(distance * 86));
-        for (int side = -1; side <= 1; side += 2) {
-            canvas.save();
-            canvas.rotate(side * gap);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(8);
-            paint.setColor(0x77150701);
-            canvas.drawLine(-36, 4, 53, 4, paint);
-            paint.setColor(0xff582612);
-            canvas.drawLine(-36, 0, 5, 0, paint);
-            canvas.drawOval(-69, -12, -35, 12, paint);
-            paint.setColor(0xffda9848);
-            paint.setStrokeWidth(4);
-            canvas.drawOval(-69, -13, -35, 11, paint);
-            canvas.drawLine(-35, -1, 0, -1, paint);
-            paint.setColor(0xff879396);
-            paint.setStrokeWidth(8);
-            canvas.drawLine(-6, 0, 44, 0, paint);
-            paint.setColor(0xfffff6d9);
-            paint.setStrokeWidth(3);
-            canvas.drawLine(0, -3, 55, 0, paint);
-            canvas.restore();
-        }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0xff713916);
-        canvas.drawCircle(0, 0, 6, paint);
-        paint.setColor(0xffffd684);
-        canvas.drawCircle(0, -1, 4, paint);
-        canvas.restore();
+    void scissors(Canvas canvas, float x, float y, float angle, float distance, float time) {
+        objects.scissors(canvas,x,y,angle,distance,time);
     }
 
     private void stack(Canvas canvas, Path path, int layers) {
@@ -214,6 +206,16 @@ final class PaperCutRenderer {
         canvas.restore();
     }
 
+    void layer(Canvas c, Path shape, int shade) {
+        shadow(c,shape,.018f,.034f);
+        face(c,shape,shade);
+        paint.setColor(0x7bffb594);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(.004f);
+        c.drawPath(shape,paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
     private void face(Canvas canvas, Path path, int shade) {
         paint.setShader(grain);
         paint.setAlpha(255);
@@ -230,8 +232,8 @@ final class PaperCutRenderer {
     private void shadow(Canvas canvas, Path path, float x, float y) {
         for (int i = 4; i > 0; i--) {
             canvas.save();
-            canvas.translate(x * i / 3f, y * i / 3f);
-            paint.setColor((7 + (4 - i) * 8) << 24 | 0x573521);
+            canvas.translate(x * i / 3f*(1+liftLight*1.8f), y * i / 3f*(1+liftLight));
+            paint.setColor((int)(9+(4-i)*9+liftLight*12) << 24 | 0x411d0a);
             canvas.drawPath(path, paint);
             canvas.restore();
         }

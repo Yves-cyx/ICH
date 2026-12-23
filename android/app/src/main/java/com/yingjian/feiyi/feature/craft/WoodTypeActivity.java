@@ -39,8 +39,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class WoodTypeActivity extends AppCompatActivity {
+    @Override public void finish() {
+        super.finish();
+        overridePendingTransition(com.yingjian.feiyi.R.anim.craft_return,
+                com.yingjian.feiyi.R.anim.craft_depart);
+    }
+
     private static final String DRAWER = "山水風月";
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final WorkshopPoster poster = new WorkshopPoster(this,CraftWorks.Kind.TYPE,R.id.printing_bench);
     private final ActivityResultLauncher<String> saveDocument = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("image/png"), uri -> {
                 if (uri != null) save(uri);
@@ -50,7 +57,9 @@ public final class WoodTypeActivity extends AppCompatActivity {
     private Stage stage = Stage.COMPOSE;
     private final ArrayList<WoodGlyph> letters = new ArrayList<>();
     private PoemLine line;
-    private MenuItem lineMenu;
+    private MenuItem lineMenu,formatMenu;
+    private int capacity=8,paperTone,inkTone;
+    private boolean horizontal;
     private String signature = "";
     private boolean busy;
     private boolean hasInk;
@@ -64,6 +73,12 @@ public final class WoodTypeActivity extends AppCompatActivity {
         com.yingjian.feiyi.ui.Guide.attach(this, binding.toolbar, "木活字印刷");
         CraftFeedback.bind(this, binding.toolbar, binding.printingBench);
         if (state != null) {
+            capacity=state.getInt("capacity",8);
+            horizontal=state.getBoolean("horizontal");
+            paperTone=state.getInt("paperTone");
+            inkTone=state.getInt("inkTone");
+            binding.printingBench.sealX=state.getFloat("sealX",77);
+            binding.printingBench.sealY=state.getFloat("sealY",400);
             line = PoemLine.find(state.getString("typeLine"));
             ArrayList<String> keys = state.getStringArrayList("typeGlyphKeys");
             if (keys == null) {
@@ -82,6 +97,9 @@ public final class WoodTypeActivity extends AppCompatActivity {
             for (float amount : ink) hasInk |= amount > 0f;
         }
         binding.toolbar.setNavigationOnClickListener(view -> finish());
+        formatMenu=binding.toolbar.getMenu().add("版式");
+        formatMenu.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        formatMenu.setOnMenuItemClickListener(item->{chooseFormat(); return true;});
         lineMenu = binding.toolbar.getMenu().add(R.string.type_choose_line);
         lineMenu.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
         lineMenu.setOnMenuItemClickListener(item -> {
@@ -100,7 +118,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
         binding.printingBench.setSwapListener(this::swap);
         binding.printingBench.setRevealListener(progress -> {
             if (!busy && stage == Stage.COVERED) {
-                animate(Stage.RESULT, Math.max(280L, (long) (1080L * (1 - progress))), (float) progress);
+                animate(Stage.RESULT, Math.max(420L, (long) (1600L * (1 - progress))), (float) progress);
             }
         });
         binding.typeAdvance.setOnClickListener(view -> advance());
@@ -135,13 +153,20 @@ public final class WoodTypeActivity extends AppCompatActivity {
             binding.typeDrawer.addView(key, size);
         }
         MaterialButton write = new MaterialButton(this);
+        write.setCornerRadius(dp(10));
+        write.setBackgroundTintList(ColorStateList.valueOf(0xff953825));
         write.setText(R.string.type_handwriting);
         write.setOnClickListener(view -> showWritingPad());
         addDrawerAction(write, 0);
         MaterialButton library = new MaterialButton(this);
+        library.setCornerRadius(dp(10));
+        library.setBackgroundTintList(ColorStateList.valueOf(0x19ffedcb));
+        library.setTextColor(0xffffdfa3);
         library.setText(R.string.type_my_glyphs);
         library.setOnClickListener(view -> showGlyphs());
+        glyphLibrary=library;
         addDrawerAction(library, 2);
+        updateGlyphCount();
     }
 
     private void addDrawerAction(MaterialButton action, int column) {
@@ -159,7 +184,42 @@ public final class WoodTypeActivity extends AppCompatActivity {
         refresh();
     }
 
-    private int slotCount() { return line == null ? WoodTypeView.CAPACITY : line.text().length(); }
+    private int slotCount() { return line == null ? capacity : line.text().length(); }
+
+    private android.widget.Spinner choice(LinearLayout root,String title,String[] items,int selected) {
+        android.widget.TextView label=new android.widget.TextView(this);
+        label.setText(title);
+        root.addView(label);
+        android.widget.Spinner list=new android.widget.Spinner(this);
+        list.setAdapter(new android.widget.ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,items));
+        list.setSelection(selected);
+        root.addView(list,new LinearLayout.LayoutParams(-1,dp(48)));
+        return list;
+    }
+
+    private void chooseFormat() {
+        if(busy || stage!=Stage.COMPOSE)return;
+        LinearLayout form=new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(23),dp(12),dp(23),dp(8));
+        int min=Math.max(1,letters.size());
+        String[] sizes=new String[WoodTypeView.CAPACITY-min+1];
+        for(int i=0;i<sizes.length;i++)sizes[i]=(min+i)+" 格";
+        android.widget.Spinner size=line==null ? choice(form,"字数",sizes,capacity-min):null;
+        android.widget.Spinner order=choice(form,"成品阅读顺序",new String[]{"竖排 · 从右往左","横排 · 从左往右"},horizontal?1:0);
+        android.widget.Spinner stock=choice(form,"纸色",new String[]{"本白宣","洒金笺","青瓷笺"},paperTone);
+        android.widget.Spinner pigment=choice(form,"墨色",new String[]{"松烟墨","朱砂","靛青"},inkTone);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
+        scroll.addView(form);
+        new MaterialAlertDialogBuilder(this).setTitle("印版与纸墨").setView(scroll)
+                .setPositiveButton("排版",(d,i)->{
+                    if(size!=null)capacity=min+size.getSelectedItemPosition();
+                    horizontal=order.getSelectedItemPosition()==1;
+                    paperTone=stock.getSelectedItemPosition();
+                    inkTone=pigment.getSelectedItemPosition();
+                    refresh();
+                }).setNegativeButton(android.R.string.cancel,null).show();
+    }
 
     private boolean canStartInking() {
         return line == null ? !letters.isEmpty() : letters.size() == slotCount();
@@ -232,6 +292,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
             Bitmap image = pad.glyph();
             try {
                 File file = CraftWorks.storePng(glyphDirectory(), "glyph", image);
+                updateGlyphCount();
                 addGlyph(new WoodGlyph(file.getName(), getString(R.string.type_handwritten_glyph), image));
                 dialog.dismiss();
             } catch (IOException error) {
@@ -241,35 +302,69 @@ public final class WoodTypeActivity extends AppCompatActivity {
         });
     }
 
+    private void updateGlyphCount() {
+        int count=CraftWorks.images(glyphDirectory()).length;
+        glyphLibrary.setText(getString(R.string.type_my_glyphs)+(count==0 ? "" : " · "+count));
+    }
+
+    private MaterialButton glyphLibrary;
+
     private void showGlyphs() {
         File[] files = CraftWorks.images(glyphDirectory());
         if (files.length == 0) {
             Toast.makeText(this, R.string.type_glyphs_empty, Toast.LENGTH_SHORT).show();
             return;
         }
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.GridView grid = new android.widget.GridView(this);
+        grid.setNumColumns(4);
+        grid.setPadding(dp(16),dp(8),dp(16),dp(8));
+        grid.setHorizontalSpacing(dp(6));
+        grid.setVerticalSpacing(dp(6));
+        grid.setStretchMode(android.widget.GridView.STRETCH_COLUMN_WIDTH);
+        grid.setAdapter(new android.widget.BaseAdapter() {
+            final android.util.LruCache<String,Bitmap> thumbs = new android.util.LruCache<>(40);
+            public int getCount(){return files.length;}
+            public File getItem(int i){return files[i];}
+            public long getItemId(int i){return i;}
+            public View getView(int i, View convert, android.view.ViewGroup parent){
+                ImageView cell=convert instanceof ImageView ? (ImageView)convert : new ImageView(parent.getContext());
+                cell.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,dp(72)));
+                cell.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                cell.setPadding(dp(7),dp(7),dp(7),dp(7));
+                cell.setBackgroundColor(0xfff4dbaf);
+                cell.setColorFilter(0xff401e11,android.graphics.PorterDuff.Mode.SRC_IN);
+                Bitmap thumb=thumbs.get(files[i].getName());
+                if(thumb==null){
+                    thumb=CraftWorks.decodeImage(files[i],128);
+                    if(thumb!=null)thumbs.put(files[i].getName(),thumb);
+                }
+                cell.setImageBitmap(thumb);
+                cell.setContentDescription(getString(R.string.type_glyph_number,i+1));
+                return cell;
+            }
+        });
+        FrameLayout wrap=new FrameLayout(this);
+        wrap.addView(grid,new FrameLayout.LayoutParams(-1,dp(Math.min(4,(files.length+3)/4)*78+16)));
+        boolean full=letters.size()>=slotCount();
         AlertDialog dialog = new MaterialAlertDialogBuilder(this).setTitle(R.string.type_my_glyphs)
-                .setView(scroll).setNegativeButton(android.R.string.cancel, null).create();
-        for (int i = 0; i < files.length; i++) {
-            File file = files[i];
-            ImageView tile = new ImageView(this);
-            tile.setImageURI(Uri.fromFile(file));
-            tile.setPadding(dp(6), dp(6), dp(6), dp(6));
-            tile.setContentDescription(getString(R.string.type_glyph_number, i + 1));
-            tile.setOnClickListener(view -> {
-                WoodGlyph glyph = readGlyph(file.getName());
-                if (glyph != null) addGlyph(glyph);
-                dialog.dismiss();
-            });
-            GridLayout.LayoutParams size = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / 4), GridLayout.spec(i % 4, 1f));
-            size.width = 0;
-            size.height = dp(64);
-            grid.addView(tile, size);
-        }
+                .setMessage(full?"选择一个字，再指定要替换的位置。":"轻点木字，放入下一格。")
+                .setView(wrap).setNegativeButton(android.R.string.cancel,null).create();
+        grid.setOnItemClickListener((parent,v,index,id)->{
+            WoodGlyph glyph=readGlyph(files[index].getName());
+            if(glyph==null) {
+                Toast.makeText(this,R.string.craft_work_read_failed,Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            if(!full){addGlyph(glyph);return;}
+            String[] slots=new String[letters.size()];
+            for(int i=0;i<slots.length;i++)slots[i]="第 "+(i+1)+" 字  ·  "+letters.get(i).label();
+            new MaterialAlertDialogBuilder(this).setTitle("替换哪一字？").setItems(slots,(d,i)->{
+                letters.set(i,glyph);
+                CraftFeedback.play(binding.printingBench,CraftFeedback.WOOD);
+                refresh();
+            }).setNegativeButton(android.R.string.cancel,null).show();
+        });
         dialog.show();
     }
 
@@ -303,9 +398,9 @@ public final class WoodTypeActivity extends AppCompatActivity {
             case INK -> {
                 if (hasInk) animate(Stage.COVERED, 1550);
             }
-            case COVERED -> animate(Stage.RESULT, 1050);
+            case COVERED -> animate(Stage.RESULT, 1600);
             case RESULT -> CraftWorks.chooseDestination(this, () -> save(null),
-                    () -> saveDocument.launch(getString(R.string.type_export_name)));
+                    () -> saveDocument.launch(getString(R.string.type_export_name)),poster::choose);
         }
     }
 
@@ -406,13 +501,14 @@ public final class WoodTypeActivity extends AppCompatActivity {
     }
 
     private void animate(Stage next, long duration, float from) {
-        CraftFeedback.play(binding.printingBench, CraftFeedback.PAPER);
+        CraftFeedback.play(binding.printingBench, next==Stage.RESULT ? CraftFeedback.ROLL : CraftFeedback.PAPER);
         stage = next;
         busy = true;
         refresh();
         redraw(from);
         animation = new CraftMotion(binding.printingBench, duration,
                 t -> redraw(from + (1 - from) * CraftMotion.ease(t)), () -> {
+            if(next==Stage.RESULT) CraftFeedback.play(binding.printingBench,CraftFeedback.BLOOM);
             animation = null;
             busy = false;
             refresh();
@@ -422,6 +518,8 @@ public final class WoodTypeActivity extends AppCompatActivity {
     private void refresh() {
         if (!busy && stage == Stage.RESULT) Passport.earn(this, Passport.Stamp.TYPE);
         boolean composing = stage == Stage.COMPOSE;
+        formatMenu.setVisible(composing);
+        formatMenu.setEnabled(!busy);
         lineMenu.setVisible(composing || stage == Stage.RESULT);
         lineMenu.setEnabled(!busy);
         lineMenu.setTitle(composing ? R.string.type_choose_line : R.string.type_seal_title);
@@ -429,7 +527,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
         for (int i = 0; i < binding.typeDrawer.getChildCount(); i++) {
             View key = binding.typeDrawer.getChildAt(i);
             key.setVisibility(i < DRAWER.length() && line != null ? View.GONE : View.VISIBLE);
-            key.setEnabled(letters.size() < slotCount());
+            key.setEnabled(key == glyphLibrary || letters.size() < slotCount());
         }
         binding.typeSecondary.setVisibility(stage == Stage.COVERED ? View.GONE : View.VISIBLE);
         binding.typeEdit.setVisibility(stage == Stage.INK || stage == Stage.RESULT ? View.VISIBLE : View.GONE);
@@ -441,7 +539,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
         switch (stage) {
             case COMPOSE -> {
                 if (line == null) {
-                    binding.typePhase.setText(R.string.type_phase_compose);
+                    binding.typePhase.setText(horizontal?"横排木字":"竖排木字");
                     binding.typeHint.setText(getString(R.string.type_compose_hint, letters.size(), slotCount()));
                 } else {
                     binding.typePhase.setText(getString(R.string.type_line_card_title, line.title()));
@@ -455,7 +553,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
             }
             case INK -> {
                 binding.typePhase.setText(R.string.type_phase_ink);
-                binding.typeHint.setText(line == null ? R.string.type_ink_hint : R.string.type_line_ink);
+                binding.typeHint.setText(R.string.type_ink_hint);
                 binding.typeAdvance.setText(R.string.type_press);
                 binding.typeSecondary.setText(R.string.type_even_ink);
             }
@@ -466,7 +564,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
             }
             case RESULT -> {
                 binding.typePhase.setText(R.string.type_phase_result);
-                binding.typeHint.setText(line == null ? R.string.type_result_hint : R.string.type_line_result);
+                binding.typeHint.setText((horizontal?"从左往右读。":"从右列往左读。")+"点「落款」盖印，拖动印章可调整位置。");
                 binding.typeAdvance.setText(R.string.type_save);
                 binding.typeSecondary.setText(R.string.type_ink_again);
             }
@@ -475,7 +573,8 @@ public final class WoodTypeActivity extends AppCompatActivity {
     }
 
     private void redraw(float progress) {
-        binding.printingBench.show(stage, letters, ink, progress, line == null ? 0 : slotCount());
+        binding.printingBench.format(horizontal,paperTone,inkTone);
+        binding.printingBench.show(stage,letters,ink,progress,slotCount());
     }
 
     private void save(Uri uri) {
@@ -506,6 +605,12 @@ public final class WoodTypeActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         ArrayList<String> keys = new ArrayList<>();
         for (WoodGlyph glyph : letters) keys.add(glyph.key());
+        state.putInt("capacity",capacity);
+        state.putBoolean("horizontal",horizontal);
+        state.putInt("paperTone",paperTone);
+        state.putInt("inkTone",inkTone);
+        state.putFloat("sealX",binding.printingBench.sealX);
+        state.putFloat("sealY",binding.printingBench.sealY);
         state.putStringArrayList("typeGlyphKeys", keys);
         if (line != null) state.putString("typeLine", line.id());
         state.putString("typeStage", stage.name());

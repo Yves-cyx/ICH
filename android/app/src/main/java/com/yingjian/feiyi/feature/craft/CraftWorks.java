@@ -67,19 +67,25 @@ public final class CraftWorks {
 
     private CraftWorks() {}
 
-    static void chooseDestination(Context context, Runnable store, Runnable export) {
-        CharSequence[] choices = {context.getText(R.string.craft_store_work), context.getText(R.string.craft_export_png)};
+    static void chooseDestination(Context context, Runnable store, Runnable export, Runnable poster) {
+        CharSequence[] choices = {context.getText(R.string.craft_store_work), context.getText(R.string.craft_export_png),"导出场景海报"};
         new MaterialAlertDialogBuilder(context).setTitle(R.string.craft_save_work)
                 .setItems(choices, (dialog, index) -> {
                     if (index == 0) store.run();
-                    else export.run();
+                    else if(index==1)export.run();
+                    else poster.run();
                 }).show();
     }
 
     static boolean write(Context context, Kind kind, Uri export, Bitmap image) {
         try {
             if (export == null) {
-                storePng(directory(context), kind.key, image);
+                File saved = storePng(directory(context), kind.key, image);
+                if (context instanceof android.app.Activity owner) {
+                    String date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(saved.lastModified()));
+                    SavedWork work = new SavedWork(saved, context.getString(kind.title), date);
+                    owner.runOnUiThread(() -> LanternGallery.show(owner, work));
+                }
                 return true;
             }
             try (OutputStream output = context.getContentResolver().openOutputStream(export, "w")) {
@@ -116,6 +122,13 @@ public final class CraftWorks {
 
     private static File directory(Context context) {
         return new File(context.getFilesDir(), "craft-works");
+    }
+
+    /** Profile needs only the count. Avoid building a list of personal works or decoding thumbnails. */
+    public static int savedCount(Context context) {
+        String[] names = directory(context).list((dir,name) ->
+                name.endsWith(".png") && new File(dir,name).isFile());
+        return names == null ? 0 : names.length;
     }
 
     public static SavedWork[] listSaved(Context context) {
@@ -193,6 +206,10 @@ public final class CraftWorks {
             return;
         }
         String[] labels = Arrays.stream(works).map(SavedWork::label).toArray(String[]::new);
-        chooser.setItems(labels, (dialog, index) -> showPreview(context, works[index], null)).show();
+        chooser.setItems(labels, (dialog, index) -> {
+            SavedWork work = works[index];
+            if(context instanceof CraftWorkshopActivity page) LanternGallery.show(page, work);
+            else showPreview(context, work, null);
+        }).show();
     }
 }

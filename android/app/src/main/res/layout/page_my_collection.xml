@@ -12,6 +12,17 @@
             style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
             android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/my_cloud" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
+    <LinearLayout android:id="@+id/work_tools" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center_vertical" android:visibility="gone">
+        <TextView android:id="@+id/work_total" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textAppearance="@style/Feiyi.Copy"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/work_kind"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="48dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/work_order"
+            style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="48dp" />
+    </LinearLayout>
     <TextView android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="14dp" android:textAppearance="@style/Feiyi.Copy" />
     <com.google.android.material.button.MaterialButton android:id="@+id/action"

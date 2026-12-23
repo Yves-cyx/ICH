@@ -1,0 +1,62 @@
+<resources>
+    <color name="study_paper">#F7EFE3</color>
+    <color name="study_ink">#123536</color>
+    <color name="study_caption">#554C40</color>
+    <style name="StudyAvatar"><item name="cornerSize">50%</item></style>
+    <style name="StudyCaption">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/study_caption</item>
+    </style>
+    <style name="StudyStat">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">65dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:textColor">@color/study_ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">serif</item>
+    </style>
+    <style name="StudyLink">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+    <style name="StudyTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">45dp</item>
+        <item name="android:drawableEnd">@drawable/ic_study_go</item>
+        <item name="android:textColor">@color/study_ink</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+    <style name="StudyRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:paddingStart">3dp</item>
+        <item name="android:paddingEnd">3dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textColor">@color/study_ink</item>
+        <item name="android:drawableEnd">@drawable/ic_study_chevron</item>
+        <item name="android:drawablePadding">14dp</item>
+    </style>
+    <style name="StudyDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">41dp</item>
+        <item name="android:background">#389F7F4F</item>
+    </style>
+</resources>

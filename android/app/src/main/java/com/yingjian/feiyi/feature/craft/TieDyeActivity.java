@@ -24,13 +24,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class TieDyeActivity extends AppCompatActivity {
-    private static final int MAX_KNOTS = 5;
-    private static final float MIN_SPACING = .125f;
+    @Override public void finish() {
+        super.finish();
+        overridePendingTransition(com.yingjian.feiyi.R.anim.craft_return,
+                com.yingjian.feiyi.R.anim.craft_depart);
+    }
+
+    private int tension=1;
+    private static final float MIN_SPACING = .105f;
 
     private enum Stage { BIND, DIP, UNTIE, OPEN }
 
     private final ArrayList<DyeCloth.Knot> knots = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final WorkshopPoster poster = new WorkshopPoster(this,CraftWorks.Kind.DYE,R.id.fabric);
     private final ActivityResultLauncher<String> saveDocument = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("image/png"), uri -> {
                 if (uri != null) save(uri);
@@ -39,7 +46,11 @@ public final class TieDyeActivity extends AppCompatActivity {
     private ActivityTieDyeBinding binding;
     private Stage stage = Stage.BIND;
     private Bitmap dyed;
-    private int tied;
+    // These two fields are confined to the single rendering worker.
+    private Bitmap fullBath;
+    private List<DyeCloth.Knot> fullPattern;
+    private boolean automaticDip;
+    private final java.util.BitSet tied=new java.util.BitSet();
     private float immersion;
     private int releasingKnot = -1;
     private float release = 1f;
@@ -68,6 +79,8 @@ public final class TieDyeActivity extends AppCompatActivity {
         binding.ties.check(wide ? R.id.dye_tie_wide : R.id.dye_tie_small);
         binding.ties.setOnCheckedChangeListener((group, checkedId) -> wide = checkedId == R.id.dye_tie_wide);
         binding.fabric.setListener(this::touchCloth);
+        binding.fabric.onRemove = this::removeKnot;
+        binding.tension.setOnClickListener(v->{tension=(tension+1)%3;refresh();});
         binding.fabric.setDipListener((depth, finished) -> {
             if (stage != Stage.DIP || busy) return;
             if (deepest < .12f && depth >= .12f) CraftFeedback.play(binding.fabric, CraftFeedback.WATER);
@@ -88,12 +101,13 @@ public final class TieDyeActivity extends AppCompatActivity {
             if (stage == Stage.OPEN) {
                 knots.clear();
                 dyed = null;
-                tied = 0;
+                tied.clear();
                 immersion = gathered = deepest = 0f;
                 stage = Stage.BIND;
             } else if (stage == Stage.BIND && !knots.isEmpty()) {
-                knots.remove(knots.size() - 1);
-                tied = (1 << knots.size()) - 1;
+                removeKnot(knots.size()-1);
+            } else if(stage==Stage.UNTIE && !busy) {
+                untieAll();
             }
             refresh();
         });
@@ -102,18 +116,31 @@ public final class TieDyeActivity extends AppCompatActivity {
             switch (stage) {
                 case BIND -> startDye();
                 case DIP -> {
+                    automaticDip = true;
                     busy = true;
                     refresh();
                     CraftFeedback.play(binding.fabric, CraftFeedback.WATER);
-                    animate(2500, t -> deepest = immersion = Math.min(1, t * 2f), this::liftCloth);
+                    animate(2500, t -> deepest = immersion = Math.min(1, t * 2f), () -> {
+                        // A complete dip includes a soak, even if the device dropped animation frames.
+                        binding.fabric.exposure.soak(1f, 3.5f);
+                        liftCloth();
+                    });
                 }
-                case UNTIE -> untie(Integer.numberOfTrailingZeros(tied));
+                case UNTIE -> untie(tied.nextSetBit(0));
                 case OPEN -> CraftWorks.chooseDestination(this, () -> save(null),
-                        () -> saveDocument.launch("遗境智游-扎染.png"));
+                        () -> saveDocument.launch("遗境智游-扎染.png"),poster::choose);
                 default -> { }
             }
         });
-        if (stage == Stage.DIP) startDye();
+        if(state!=null && !state.containsKey("dyeBits")) tied.set(0,knots.size());
+        if (stage == Stage.DIP && deepest >= .22f) {
+            gathered = 1;
+            immersion = state.getFloat("dyeImmersion", 0);
+            liftCloth();
+        } else if (stage == Stage.DIP) {
+            binding.fabric.exposure.restore(null);
+            startDye();
+        }
         else if (stage != Stage.BIND) prepareCloth(false);
         refresh();
     }
@@ -132,6 +159,13 @@ public final class TieDyeActivity extends AppCompatActivity {
                 .show();
     }
 
+    private void removeKnot(int index) {
+        if(busy || stage!=Stage.BIND || index<0 || index>=knots.size())return;
+        knots.remove(index);
+        tied.clear(knots.size());
+        refresh();
+    }
+
     private void touchCloth(int knotIndex, float x, float y) {
         if (busy) return;
         if (stage == Stage.UNTIE) {
@@ -140,10 +174,6 @@ public final class TieDyeActivity extends AppCompatActivity {
         }
         if (stage != Stage.BIND) return;
         if (x < 0f || x > 1f || y < 0f || y > 1f) return;
-        if (knotIndex < 0 && knots.size() >= MAX_KNOTS) {
-            binding.instructions.setText(R.string.dye_limit);
-            return;
-        }
         float newX = Math.max(DyeCloth.KNOT_MARGIN, Math.min(1f - DyeCloth.KNOT_MARGIN, x));
         float newY = Math.max(DyeCloth.KNOT_MARGIN, Math.min(1f - DyeCloth.KNOT_MARGIN, y));
         for (int i = 0; i < knots.size(); i++) {
@@ -156,11 +186,12 @@ public final class TieDyeActivity extends AppCompatActivity {
         }
         if (knotIndex >= 0) {
             DyeCloth.Knot existing = knots.get(knotIndex);
-            knots.set(knotIndex, new DyeCloth.Knot(newX, newY, existing.wide()));
+            if(binding.fabric.movedKnot) knots.set(knotIndex,new DyeCloth.Knot(newX,newY,existing.wide(),existing.tension()));
+            else knots.set(knotIndex,new DyeCloth.Knot(existing.x(),existing.y(),wide,tension));
         } else {
-            CraftFeedback.play(binding.fabric, CraftFeedback.PAPER);
-            knots.add(new DyeCloth.Knot(newX, newY, wide));
-            tied |= 1 << (knots.size() - 1);
+            CraftFeedback.play(binding.fabric, CraftFeedback.KNOT);
+            knots.add(new DyeCloth.Knot(newX, newY, wide, tension));
+            tied.set(knots.size()-1);
         }
         refresh();
     }
@@ -168,6 +199,13 @@ public final class TieDyeActivity extends AppCompatActivity {
     private void startDye() {
         if (knots.isEmpty()) return;
         stage = Stage.DIP;
+        automaticDip = false;
+        List<DyeCloth.Knot> tiedPattern = new ArrayList<>(knots);
+        DyeCloth cloth = binding.fabric.clothMaterial();
+        worker.execute(() -> {
+            fullPattern = tiedPattern;
+            fullBath = cloth.render(tiedPattern);
+        });
         busy = true;
         immersion = deepest = gathered = 0f;
         refresh();
@@ -175,7 +213,7 @@ public final class TieDyeActivity extends AppCompatActivity {
     }
 
     private void liftCloth() {
-        CraftFeedback.play(binding.fabric, CraftFeedback.WATER);
+        CraftFeedback.play(binding.fabric, CraftFeedback.LIFT);
         float from = immersion;
         busy = true;
         refresh();
@@ -190,8 +228,12 @@ public final class TieDyeActivity extends AppCompatActivity {
         DyeExposure exposure = new DyeExposure();
         exposure.restore(binding.fabric.exposure.snapshot());
         float depth = deepest;
+        boolean complete = automaticDip && depth>=1;
         worker.execute(() -> {
-            Bitmap rendered = material.render(pattern, depth, exposure);
+            Bitmap rendered = complete && fullBath!=null && pattern.equals(fullPattern)
+                    ? fullBath : material.render(pattern, depth, exposure);
+            fullBath=null;
+            fullPattern=null;
             runOnUiThread(() -> {
                 if (!alive) return;
                 dyed = rendered;
@@ -208,17 +250,52 @@ public final class TieDyeActivity extends AppCompatActivity {
         });
     }
 
-    private void untie(int index) {
-        if (busy || index < 0 || index >= knots.size() || (tied & (1 << index)) == 0) return;
-        CraftFeedback.play(binding.fabric, CraftFeedback.PAPER);
-        releasingKnot = index;
-        release = 0f;
-        tied &= ~(1 << index);
-        if (tied == 0) stage = Stage.OPEN;
+    private void untieAll() {
+        int count = tied.cardinality();
+        if (count <= 1) {
+            untie(tied.nextSetBit(0));
+            return;
+        }
+        // Play the knots in tying order. Leave the last knot for the normal opening.
+        int[] order = new int[count];
+        int at = 0;
+        for (int k = tied.nextSetBit(0); k >= 0; k = tied.nextSetBit(k + 1)) {
+            order[at++] = k;
+        }
         busy = true;
         refresh();
-        animate(tied == 0 ? 960 : 680, value -> release = value, () -> {
+        int[] next = {0};
+        animate(Math.min(2600L, (count - 1) * 390L), value -> {
+            float position = value * (count - 1);
+            int active = Math.min(count - 2, (int) position);
+            if (next[0] <= active) {
+                while (next[0] <= active) {
+                    releasingKnot = order[next[0]++];
+                    tied.clear(releasingKnot);
+                }
+                binding.instructions.setText(getString(R.string.dye_untying, tied.cardinality()));
+                CraftFeedback.play(binding.fabric, CraftFeedback.KNOT);
+            }
+            release = position - active;
+        }, () -> {
             releasingKnot = -1;
+            busy = false;
+            untie(order[count - 1]);
+        });
+    }
+
+    private void untie(int index) {
+        if (busy || index < 0 || index >= knots.size() || !tied.get(index)) return;
+        CraftFeedback.play(binding.fabric, CraftFeedback.KNOT);
+        releasingKnot = index;
+        release = 0f;
+        tied.clear(index);
+        if (tied.isEmpty()) stage = Stage.OPEN;
+        busy = true;
+        refresh();
+        animate(tied.isEmpty() ? 2020 : 680, value -> release = value, () -> {
+            releasingKnot = -1;
+            if (tied.isEmpty()) CraftFeedback.play(binding.fabric,CraftFeedback.BLOOM);
             busy = false;
         });
     }
@@ -240,14 +317,15 @@ public final class TieDyeActivity extends AppCompatActivity {
 
     private void refresh() {
         if (!busy && stage == Stage.OPEN) Passport.earn(this, Passport.Stamp.DYE);
-        binding.ties.setVisibility(stage == Stage.BIND ? View.VISIBLE : View.INVISIBLE);
-        binding.secondary.setVisibility(stage == Stage.BIND || stage == Stage.OPEN ? View.VISIBLE : View.INVISIBLE);
-        binding.secondary.setText(stage == Stage.OPEN ? R.string.dye_restart : R.string.dye_undo);
+        binding.knotSettings.setVisibility(stage == Stage.BIND ? View.VISIBLE : View.GONE);
+        binding.tension.setText(tension==0?"松结":tension==1?"适中":"紧结");
+        binding.secondary.setVisibility(stage==Stage.DIP ? View.GONE:View.VISIBLE);
+        binding.secondary.setText(stage == Stage.OPEN ? R.string.dye_restart : stage==Stage.UNTIE ? R.string.dye_all : R.string.dye_undo);
         binding.secondary.setEnabled(!busy && !knots.isEmpty());
         switch (stage) {
             case BIND -> {
                 binding.phase.setText(R.string.dye_phase_bind);
-                binding.instructions.setText(getString(R.string.dye_bind_hint, knots.size(), MAX_KNOTS));
+                binding.instructions.setText(getString(R.string.dye_bind_hint, knots.size()));
                 binding.advance.setText(R.string.dye_dip);
             }
             case DIP -> {
@@ -257,7 +335,7 @@ public final class TieDyeActivity extends AppCompatActivity {
             }
             case UNTIE -> {
                 binding.phase.setText(R.string.dye_phase_untie);
-                binding.instructions.setText(getString(R.string.dye_untie_hint, Integer.bitCount(tied)));
+                binding.instructions.setText(getString(R.string.dye_untie_hint, tied.cardinality()));
                 binding.advance.setText(R.string.dye_untie_next);
             }
             case OPEN -> {
@@ -282,8 +360,13 @@ public final class TieDyeActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("dyeStage", stage.name());
-        state.putInt("dyeTied", tied);
+        state.putLongArray("dyeBits", tied.toLongArray());
+        state.putInt("tension",tension);
+        int[] tensions=new int[knots.size()];
+        for(int i=0;i<knots.size();i++)tensions[i]=knots.get(i).tension();
+        state.putIntArray("tensions",tensions);
         state.putFloat("dyeDepth", deepest);
+        state.putFloat("dyeImmersion", immersion);
         state.putFloatArray("dyeExposure", binding.fabric.exposure.snapshot());
         state.putBoolean("dyeWide", wide);
         float[] points = new float[knots.size() * 3];
@@ -298,14 +381,17 @@ public final class TieDyeActivity extends AppCompatActivity {
 
     private void restore(Bundle state) {
         stage = Stage.valueOf(state.getString("dyeStage", Stage.BIND.name()));
-        tied = state.getInt("dyeTied");
+        long[] bits=state.getLongArray("dyeBits");
+        if(bits!=null)tied.or(java.util.BitSet.valueOf(bits));
+        tension=state.getInt("tension",1);
+        int[] tensions=state.getIntArray("tensions");
         deepest = state.getFloat("dyeDepth", 1f);
         binding.fabric.exposure.restore(state.getFloatArray("dyeExposure"));
         wide = state.getBoolean("dyeWide");
         float[] points = state.getFloatArray("dyeKnots");
         if (points == null) return;
         for (int i = 0; i < points.length; i += 3) {
-            knots.add(new DyeCloth.Knot(points[i], points[i + 1], points[i + 2] == 1f));
+            knots.add(new DyeCloth.Knot(points[i], points[i + 1], points[i + 2] == 1f,tensions==null?1:tensions[i/3]));
         }
     }
 

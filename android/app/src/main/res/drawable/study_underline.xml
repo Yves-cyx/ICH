@@ -1,0 +1,7 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="bottom|center_horizontal" android:bottom="5dp">
+        <vector android:width="44dp" android:height="7dp" android:viewportWidth="44" android:viewportHeight="7">
+            <path android:fillColor="@color/study_ink" android:pathData="M0,0 Q19,6 44,0 Q25,8 0,0 M20,3.3 a1.9,1.9 0,1 0,3.8 0 a1.9,1.9 0,1 0,-3.8 0"/>
+        </vector>
+    </item>
+</layer-list>
