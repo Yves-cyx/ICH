@@ -1,0 +1,66 @@
+<resources>
+    <string name="explore_heading">非遗体验</string>
+    <string name="explore_waterfall">花果山·水帘洞</string>
+    <string name="explore_waterfall_compact">花果山\n水帘洞</string>
+    <string name="explore_gallery_compact">3D\n展馆</string>
+    <string name="explore_create_compact">皮影\n创作</string>
+    <string name="explore_genre">手势皮影戏</string>
+    <string name="explore_action">登台开演</string>
+    <string name="explore_play">水帘洞手势戏</string>
+    <string name="explore_create">皮影创作</string>
+    <string name="explore_stage">灯影戏台</string>
+    <string name="explore_stage_hint">点灯看影偶</string>
+    <string name="explore_studio">皮影工坊</string>
+    <string name="explore_all">全部工坊</string>
+    <string name="explore_paper">剪纸</string>
+    <string name="explore_dye">扎染</string>
+    <string name="explore_try_dye">体验扎染</string>
+    <string name="explore_type">木活字</string>
+
+    <style name="ExploreCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">14dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/catalog_card</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="ExploreFeature" parent="ExploreCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">98dp</item>
+    </style>
+    <style name="ExploreCaption" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="ExploreFeatureTitle" parent="ExploreCaption">
+        <item name="android:layout_gravity">start|center_vertical</item>
+        <item name="android:layout_marginStart">13dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:drawableBottom">@drawable/ic_explore_arrow</item>
+        <item name="android:drawablePadding">10dp</item>
+    </style>
+    <dimen name="explore_craft_art_height">85dp</dimen>
+    <style name="ExploreCraftImage" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/explore_craft_art_height</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">centerCrop</item>
+    </style>
+    <style name="ExploreCraftLabel" parent="ExploreCaption">
+        <item name="android:layout_marginTop">@dimen/explore_craft_art_height</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.07</item>
+    </style>
+</resources>

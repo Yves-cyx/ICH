@@ -1,0 +1,55 @@
+<resources>
+    <color name="edition_paper">#F9F8F3</color>
+    <color name="edition_ink">#292B26</color>
+    <color name="edition_quiet">#6C6C61</color>
+    <color name="edition_origin">#665F54</color>
+    <color name="edition_accent">#9C4231</color>
+    <color name="edition_neutral">#EAE7DD</color>
+    <string name="edition_search">搜索图鉴</string>
+    <string name="edition_options">展陈与筛选</string>
+    <string name="edition_close">收起搜索</string>
+    <string name="edition_brand">遗境\n智游</string>
+    <string name="edition_total">%1$d 项</string>
+    <string name="edition_all">全部</string>
+    <string name="edition_craft">工艺</string>
+    <string name="edition_stage">表演</string>
+    <string name="edition_music">音乐</string>
+    <string name="edition_interactive">只看可体验的项目</string>
+    <string name="edition_switch">切换排版</string>
+    <string name="edition_refresh">更新图鉴</string>
+    <string name="edition_ready">已更新，共 %1$d 项</string>
+    <string name="edition_restore">查看全部</string>
+    <string name="edition_stamp_desc">遗境智游</string>
+    <style name="EditionIcon" parent="">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <style name="EditionCategory" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textColor">@color/edition_text</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/edition_dot</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <string name="edition_credits">影像与出处</string>
+    <string name="edition_photo_credits"><![CDATA[
+        <p>云锦、昆曲、古琴封面使用下列原图，按版面裁切展示。各图保留原许可。</p>
+        <p><a href="https://commons.wikimedia.org/wiki/File:Nanjing_Brocade_Loom.jpg">南京云锦织机</a><br>KongFu Wang · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></p>
+        <p><a href="https://commons.wikimedia.org/wiki/File:昆曲091015.jpg">昆曲091015</a><br>爱尔 · <a href="https://creativecommons.org/licenses/by/2.5/cn/">CC BY 2.5 中国大陆</a></p>
+        <p><a href="https://www.metmuseum.org/art/collection/search/503523">明代潞王制古琴</a><br>The Metropolitan Museum of Art, New York · DP302703 · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p>
+        <p><a href="https://commons.wikimedia.org/wiki/File%3A%27Man_%28official%29%27%2C_19th_century%2C_shadow_puppet_from_Shaanxi_Province%2C_Lin_Liu-Hsin_Museum.JPG">文官</a> 与 <a href="https://commons.wikimedia.org/wiki/File%3A%27Young_Lady%27%2C_19th_century%2C_shadow_puppet_from_Shaanxi_Province%2C_Lin_Liu-Hsin_Museum.JPG">年轻女子</a><br>十九世纪陕西皮影 · 林柳新纪念偶戏博物馆，Hiart 摄 · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>。书生和花旦为演出角色，应用按选色模拟灯影。武生取材自 <a href="https://www.metmuseum.org/art/collection/search/60988">大都会艺术博物馆武将皮影</a>。</p>
+        <p>其余图鉴影像见各条目文末资料出处。剪纸配图为工艺示意。器物展馆的藏品来源见展品介绍。</p>
+        <p>非遗体验、个人页的背景和装饰印纹为 AI 辅助生成的场景示意。</p>
+    ]]></string>
+</resources>

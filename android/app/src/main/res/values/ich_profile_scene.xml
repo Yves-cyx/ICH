@@ -1,0 +1,40 @@
+<resources>
+    <string name="ich_profile_works">作品</string>
+    <string name="ich_profile_unfold">展开纹样</string>
+    <string name="ich_profile_fold">看书案</string>
+    <string name="ich_profile_unfold_vertical">展\n开\n纹\n样</string>
+    <string name="ich_profile_fold_vertical">看\n书\n案</string>
+
+    <style name="ich_profile_avatar_shape" parent="">
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="ich_profile_header_link" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">54dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/ich_header_action</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:gravity">center</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="ich_profile_tool" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:gravity">center</item>
+        <item name="android:focusable">true</item>
+        <item name="android:drawableTint">@color/ich_ink</item>
+        <item name="android:drawablePadding">7dp</item>
+        <item name="android:textColor">@color/ich_ink</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.055</item>
+    </style>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <style name="IchThumb" parent="">
+        <item name="android:layout_width">51dp</item>
+        <item name="android:layout_height">51dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">centerCrop</item>
+        <item name="shapeAppearanceOverlay">@style/ich_explore_circle</item>
+    </style>
+    <style name="IchChoice" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">20dp</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:letterSpacing">0.055</item>
+        <item name="android:textColor">@color/ich_ink</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:drawableEnd">@drawable/ich_profile_link</item>
+    </style>
+</resources>

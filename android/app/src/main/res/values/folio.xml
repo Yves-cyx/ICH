@@ -1,0 +1,97 @@
+<resources>
+    <color name="folio_paper">#F6E9DA</color>
+    <color name="folio_ink">#391F11</color>
+    <color name="folio_red">#A83312</color>
+    <color name="folio_profile">#102E30</color>
+    <color name="folio_rule">#2664442D</color>
+    <!-- Apply only to the host's dialogs. Other activities keep their own theme and controls. -->
+    <style name="FolioDialogs" parent="">
+        <item name="materialAlertDialogTheme">@style/FolioDialogTheme</item>
+    </style>
+    <style name="FolioDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/FolioDialogSurface</item>
+        <item name="colorSurfaceContainerHigh">@color/edition_paper</item>
+        <item name="colorOnSurface">@color/edition_ink</item>
+        <item name="colorOnSurfaceVariant">@color/ich_muted</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/FolioDialogTitle</item>
+    </style>
+    <style name="FolioDialogSurface" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@color/edition_paper</item>
+    </style>
+    <style name="FolioDialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:letterSpacing">0.065</item>
+        <item name="android:textColor">@color/edition_ink</item>
+    </style>
+    <string name="folio_all">全部</string>
+    <string name="folio_experience">非遗体验</string>
+    <string name="folio_performance">手势皮影戏</string>
+    <string name="folio_title">指尖戏台</string>
+    <string name="folio_play">花果山 · 水帘洞</string>
+    <string name="folio_enter">入戏</string>
+    <string name="folio_hero">进入手势皮影戏，花果山 · 水帘洞</string>
+    <string name="folio_exhibits">器物展馆</string>
+    <string name="folio_workshop">手作工坊</string>
+    <string name="folio_instructions">扎染工序说明</string>
+    <string name="folio_stamps">我的印谱</string>
+    <string name="folio_history">已探索</string>
+    <string name="folio_favorites">收藏</string>
+    <string name="folio_pieces">作品</string>
+    <style name="FolioLink" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/folio_ink</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:letterSpacing">0.055</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="FolioPortal" parent="FolioLink">
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">bottom|center_horizontal</item>
+        <item name="android:focusable">true</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:stateListAnimator">@animator/folio_press</item>
+    </style>
+    <string name="folio_history_empty">还没有足迹，去图鉴看看</string>
+    <string name="folio_stamps_count">探索护照，已收集 %1$d 枚印章</string>
+    <string name="folio_history_page">探索足迹</string>
+    <style name="ProfileStat" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="ProfileNumber" parent="FolioLink">
+        <item name="android:fontFamily">@font/ich_numbers</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:gravity">center</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:textColor">@color/edition_ink</item>
+    </style>
+    <style name="ProfileLabel" parent="FolioLink">
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:textColor">@color/folio_profile</item>
+    </style>
+    <style name="ProfileTitle" parent="FolioLink">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/folio_profile</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:drawableEnd">@drawable/folio_more</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+    <string name="folio_login_note">登录后，可同步收藏和上传工坊作品。</string>
+    <string name="folio_register_note">账号为 3 至 24 位字母、数字或下划线，密码至少 8 位。</string>
+    <string name="folio_detail_guide">问小影 · 了解这项非遗</string>
+    <string name="folio_view_dye">近看布纹</string>
+</resources>

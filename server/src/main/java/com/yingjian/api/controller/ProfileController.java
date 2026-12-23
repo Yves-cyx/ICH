@@ -17,11 +17,13 @@ public class ProfileController {
     public ProfileController(MemberService members) { this.members = members; }
 
     @GetMapping
+    @Operation(operationId = "getMyProfile", summary = "读取个人资料")
     Envelope<Profile> get(@AuthenticationPrincipal Jwt jwt) {
         return Envelope.ok(members.profile(Long.parseLong(jwt.getSubject())));
     }
 
     @PutMapping
+    @Operation(operationId = "updateMyProfile", summary = "编辑昵称与简介")
     Envelope<Profile> update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileInput input) {
         return Envelope.ok(members.update(Long.parseLong(jwt.getSubject()), input));
     }

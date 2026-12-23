@@ -53,22 +53,43 @@ def register():
 
 api_paths = call("GET", "/v3/api-docs")["paths"]
 assert "/api/works/{id}" in api_paths
-for endpoint in ("/api/heritage", "/api/me/favorites"):
+chat = "/api/ai/chat"
+assert {"bearerAuth": []} in api_paths[chat]["post"]["security"]
+call("POST", chat, {}, status=401)
+recommend = "/api/ai/interest-recommendation"
+assert {"bearerAuth": []} in api_paths[recommend]["post"]["security"]
+call("POST", recommend, {}, status=401)
+for endpoint in ("/api/heritage", "/api/me/favorites", "/api/craft-works"):
     assert "X-Total-Count" in api_paths[endpoint]["get"]["responses"]["200"]["headers"]
 assert {"put", "delete"} <= api_paths["/api/me/favorites/{heritageId}"].keys()
 entries = call("GET", "/api/heritage")["data"]
-assert len(entries) >= 56, len(entries)
+assert len(entries) >= 59, len(entries)
 assert call("GET", "/api/heritage/" + str(entries[0]["id"]))["data"]["description"]
 by_id = {entry["id"]: entry for entry in entries}
 assert by_id[1]["features"] and by_id[1]["background"]
 assert any(e["type"] == "stage" for e in by_id[1]["experiences"])
 assert any(e["type"] == "viewer" and e["assetId"] == "shadow-figure" for e in by_id[1]["experiences"])
-assert by_id[7]["sources"] and by_id[7]["sources"][0]["url"].startswith("https://")
+for entry_id, kind, asset in (
+    (3, "drawing", "paper_cut"),
+    (5, "viewer", "kangxi-blue-white-vase"),
+    (6, "viewer", "met-prince-lu-guqin"),
+    (25, "viewer", "fitzwilliam-cloisonne-censer"),
+    (57, "drawing", "tie_dye"),
+    (58, "drawing", "wood_type"),
+    (59, "viewer", "qianlong-carved-lacquer-box"),
+):
+    detail = call("GET", f"/api/heritage/{entry_id}")["data"]
+    link = {"type": kind, "assetId": asset}
+    assert link in by_id[entry_id]["experiences"] and link in detail["experiences"], (entry_id, asset)
+assert by_id[59]["artKey"] == "carved_lacquer" and by_id[59].get("coverUrl") is None
+for heritage_id in range(1, 60):
+    sources = by_id[heritage_id]["sources"]
+    assert sources and all(s["url"].startswith("https://") and s["title"] for s in sources), heritage_id
 cover_url = by_id[7]["coverUrl"]
 assert cover_url and cover_url.startswith("/images/heritage/"), cover_url
 with urllib.request.urlopen(urllib.parse.urljoin(base + "/", cover_url), timeout=8) as cover:
     assert cover.status == 200 and cover.headers.get_content_type() == "image/jpeg"
-    assert cover.read(3) == b"\xff\xd8\xff"
+    assert cover.read().startswith(b"\xff\xd8\xff")
 call("GET", "/images/heritage/does-not-exist.jpg", status=404)
 
 # 搜索覆盖三个字段，分页须保留原有数组结构。
@@ -97,6 +118,17 @@ call("GET", "/api/me", status=401)
 assert call("GET", "/api/me", token="invalid", status=401)["code"] == 401
 token, username, password = register()
 other, _, _ = register()
+# Exercise validation before a provider can be contacted.
+question = {"role": "user", "content": "什么是皮影戏？"}
+answer = {"role": "assistant", "content": "一种传统戏剧"}
+for invalid in ([], [answer], [question, answer], [question, question, question],
+                [{"role": "user", "content": " "}], [question, answer] * 7 + [question]):
+    call("POST", chat, {"messages": invalid}, token, status=400)
+if os.getenv("SMOKE_CHAT_UNCONFIGURED") == "1":
+    call("POST", chat, {"messages": [question]}, token, status=503)
+
+# Reject invalid requests before any external recommendation provider is called.
+call("POST", recommend, {"primary": "ART", "favoriteIds": [], "venues": []}, token, status=400)
 
 favorites = "/api/me/favorites"
 first, second = favorites + "/1", favorites + "/2"
@@ -249,4 +281,4 @@ assert submitted["primaryAxis"] == "CRAFT" and submitted["secondaryAxis"] == "MU
 assert submitted["scores"] == [3, 1, 1, 1, 0, 0] and submitted["choices"] == [0, 0, 0, 2, 0, 1]
 assert call("GET", "/api/me/heritage-personality", token=fresh_token)["data"] == submitted
 assert call("GET", "/api/me/heritage-personality", token=other)["data"] is None
-print("PASS: all APIs (catalog, covers, details, favorites, auth, password, works, craft works, preferences, personality, isolation)")
+print("PASS: HTTP checks (chat authorization/validation, catalog, covers, details, favorites, auth, password, works, craft works, preferences, personality, isolation)")

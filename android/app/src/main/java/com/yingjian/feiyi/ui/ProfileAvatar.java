@@ -61,12 +61,17 @@ final class ProfileAvatar {
         }
     }
 
-    static synchronized boolean store(Context context, Bitmap bitmap) {
+    private static java.io.File file(Context context, String scope) {
+        String name = "guest".equals(scope) ? "profile-avatar.jpg" : "avatar-" + Passport.bookName(scope) + ".jpg";
+        return context.getFileStreamPath(name);
+    }
+
+    static synchronized boolean store(Context context, String scope, Bitmap bitmap) {
         int side = Math.min(bitmap.getWidth(), bitmap.getHeight());
         Bitmap square = Bitmap.createBitmap(bitmap, (bitmap.getWidth() - side) / 2,
                 (bitmap.getHeight() - side) / 2, side, side);
         if (side > SIZE) square = Bitmap.createScaledBitmap(square, SIZE, SIZE, true);
-        AtomicFile destination = new AtomicFile(context.getFileStreamPath("profile-avatar.jpg"));
+        AtomicFile destination = new AtomicFile(file(context, scope));
         FileOutputStream output = null;
         try {
             output = destination.startWrite();
@@ -79,7 +84,7 @@ final class ProfileAvatar {
         }
     }
 
-    static Bitmap load(Context context) {
-        return BitmapFactory.decodeFile(context.getFileStreamPath("profile-avatar.jpg").getPath());
+    static Bitmap load(Context context, String scope) {
+        return BitmapFactory.decodeFile(file(context, scope).getPath());
     }
 }

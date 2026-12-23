@@ -16,7 +16,7 @@ interface FeiyiApi {
                                          @Query("page") Integer page, @Query("size") Integer size);
     @GET("api/heritage/{id}") Call<Envelope<Heritage>> detail(@Path("id") long id);
     @GET("api/me") Call<Envelope<Profile>> profile(@Header("Authorization") String bearer);
-    @PUT("api/me") Call<Envelope<Profile>> saveProfile(@Header("Authorization") String bearer, @Body Profile input);
+    @PUT("api/me") Call<Envelope<Profile>> saveProfile(@Header("Authorization") String bearer, @Body ProfileInput input);
     @PUT("api/me/password") Call<Envelope<Void>> changePassword(@Header("Authorization") String bearer, @Body PasswordChange input);
     @GET("api/me/preferences") Call<Envelope<Preferences>> preferences(@Header("Authorization") String bearer);
     @PATCH("api/me/preferences") Call<Envelope<Preferences>> updatePreferences(
@@ -38,8 +38,8 @@ interface FeiyiApi {
     @POST("api/ai/chat") Call<Envelope<ChatAnswer>> chat(
             @Header("Authorization") String bearer, @Body ChatInput input);
     @GET("api/works") Call<Envelope<List<Work>>> works(@Header("Authorization") String bearer);
-    @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body Work input);
-    @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body Work input);
+    @POST("api/works") Call<Envelope<Work>> create(@Header("Authorization") String bearer, @Body WorkInput input);
+    @PUT("api/works/{id}") Call<Envelope<Work>> edit(@Header("Authorization") String bearer, @Path("id") long id, @Body WorkInput input);
     @DELETE("api/works/{id}") Call<Envelope<Void>> delete(@Header("Authorization") String bearer, @Path("id") long id);
     @Multipart
     @POST("api/craft-works")

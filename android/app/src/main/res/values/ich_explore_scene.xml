@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ich_explore_title">扎染工坊</string>
+    <string name="ich_explore_directory">全部体验</string>
+    <string name="ich_explore_return">返回非遗体验</string>
+    <string name="ich_explore_dip">入染</string>
+    <string name="ich_explore_materials">棉布　·　蓝靛</string>
+    <string name="ich_explore_instruction">轻点水滴，从扎结开始染一块蓝布。</string>
+    <string name="ich_explore_read">工序说明</string>
+    <string name="ich_explore_guide">蓝与白是怎样染的</string>
+    <string name="ich_explore_bind_step">扎结</string>
+    <string name="ich_explore_untie_step">拆线</string>
+    <string name="ich_explore_bind_hint">在白布上点按落结，拖动调整位置。</string>
+    <string name="ich_explore_dip_hint">把扎好的布浸入染液。线扎得紧的地方，染液不易渗进去。</string>
+    <string name="ich_explore_untie_hint">逐个点开线结，展开棉布，看看留下的蓝白纹样。</string>
+    <string name="ich_explore_dye_now">动手扎染</string>
+
+    <style name="ich_explore_action">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:layout_gravity">end</item>
+        <item name="android:drawablePadding">14dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textColor">@color/ich_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="drawableEndCompat">@drawable/ic_explore_arrow</item>
+        <item name="drawableTint">@color/ich_ink</item>
+    </style>
+    <style name="ich_explore_choice">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">24dp</item>
+        <item name="android:layout_marginEnd">24dp</item>
+        <item name="android:minHeight">59dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="ich_explore_circle" parent="">
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="ich_explore_step">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">19dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="drawableStartCompat">@drawable/ich_explore_seed</item>
+        <item name="drawableTint">@color/ich_ink</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textColor">@color/ich_ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+    <style name="ich_explore_copy">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">22dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:lineSpacingExtra">5dp</item>
+        <item name="android:textColor">@color/ich_muted</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">serif</item>
+    </style>
+</resources>

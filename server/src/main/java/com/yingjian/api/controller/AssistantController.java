@@ -3,6 +3,8 @@ package com.yingjian.api.controller;
 import com.yingjian.api.model.Models.Envelope;
 import com.yingjian.api.service.DeepSeekClient;
 import com.yingjian.api.service.DeepSeekClient.Message;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/ai/chat")
+@SecurityRequirement(name = "bearerAuth")
 public class AssistantController {
     private static final String INSTRUCTIONS = """
             你是「遗境智游」的非遗助手小影。用平实的中文解答关于中国非遗、传统手艺、
@@ -34,7 +37,8 @@ public class AssistantController {
     public AssistantController(DeepSeekClient deepSeek) { this.deepSeek = deepSeek; }
 
     @PostMapping
-    Envelope<Answer> chat(@Valid @RequestBody ChatInput input) {
+    @Operation(operationId = "chat", summary = "小影问答")
+    Envelope<ChatAnswer> chat(@Valid @RequestBody ChatInput input) {
         if (input.messages().size() % 2 == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "最后一条消息应为你的问题。");
         }
@@ -60,9 +64,9 @@ public class AssistantController {
             String text = answer.content();
             if (text.length() > 2500) {
                 int end = Character.isHighSurrogate(text.charAt(2499)) ? 2499 : 2500;
-                return Envelope.ok(new Answer(text.substring(0, end), true));
+                return Envelope.ok(new ChatAnswer(text.substring(0, end), true));
             }
-            return Envelope.ok(new Answer(text, truncated));
+            return Envelope.ok(new ChatAnswer(text, truncated));
         } catch (HttpTimeoutException timeout) {
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "小影回复超时，请重试。");
         } catch (IOException unavailable) {
@@ -77,5 +81,5 @@ public class AssistantController {
                             List<@NotNull @Valid ChatTurn> messages) {}
     public record ChatTurn(@NotBlank @Pattern(regexp = "user|assistant") String role,
                            @NotBlank @Size(max = 2500) String content) {}
-    public record Answer(String content, boolean truncated) {}
+    public record ChatAnswer(String content, boolean truncated) {}
 }

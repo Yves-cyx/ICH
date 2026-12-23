@@ -41,11 +41,15 @@ public final class AssistantViewModel extends AndroidViewModel {
         startOver();
     }
     private GuideTopic topic;
+    private String owner;
+    private boolean guest;
     static void clearHistory() { history.clear(); }
 
     void bind(String owner, GuideTopic current) {
         if (conversation != null) return;
         topic = current;
+        this.owner = owner;
+        guest = owner == null || "guest".equals(owner);
         prefix = owner + "|";
         conversation = prefix + current.title();
         List<ChatTurn> previous = history.get(conversation);
@@ -105,7 +109,8 @@ public final class AssistantViewModel extends AndroidViewModel {
         error = null;
         truncated = false;
         publish();
-        List<ChatTurn> recent = new ArrayList<>(turns.subList(Math.max(0, turns.size() - HISTORY_LIMIT), turns.size()));
+        String questionText = turns.get(turns.size() - 1).content;
+        List<ChatTurn> recent = GuideLibrary.onlineContext(turns, HISTORY_LIMIT);
         if (topic != null && !topic.title().isEmpty()) {
             String question = recent.get(0).content;
             String contextual = topic.contextualize(question);
@@ -114,32 +119,56 @@ public final class AssistantViewModel extends AndroidViewModel {
         worker.execute(() -> {
             try {
                 ChatAnswer answer;
+                boolean local = false;
                 if (BuildConfig.DIRECT_AI_TEST) {
                     answer = DirectDeepSeek.chat(recent, text -> main.post(() -> {
                         if (!closed && sending) partial.setValue(text);
                     }));
                 } else {
                     try (var repository = new Repository(getApplication())) {
-                        String token = repository.session();
-                        if (token.isEmpty()) {
-                            main.post(() -> failed(getApplication().getString(R.string.assistant_login_expired), true));
-                            return;
+                        var preferences = repository.cachedPreferences();
+                        boolean detailed = "detailed".equals(preferences.responseStyle());
+                        local = guest || !preferences.assistantEnabled();
+                        answer = null;
+                        if (!local) {
+                            String token = repository.session();
+                            if (token.isEmpty() || !repository.localFavoriteAccount(token).equals(owner)) {
+                                main.post(() -> failed(getApplication().getString(R.string.assistant_login_expired), true));
+                                return;
+                            }
+                            int last = recent.size() - 1;
+                            String question = recent.get(last).content;
+                            String style = detailed ? "请分点详细讲解。" : "请简洁回答。";
+                            recent.set(last, new ChatTurn("user", question + "\n" + style));
+                            try {
+                                answer = repository.chat(token, recent);
+                            } catch (Repository.Failure failure) {
+                                if (failure.status < 500) throw failure;
+                                local = true;
+                            } catch (IOException offline) {
+                                local = true;
+                            }
                         }
-                        answer = repository.chat(token, recent);
+                        if (local) {
+                            answer = new ChatAnswer();
+                            answer.content = GuideLibrary.find(repository.cachedCatalog(), topic, questionText, detailed);
+                        }
                     }
                 }
                 if (answer == null || answer.content == null || answer.content.trim().isEmpty()) {
                     main.post(() -> failed(getApplication().getString(R.string.assistant_no_answer), false));
                     return;
                 }
+                ChatAnswer result = answer;
+                boolean extract = local;
                 main.post(() -> {
                     if (closed) return;
-                    turns.add(new ChatTurn("assistant", answer.content));
+                    turns.add(new ChatTurn("assistant", result.content, extract));
                     if (conversation != null) {
                         history.put(conversation, new ArrayList<>(turns));
                         while (history.size() > 8) history.remove(history.keySet().iterator().next());
                     }
-                    truncated = answer.truncated;
+                    truncated = result.truncated;
                     sending = false;
                     publish();
                 });

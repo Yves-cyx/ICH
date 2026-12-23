@@ -42,8 +42,9 @@ public final class Repository implements AutoCloseable {
         preferenceCache = context.getSharedPreferences("member_preferences", Context.MODE_PRIVATE);
         cache = Room.databaseBuilder(context, HeritageDatabase.class, "heritage.db")
                 .addMigrations(HeritageDatabase.ADD_COVER_URL, HeritageDatabase.ADD_DETAIL_FIELDS).build();
-        OkHttpClient http = new OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build();
-        api = new Retrofit.Builder().baseUrl(BuildConfig.API_URL).client(http)
+        OkHttpClient http = new OkHttpClient.Builder().connectTimeout(4, TimeUnit.SECONDS)
+                .readTimeout(24, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build();
+        api = new Retrofit.Builder().baseUrl(ApiEndpoint.url()).client(http)
                 .addConverterFactory(GsonConverterFactory.create(gson)).build().create(FeiyiApi.class);
     }
 
@@ -58,7 +59,12 @@ public final class Repository implements AutoCloseable {
 
     public void signOut() { sessions.clear(); }
 
-    public List<Heritage> cachedCatalog() { return cache.catalog().read(); }
+    public List<Heritage> cachedCatalog() throws IOException {
+        List<Heritage> entries = cache.catalog().read();
+        // Do not persist the seed on top of a server catalog. The next successful
+        // sync replaces the cache atomically, including server additions/removals.
+        return entries.isEmpty() ? readBundledCatalog() : entries;
+    }
 
     public List<Heritage> refreshCatalog() throws IOException {
         List<Heritage> entries = BuildConfig.BUNDLED_QA_CATALOG
@@ -73,7 +79,8 @@ public final class Repository implements AutoCloseable {
 
     private List<Heritage> readBundledCatalog() throws IOException {
         try (InputStreamReader reader = new InputStreamReader(
-                assets.open("qa-catalog.json"), StandardCharsets.UTF_8)) {
+                assets.open(BuildConfig.BUNDLED_QA_CATALOG ? "qa-catalog.json" : "heritage-catalog.json"),
+                StandardCharsets.UTF_8)) {
             return java.util.Arrays.asList(gson.fromJson(reader, Heritage[].class));
         }
     }
@@ -110,14 +117,16 @@ public final class Repository implements AutoCloseable {
             byte[] payload = Base64.decode(jwt[1], Base64.URL_SAFE | Base64.NO_WRAP);
             JsonObject claims = gson.fromJson(new String(payload, StandardCharsets.UTF_8), JsonObject.class);
             String subject = claims.get("sub").getAsString();
-            return Long.parseLong(subject) > 0 ? BuildConfig.API_URL + "#" + subject : "";
+            return Long.parseLong(subject) > 0 ? ApiEndpoint.url() + "#" + subject : "";
         } catch (RuntimeException invalidToken) {
             return "";
         }
     }
 
     public Profile profile(String token) throws IOException { return require(api.profile(bearer(token))); }
-    public Profile saveProfile(String token, Profile input) throws IOException { return require(api.saveProfile(bearer(token), input)); }
+    public Profile saveProfile(String token, Profile input) throws IOException {
+        return require(api.saveProfile(bearer(token), new ProfileInput(input)));
+    }
     public void changePassword(String token, String currentPassword, String newPassword) throws IOException {
         require(api.changePassword(bearer(token), new PasswordChange(currentPassword, newPassword)));
     }
@@ -143,15 +152,11 @@ public final class Repository implements AutoCloseable {
     }
 
     public Preferences preferences(String token) throws IOException {
-        Preferences loaded = require(api.preferences(bearer(token)));
-        cachePreferences(loaded);
-        return loaded;
+        return require(api.preferences(bearer(token)));
     }
 
     public Preferences updatePreferences(String token, Preferences patch) throws IOException {
-        Preferences updated = require(api.updatePreferences(bearer(token), patch));
-        cachePreferences(updated);
-        return updated;
+        return require(api.updatePreferences(bearer(token), patch));
     }
     public String recommendInterest(String token, InterestRequest input) throws IOException {
         return require(api.recommendInterest(bearer(token), input));
@@ -176,7 +181,8 @@ public final class Repository implements AutoCloseable {
     }
     public List<Work> works(String token) throws IOException { return require(api.works(bearer(token))); }
     public Work saveWork(String token, Work work) throws IOException {
-        return require(work.id == 0 ? api.create(bearer(token), work) : api.edit(bearer(token), work.id, work));
+        WorkInput input = new WorkInput(work);
+        return require(work.id == 0 ? api.create(bearer(token), input) : api.edit(bearer(token), work.id, input));
     }
     public void deleteWork(String token, long id) throws IOException { require(api.delete(bearer(token), id)); }
 

@@ -3,14 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/catalog_paper"
+    android:background="@color/ich_paper"
     android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="56dp"
-        android:paddingHorizontal="8dp">
+        android:paddingStart="8dp" android:paddingEnd="8dp">
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/detail_back"
@@ -28,11 +28,11 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="serif"
+            android:fontFamily="@font/ich_song"
             android:text="@string/catalog_detail_title"
             android:textColor="?attr/colorOnSurface"
             android:textSize="18sp"
-            android:textStyle="bold"
+            android:letterSpacing="0.04"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -58,6 +58,7 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/detail_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
@@ -72,6 +73,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/catalog_detail_cover"
                 android:background="@color/catalog_search_surface"
+                android:foreground="@drawable/ich_reader_light"
                 android:importantForAccessibility="noHideDescendants"
                 android:visibility="gone">
 
@@ -81,18 +83,22 @@
                     android:layout_height="match_parent" />
 
                 <ImageView
-                    android:id="@+id/cover"
+                    android:id="@+id/cover" android:contentDescription="@null"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="center"
                     android:src="@drawable/ic_catalog_placeholder" />
+                <TextView android:id="@+id/magnify" style="@style/IchEntry" android:layout_gravity="top|end"
+                    android:layout_marginEnd="16dp" android:layout_marginTop="12dp" android:text="@string/folio_view_dye"
+                    android:shadowColor="#99000000" android:shadowRadius="5" android:shadowDy="1"
+                    android:textColor="#FFFCF3" android:visibility="gone" />
             </FrameLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
+                android:paddingStart="24dp" android:paddingEnd="24dp"
                 android:paddingTop="16dp"
                 android:paddingBottom="24dp">
 
@@ -109,25 +115,46 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
                     android:textAppearance="@style/Feiyi.Headline"
-                    android:textStyle="bold"
+                    android:fontFamily="@font/ich_song" android:textSize="27sp"
+                    android:letterSpacing="0.04"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/experiences_heading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="@font/ich_song"
+                    android:text="@string/catalog_experiences"
+                    android:textColor="@color/ich_indigo"
+                    android:textSize="17sp"
+                    android:letterSpacing="0.04"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/experiences_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/ask_guide"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="问小影 · 了解这项非遗" app:icon="@drawable/ic_my_chat"
+                    android:fontFamily="@font/ich_song" android:text="@string/folio_detail_guide" app:icon="@drawable/ic_my_chat"
                     android:visibility="gone" />
                 <TextView
                     android:id="@+id/intro_heading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_intro"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="18sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -145,11 +172,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_features"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -168,11 +195,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_background"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <TextView
@@ -187,35 +214,15 @@
                     android:visibility="gone" />
 
                 <TextView
-                    android:id="@+id/experiences_heading"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
-                    android:text="@string/catalog_experiences"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
-                <LinearLayout
-                    android:id="@+id/experiences_list"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical"
-                    android:visibility="gone" />
-
-                <TextView
                     android:id="@+id/sources_heading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:fontFamily="serif"
+                    android:fontFamily="@font/ich_song"
                     android:text="@string/catalog_sources"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="@color/ich_indigo"
                     android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
                     android:visibility="gone" />
 
                 <LinearLayout

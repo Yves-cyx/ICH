@@ -1,79 +1,86 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="@color/study_paper">
-    <LinearLayout android:id="@+id/paper" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingBottom="8dp">
-        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-            <com.yingjian.feiyi.ui.ProfileIllustration android:id="@+id/study_scene"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:importantForAccessibility="no"/>
-            <TextView android:layout_width="wrap_content" android:layout_height="60dp"
-                android:layout_marginStart="17dp" android:gravity="center_vertical" android:fontFamily="serif"
-                android:drawableStart="@drawable/ic_study_bloom" android:drawablePadding="9dp"
-                android:text="@string/profile" android:textColor="#FFF7E8" android:textSize="23sp"
-                android:letterSpacing=".08" android:shadowColor="#9E100E08" android:shadowRadius="5" />
-            <ImageButton android:id="@+id/settings" android:layout_width="52dp" android:layout_height="56dp"
-                android:layout_gravity="end" android:layout_marginEnd="8dp" android:layout_marginTop="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_study_gear"
-                android:contentDescription="@string/my_settings" />
-        </FrameLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:id="@+id/body" android:layout_marginTop="-59dp" android:paddingStart="18dp" android:paddingEnd="18dp"
-            android:orientation="vertical">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:gravity="center_vertical" android:orientation="horizontal">
-                <FrameLayout android:id="@+id/avatar_action" android:layout_width="76dp" android:layout_height="76dp"
-                    android:clickable="true" android:focusable="true" android:contentDescription="@string/my_local_avatar"
-                    android:foreground="?attr/selectableItemBackgroundBorderless">
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/avatar" android:layout_width="74dp" android:layout_height="74dp"
-                        android:layout_gravity="center" android:scaleType="centerCrop"
-                        android:importantForAccessibility="no" app:shapeAppearanceOverlay="@style/StudyAvatar"
-                        app:strokeColor="#FFF4E5" app:strokeWidth="1dp" />
-                    <ImageView android:layout_width="23dp" android:layout_height="23dp"
-                        android:layout_gravity="bottom|end" android:padding="5dp"
-                        android:background="@drawable/bg_my_camera" android:src="@drawable/ic_my_camera"
-                        android:importantForAccessibility="no" />
+    android:saveEnabled="false" android:overScrollMode="ifContentScrolls">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingBottom="24dp">
+        <com.yingjian.feiyi.ui.ProfileFolio android:id="@+id/portfolio"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:id="@+id/folio_header" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center_vertical"
+                android:paddingStart="20dp" android:paddingEnd="11dp">
+                <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/profile"
+                    app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1" />
+                <ImageButton android:id="@+id/settings" style="@style/EditionIcon"
+                    android:contentDescription="@string/my_settings" android:src="@drawable/folio_settings" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/identity" android:orientation="horizontal" android:gravity="center_vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <FrameLayout android:id="@+id/avatar_action" android:layout_width="80dp" android:layout_height="80dp"
+                    android:clickable="true" android:focusable="true" android:contentDescription="@string/my_local_avatar">
+                    <com.google.android.material.imageview.ShapeableImageView android:id="@+id/avatar"
+                        android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:importantForAccessibility="no" app:shapeAppearanceOverlay="@style/ich_profile_avatar_shape"/>
                 </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:layout_marginStart="13dp" android:orientation="vertical" android:paddingTop="6dp">
-                    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:fontFamily="serif" android:textStyle="bold" android:textSize="27sp"
-                        android:textColor="@color/study_ink" android:maxLines="2" android:ellipsize="end"/>
-                    <TextView android:id="@+id/account" style="@style/StudyCaption" android:maxLines="1" android:ellipsize="end"/>
-                    <TextView android:id="@+id/bio" style="@style/StudyCaption" android:maxLines="2" android:ellipsize="end"/>
+                <TextView android:id="@+id/name" style="@style/FolioLink" android:layout_width="wrap_content"
+                    android:layout_marginStart="13dp" android:ellipsize="end" android:textSize="31sp"
+                    android:textColor="@color/folio_profile" />
+                <ImageButton android:id="@+id/edit" style="@style/EditionIcon"
+                    android:contentDescription="@string/edit_profile" android:src="@drawable/folio_edit" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/numbers" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false">
+                <LinearLayout android:id="@+id/history" style="@style/ProfileStat">
+                    <TextView android:id="@+id/visited_count" style="@style/ProfileNumber" />
+                    <TextView style="@style/ProfileLabel" android:text="@string/folio_history" />
                 </LinearLayout>
-                <TextView android:id="@+id/edit" android:layout_width="wrap_content" android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless" android:gravity="center"
-                    android:paddingStart="8dp" android:paddingEnd="4dp" android:minWidth="52dp"
-                    android:drawableStart="@drawable/ic_study_edit" android:drawablePadding="6dp"
-                    android:fontFamily="serif" android:textColor="@color/study_ink" android:textSize="15sp"/>
+                <View android:layout_width="0.7dp" android:layout_height="41dp"
+                    android:background="@color/folio_rule" android:importantForAccessibility="no" />
+                <LinearLayout android:id="@+id/favorites" style="@style/ProfileStat">
+                    <TextView android:id="@+id/favorite_count" style="@style/ProfileNumber" />
+                    <TextView style="@style/ProfileLabel" android:text="@string/folio_favorites" />
+                </LinearLayout>
+                <View android:layout_width="0.7dp" android:layout_height="41dp"
+                    android:background="@color/folio_rule" android:importantForAccessibility="no" />
+                <LinearLayout android:id="@+id/my_works" style="@style/ProfileStat">
+                    <TextView android:id="@+id/work_count" style="@style/ProfileNumber" />
+                    <TextView style="@style/ProfileLabel" android:text="@string/folio_pieces" />
+                </LinearLayout>
             </LinearLayout>
+            <TextView android:id="@+id/passport" style="@style/ProfileTitle" android:text="@string/folio_stamps" />
+            <LinearLayout android:id="@+id/stamp_strip" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center" android:focusable="true"
+                android:stateListAnimator="@animator/folio_press" />
+            <TextView android:id="@+id/work_heading" style="@style/ProfileTitle" android:text="@string/my_works" />
+            <LinearLayout android:id="@+id/work_strip" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" />
+        </com.yingjian.feiyi.ui.ProfileFolio>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp">
+            <TextView android:id="@+id/account" style="@style/ProfileLabel" android:visibility="gone" />
+            <TextView android:id="@+id/bio" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textSize="14sp" android:textColor="@color/ich_muted" android:visibility="gone" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="3dp" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/seal_stat" style="@style/StudyStat" />
-                <View android:layout_width="1dp" android:layout_height="40dp" android:background="#28A28564" />
-                <TextView android:id="@+id/favorite_stat" style="@style/StudyStat" />
-                <View android:layout_width="1dp" android:layout_height="40dp" android:background="#28A28564" />
-                <TextView android:id="@+id/work_stat" style="@style/StudyStat" />
+                android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <TextView android:id="@+id/personality" style="@style/ich_profile_tool"
+                        app:drawableStartCompat="@drawable/ic_my_radar" android:text="@string/my_personality" />
+                    <TextView android:id="@+id/assistant" style="@style/ich_profile_tool"
+                        app:drawableStartCompat="@drawable/ic_my_chat" android:text="@string/my_assistant" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/ribbon" android:layout_width="100dp" android:layout_height="152dp"
+                        android:gravity="center" android:focusable="true" android:clickable="true" android:contentDescription="@string/ich_profile_unfold">
+                        <ImageView android:id="@+id/swatch" android:layout_width="50dp" android:layout_height="128dp"
+                            android:background="@drawable/ich_profile_swatch" android:foreground="@drawable/ich_profile_stitches"
+                            android:scaleType="centerCrop" android:src="@drawable/craft_dye_photo" android:importantForAccessibility="no"/>
+                        <TextView android:id="@+id/pull" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="15dp" app:drawableBottomCompat="@drawable/ich_profile_down" android:drawablePadding="9dp"
+                            android:gravity="center" android:text="@string/ich_profile_unfold_vertical" android:importantForAccessibility="no"
+                            android:textSize="15sp" android:fontFamily="@font/ich_song" android:textColor="@color/ich_ink"/>
+                    </LinearLayout>
             </LinearLayout>
-            <LinearLayout android:id="@+id/passport" style="@style/StudyLink" android:layout_marginTop="4dp">
-                <TextView style="@style/StudyTitle" android:text="我的印谱"/>
-                <com.yingjian.feiyi.ui.ProfileIllustration android:id="@+id/seal_shelf"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:importantForAccessibility="no"/>
-            </LinearLayout>
-            <TextView android:id="@+id/favorites" style="@style/StudyRow" android:layout_marginTop="12dp"
-                android:drawableStart="@drawable/ic_study_favorite" android:text="我的收藏" />
-            <View style="@style/StudyDivider" />
-            <TextView android:id="@+id/my_works" style="@style/StudyRow"
-                android:drawableStart="@drawable/ic_study_works" android:text="@string/my_works" />
-            <View style="@style/StudyDivider" />
-            <TextView android:id="@+id/personality" style="@style/StudyRow"
-                android:drawableStart="@drawable/ic_study_radar" android:text="@string/my_personality" />
-            <View style="@style/StudyDivider" />
-            <TextView android:id="@+id/assistant" style="@style/StudyRow"
-                android:drawableStart="@drawable/ic_study_chat" android:text="@string/my_assistant" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

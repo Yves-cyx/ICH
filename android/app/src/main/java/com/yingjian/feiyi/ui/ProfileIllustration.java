@@ -9,7 +9,7 @@ import android.util.AttributeSet;
 import android.view.View;
 
 import com.yingjian.feiyi.R;
-import com.yingjian.feiyi.databinding.PageProfileBinding;
+import com.yingjian.feiyi.databinding.PageStudyBinding;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -59,7 +59,7 @@ public final class ProfileIllustration extends View {
             }
         }
 
-        void apply(PageProfileBinding views) {
+        void apply(PageStudyBinding views) {
             views.studyScene.setImage(scene);
             views.sealShelf.setImage(seals);
             var texture = new BitmapDrawable(views.paper.getResources(),grain);
@@ -84,7 +84,7 @@ public final class ProfileIllustration extends View {
 
     // Use the measured space after the navigation bar, labels and biography.
     // Keep a scroll fallback for landscape, large text and small windows.
-    static void fitToScreen(PageProfileBinding page) {
+    static void fitToScreen(PageStudyBinding page) {
         View.OnLayoutChangeListener fit = (v,l,t,r,b,ol,ot,or,ob) -> {
             ProfileIllustration scene = page.studyScene;
             if (page.getRoot().getHeight()==0 || page.body.getHeight()==0) return;

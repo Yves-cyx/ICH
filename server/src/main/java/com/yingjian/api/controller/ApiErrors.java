@@ -55,6 +55,11 @@ public class ApiErrors {
     @ExceptionHandler(DuplicateKeyException.class)
     ResponseEntity<Envelope<Void>> duplicate(Exception error) { return fail(409, "该账号已注册"); }
 
+    // A cancelled cover/image request has no response channel left for a JSON error.
+    @ExceptionHandler({org.apache.catalina.connector.ClientAbortException.class,
+            org.springframework.web.context.request.async.AsyncRequestNotUsableException.class})
+    void disconnected() {}
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<Envelope<Void>> unexpected(Exception error) {
         LoggerFactory.getLogger(ApiErrors.class).error("Unhandled API failure", error);

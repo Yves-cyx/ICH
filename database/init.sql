@@ -253,6 +253,35 @@ UPDATE heritage
 SET cover_url = CONCAT('/images/heritage/heritage-', LPAD(id, 2, '0'), '.jpg')
 WHERE id BETWEEN 7 AND 56 AND cover_url IS NULL;
 
+-- 工坊和展馆条目的文字、来源和入口随新记录一起写入。旧库已有同 ID 时保留整条原记录。
+INSERT IGNORE INTO heritage
+  (id, title, category, region, summary, description, art_key, cover_url, features, background, sources, experiences)
+VALUES
+  (57, '白族扎染技艺', '工艺', '云南 · 大理',
+   '一针一线扎起白布，入靛染蓝，拆线见花。',
+   '在大理周城，白族手艺人先在白布上描出花样，沿着纹样缝扎，再把布浸入染缸。扎紧的地方不容易染上蓝色。拆开线结，原先藏在褶皱里的白色就成了花纹。',
+   'tie_dye', NULL,
+   '扎染常用植物蓝靛。线结的松紧、布料的叠法都会影响染液渗入的深浅。展开布面时，可以留意花纹边缘由蓝到白的过渡。',
+   '扎染古称“绞缬”。云南大理周城村以手工织染闻名，花草等自然形态常出现在当地的扎染纹样中。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-26 · 2006","url":"https://www.ihchina.cn/project_details/14304.html"}]' AS JSON),
+   CAST('[{"type":"drawing","assetId":"tie_dye"}]' AS JSON)),
+  (58, '木活字印刷技术', '工艺', '浙江 · 瑞安',
+   '一字一块木，排成一页，印完再拆开。',
+   '在瑞安东源村，谱师从字盘中捡出需要的木活字，逐行排成书版。校对后刷墨、覆纸、刷印，揭开纸张，一页宗谱便有了清晰的字迹。',
+   'wood_type', NULL,
+   '工匠把木料制成字模，逐字书写、雕刻。每个字都能单独取放，印完一页，拆下的字还可以用来排下一页。',
+   '东源村的木活字印刷与编修宗谱相伴。当地把用木活字编印宗谱的手艺称作“梓辑”。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-135 · 2008","url":"https://www.ihchina.cn/project_details/14566.html"},{"title":"中国活字印刷术资源采集成果 · 概述篇","url":"https://www.ihchina.cn/project_details/28312"}]' AS JSON),
+   CAST('[{"type":"drawing","assetId":"wood_type"}]' AS JSON)),
+  (59, '北京雕漆技艺', '工艺', '北京',
+   '层层髹漆，待漆层积厚，再下刀雕出起伏的纹样。',
+   '北京雕漆的花纹藏在一层层漆里。工匠在器物的胎体上反复涂刷天然漆，积出足够的厚度，再用刀刻出图案。转动展馆里的乾隆雕漆龙纹盒，看看光线掠过盒盖时，龙纹与底纹之间有哪些高低变化。',
+   'carved_lacquer', NULL,
+   '髹漆是把漆涂在器物表面。漆层积得越厚，雕刻时可利用的深度就越大。细看纹样的边缘，可以辨认出刀刻留下的转折。',
+   '元、明、清三代，南北各地的雕漆技法在北京交融。1904 年，萧乐安和李茂隆在北京开办雕漆作坊“继古斋”。',
+   CAST('[{"title":"中国非物质文化遗产网 · Ⅷ-50 · 2006","url":"https://www.ihchina.cn/project_details/14357.html"}]' AS JSON),
+   CAST('[{"type":"viewer","assetId":"qianlong-carved-lacquer-box"}]' AS JSON));
+
 -- 补齐非遗详情扩展字段（仅填充 NULL，保留已有人工编辑值）。
 UPDATE heritage SET features = COALESCE(features, '艺人隔着幕布操纵影偶，灯光把形象投在幕上，配合唱腔和乐器讲述故事。'), background = COALESCE(background, '流传于陕西 · 华县等地，2011 年列入联合国教科文组织人类非物质文化遗产代表作名录。皮影戏以兽皮或纸板制成的影偶为主角。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[{"type":"stage","assetId":"shadow-figure"},{"type":"viewer","assetId":"shadow-figure"}]' AS JSON)) WHERE id = 1;
 UPDATE heritage SET features = COALESCE(features, '织造时，拽花工在织机上方提起经线，织手在下方按纹样配色穿梭，两人配合才能完成复杂图案。'), background = COALESCE(background, '南京云锦属工艺类传统非物质文化遗产，代表地区为江苏 · 南京。南京云锦以色彩层次丰富、纹样庄重著称。'), sources = COALESCE(sources, CAST('[]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 2;
@@ -310,3 +339,17 @@ UPDATE heritage SET features = COALESCE(features, '莲花山花儿会上，歌�
 UPDATE heritage SET features = COALESCE(features, '演唱时的拖腔和音程变化，使简短的语言有较大的伸展空间。'), background = COALESCE(background, '陕北民歌（信天游）属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-73 · 2008，申报地区或单位：陕西省延安市）。信天游是陕北民歌的重要形式，常以两句构成一段，首句可借景或取物起兴，次句转入要表达的情感。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-73 · 2008","url":"https://www.ihchina.cn/project_details/12602.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 54;
 UPDATE heritage SET features = COALESCE(features, '乐手根据场合组合乐器，并借装饰音和节奏变化表现同一曲调的不同风格。'), background = COALESCE(background, '潮州音乐属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-50 · 2006，申报地区或单位：广东省潮州市）。潮州音乐在潮汕地区流传，有弦诗乐、细乐、锣鼓乐等表演形式。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-50 · 2006","url":"https://www.ihchina.cn/project_details/12554.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 55;
 UPDATE heritage SET features = COALESCE(features, '演奏时，不同大小的锣鼓以各自的节奏交替或重叠，呈现强弱和疏密的变化。'), background = COALESCE(background, '舟山锣鼓属音乐类国家级非物质文化遗产代表性项目（名录编号与年份：Ⅱ-43 · 2006，申报地区或单位：浙江省舟山市）。舟山锣鼓是舟山地区流传的民间合奏，常见于当地节庆等集体活动。'), sources = COALESCE(sources, CAST('[{"title":"中国非物质文化遗产网 · Ⅱ-43 · 2006","url":"https://www.ihchina.cn/project_details/12534.html"}]' AS JSON)), experiences = COALESCE(experiences, CAST('[]' AS JSON)) WHERE id = 56;
+
+-- 补齐首批 6 项的馆藏和名录链接。保留团队在部署库中校订过的来源。
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 华县皮影戏","url":"https://www.ihchina.cn/project_details/13401.html"},{"title":"联合国教科文组织 · 中国皮影戏","url":"https://ich.unesco.org/en/RL/chinese-shadow-puppetry-00421"}]' AS JSON)
+WHERE id = 1 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 南京云锦木机妆花手工织造技艺","url":"https://www.ihchina.cn/project_details/14276"}]' AS JSON)
+WHERE id = 2 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 蔚县剪纸","url":"https://www.ihchina.cn/project_details/20184.html"}]' AS JSON)
+WHERE id = 3 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 昆曲","url":"https://www.ihchina.cn/project_details/13136.html"},{"title":"联合国教科文组织 · 昆曲","url":"https://ich.unesco.org/en/RL/kun-qu-opera-00004"}]' AS JSON)
+WHERE id = 4 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 景德镇手工制瓷技艺","url":"https://www.ihchina.cn/project_details/14270.html"},{"title":"故宫博物院 · 青花瓷","url":"https://www.dpm.org.cn/collection/ceramic/227185.html"}]' AS JSON)
+WHERE id = 5 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
+UPDATE heritage SET sources = CAST('[{"title":"中国非遗网 · 古琴艺术","url":"https://www.ihchina.cn/project_details/11704/"},{"title":"联合国教科文组织 · 古琴艺术","url":"https://ich.unesco.org/en/RL/guqin-and-its-music-00061"}]' AS JSON)
+WHERE id = 6 AND (sources IS NULL OR (JSON_TYPE(sources) = 'ARRAY' AND JSON_LENGTH(sources) = 0));
