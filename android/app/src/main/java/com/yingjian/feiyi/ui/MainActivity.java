@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+// 管理页面切换和用户交互，通过 ViewModel 加载数据并提交修改。
 public final class MainActivity extends AppCompatActivity {
     private final EditionController edition = new EditionController();
     private final CoverMotion covers = new CoverMotion();
@@ -48,6 +49,8 @@ public final class MainActivity extends AppCompatActivity {
     private enum Experience { HOME, STAGE, CREATE }
     private enum MyPage { HOME, FAVORITES, WORKS, HISTORY, ALBUM }
 
+    // 外层布局常驻，当前页面的布局放在 shell.content 中。
+    // 每一个 Binding 对应一个 XML 布局文件，同一时刻只有一个页面绑定不为 null，其余都是 null。
     private ActivityMainBinding shell;
     private Snackbar pageNotice;
     private FeiyiViewModel model;
@@ -617,6 +620,7 @@ public final class MainActivity extends AppCompatActivity {
     private void showDetail(long id) {
         clearPage();
         if (detailId != id) detailScroll = 0;
+        // 记录条目 ID，用于返回判断和界面重建后的恢复。
         detailId = id;
         visible(shell.toolbar, false);
         visible(shell.navigation, false);
@@ -958,6 +962,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void move(float dx, float dy) {
+        // 限制归一化坐标，让影偶保持在舞台内的活动区域。
         model.draft.x = ShadowArtView.clamp(model.draft.x + dx, .08f, .92f);
         model.draft.y = ShadowArtView.clamp(model.draft.y + dy, .22f, .78f);
         stage.stageView.invalidate();
@@ -1467,6 +1472,7 @@ public final class MainActivity extends AppCompatActivity {
         var dialog = new MaterialAlertDialogBuilder(this).setTitle(R.string.edit_profile)
                 .setView(form.getRoot()).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save, null).show();
+        // 校验通过后再关闭弹窗，让用户可以就地修正空昵称。
         dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(view -> {
             String nickname = value(form.nickname).trim();
             if (nickname.isEmpty()) {
@@ -1482,6 +1488,7 @@ public final class MainActivity extends AppCompatActivity {
         String[] choices = {getString(R.string.edit_work), getString(R.string.remove)};
         new MaterialAlertDialogBuilder(this).setTitle(work.name).setItems(choices, (dialog, index) -> {
             if (index == 0) {
+                // 编辑副本，避免未保存的修改直接影响作品列表。
                 model.draft = work.copy();
                 openStudio(Experience.CREATE);
             } else {
@@ -1503,6 +1510,7 @@ public final class MainActivity extends AppCompatActivity {
         scene(Page.PLAIN, false);
         visible(shell.progress, false);
         if (discover != null) edition.detach();
+        // 清空页面引用，让状态回调跳过已经离开的页面。
         courtyard = null;
         auth = null;
         discover = null;
@@ -1523,8 +1531,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void replace(View view, boolean animate) {
-        shell.content.removeAllViews();
-        shell.content.addView(view);
+        shell.content.removeAllViews(); // 清空旧的页面
+        shell.content.addView(view); // 填充新的页面
+        // 可选淡入动画
         if (animate) {
             // The previous tab is already detached. Keep the new content visible from frame one.
             // A shared cover, when present, takes over during pre-draw.

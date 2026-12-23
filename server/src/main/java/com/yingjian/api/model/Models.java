@@ -13,9 +13,9 @@ public final class Models {
 
     @TableName("member")
     public static class Member {
-        @TableId(type = IdType.AUTO) public Long id;
+        @TableId(type = IdType.AUTO) public Long id; // 自增
         public String username;
-        public String passwordHash;
+        public String passwordHash; // 密码哈希，不存明文
         public String nickname;
         public String bio;
         public Long tokenVersion;
@@ -81,9 +81,11 @@ public final class Models {
         public Long sizeBytes;
     }
 
+    // 请求入参对象(接收并校验前端（Android App）发送过来的 JSON 请求数据，防止非法数据进入系统。)
+    // record: 专门用来存数据的不可变类
     public record Credentials(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9_]{3,24}", message = "账号须为 3 至 24 位字母、数字或下划线") String username,
-            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String password) {}
+            @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String password) {} // 72 字节恰好是 BCrypt 哈希算法的上限
 
     public record PasswordChange(
             @NotBlank @Size(min = 8, max = 72, message = "密码长度须为 8 至 72 个字符") String currentPassword,
@@ -109,6 +111,7 @@ public final class Models {
 
     public record HeritagePage(List<Heritage> items, Long totalCount) {}
 
+    // 皮影作品卡片响应
     public record WorkCard(Long id, String name, String shape, String palette,
                            BigDecimal x, BigDecimal y, BigDecimal angle) {
         public WorkCard(Work work) {
@@ -180,8 +183,11 @@ public final class Models {
             List<Integer> scores,
             List<Integer> choices) {}
 
+    // 统一接口响应外壳，成功返回 ok，失败返回 error
     public record Envelope<T>(int code, String message, T data) {
+        // 成功
         public static <T> Envelope<T> ok(T data) { return new Envelope<>(0, "成功", data); }
+        // 失败
         public static Envelope<Void> error(int code, String message) {
             return new Envelope<>(code, message, null);
         }
