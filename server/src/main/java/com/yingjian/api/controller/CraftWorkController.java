@@ -8,6 +8,7 @@ import com.yingjian.api.service.CraftWorkService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -33,6 +34,8 @@ public class CraftWorkController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(operationId = "uploadCraftWork", summary = "上传工坊成品 PNG（按 clientId 幂等）")
+    @ApiResponse(responseCode = "201", description = "新建成功", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "200", description = "重复提交返回已有作品", useReturnTypeSchema = true)
     ResponseEntity<Envelope<CraftWorkCard>> upload(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam("clientId") String clientId,
@@ -53,6 +56,7 @@ public class CraftWorkController {
                     schema = @Schema(type = "integer", format = "int64")))
     Envelope<List<CraftWorkCard>> list(
             @AuthenticationPrincipal Jwt jwt,
+            @Parameter(schema = @Schema(allowableValues = {"paper_cut", "tie_dye", "wood_type"}))
             @RequestParam(required = false) String kind,
             @Parameter(schema = @Schema(type = "integer", minimum = "1"))
             @RequestParam(required = false) String page,
@@ -68,7 +72,10 @@ public class CraftWorkController {
 
     @GetMapping("/{id}/image")
     @Operation(operationId = "getCraftWorkImage", summary = "读取当前账号工坊作品的 PNG 图片")
-    ResponseEntity<Resource> image(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    @ApiResponse(responseCode = "200", description = "图片内容",
+            content = @Content(mediaType = MediaType.IMAGE_PNG_VALUE, schema = @Schema(type = "string", format = "binary")))
+    ResponseEntity<Resource> image(@AuthenticationPrincipal Jwt jwt,
+                                   @Parameter(schema = @Schema(minimum = "1")) @PathVariable long id) {
         Resource resource = craftWorks.loadImage(memberId(jwt), id);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
@@ -79,7 +86,8 @@ public class CraftWorkController {
 
     @DeleteMapping("/{id}")
     @Operation(operationId = "deleteCraftWork", summary = "删除当前账号的云端工坊作品")
-    Envelope<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    Envelope<Void> delete(@AuthenticationPrincipal Jwt jwt,
+                          @Parameter(schema = @Schema(minimum = "1")) @PathVariable long id) {
         craftWorks.delete(memberId(jwt), id);
         return Envelope.ok(null);
     }

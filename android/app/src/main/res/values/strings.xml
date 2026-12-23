@@ -2,7 +2,7 @@
     <string name="app_name">遗境智游</string>
     <string name="discover">图鉴</string>
     <string name="experience">体验</string>
-    <string name="tab_experience">体验</string>
+    <string name="tab_experience">@string/experience</string>
     <string name="profile">我的</string>
     <string name="welcome">遗境智游</string>
     <string name="welcome_copy">从一方戏台，认识中国非遗。</string>
@@ -23,7 +23,7 @@
     <string name="reload">重试</string>
     <string name="stage">戏台</string>
     <string name="gallery">3D 展馆</string>
-    <string name="viewer_return">返回体验</string>
+    <string name="viewer_return">返回上一页</string>
     <string name="viewer_unsupported">3D 展馆需要支持 OpenGL ES 3.0 的设备。</string>
     <string name="create">创作</string>
     <string name="stage_title">灯亮，开戏</string>
@@ -71,7 +71,6 @@
     <string name="catalog_features">工艺与表演特点</string>
     <string name="catalog_background">文化背景</string>
     <string name="catalog_experiences">相关体验</string>
-    <string name="catalog_experience_stage">进入皮影戏台</string>
     <string name="catalog_experience_viewer">打开 3D 展馆</string>
     <string name="catalog_experience_drawing">进入手工工坊</string>
     <string name="catalog_sources">参考来源</string>

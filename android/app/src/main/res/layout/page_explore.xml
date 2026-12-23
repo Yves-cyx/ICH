@@ -1,0 +1,107 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.core.widget.NestedScrollView android:id="@+id/welcome"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:overScrollMode="ifContentScrolls" android:saveEnabled="false">
+        <com.yingjian.feiyi.ui.ExperienceLanding android:id="@+id/landing"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:id="@+id/folio_header" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="20dp" android:paddingEnd="20dp">
+                <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/folio_experience"
+                    app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1" />
+                <TextView android:id="@+id/directory" style="@style/IchEntry" android:text="@string/folio_all"
+                    app:drawableEndCompat="@drawable/folio_menu" android:textSize="16sp" android:textColor="#FFFCF3"
+                    android:shadowColor="#B0120C05" android:shadowDy="1" android:shadowRadius="4" />
+            </LinearLayout>
+            <FrameLayout android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:focusable="true" android:contentDescription="@string/folio_hero" android:stateListAnimator="@animator/folio_press">
+                <LinearLayout android:id="@+id/headline" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_gravity="bottom" android:paddingStart="29dp" android:paddingEnd="6dp"
+                    android:importantForAccessibility="noHideDescendants">
+                    <TextView android:id="@+id/stage_genre" style="@style/FolioLink" android:text="@string/folio_performance"
+                        app:drawableStartCompat="@drawable/folio_hand" android:gravity="center_vertical" android:drawablePadding="9dp" />
+                    <TextView android:id="@+id/stage_name" style="@style/FolioLink" android:textSize="37sp"
+                        android:textStyle="bold"
+                        android:text="@string/folio_title" android:layout_marginTop="5dp" android:layout_marginBottom="5dp" />
+                    <TextView android:id="@+id/stage_episode" style="@style/FolioLink" android:text="@string/folio_play" />
+                </LinearLayout>
+                <TextView android:id="@+id/enter" style="@style/FolioLink" android:text="@string/folio_enter"
+                    android:textStyle="bold"
+                    android:importantForAccessibility="no" android:layout_width="142dp" android:layout_height="56dp"
+                    android:textSize="19sp" android:gravity="center_vertical" android:paddingStart="12dp"
+                    android:paddingEnd="0dp" android:background="@drawable/folio_thread"
+                    android:layout_gravity="bottom|end" android:layout_marginEnd="19dp" android:layout_marginBottom="7dp" />
+            </FrameLayout>
+            <TextView android:id="@+id/open_gallery" style="@style/FolioPortal"
+                android:text="@string/folio_exhibits" />
+            <TextView android:id="@+id/open_workshop" style="@style/FolioPortal"
+                android:text="@string/folio_workshop" />
+        </com.yingjian.feiyi.ui.ExperienceLanding>
+    </androidx.core.widget.NestedScrollView>
+    <LinearLayout android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:visibility="gone" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="75dp"
+            android:gravity="center_vertical" android:paddingStart="21dp" android:paddingEnd="21dp">
+            <TextView android:id="@+id/sheet_title" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:textSize="25sp" android:textColor="@color/ich_ink" android:fontFamily="@font/ich_song"
+                android:text="@string/ich_explore_directory"/>
+            <ImageButton android:id="@+id/close" android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ich_explore_close"
+                android:contentDescription="@string/ich_explore_return"/>
+        </LinearLayout>
+        <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:saveEnabled="false">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:id="@+id/choices" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <LinearLayout android:id="@+id/explore_waterfall" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_waterfall"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_waterfall"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_stage" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_puppet"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_stage"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_gallery" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_vase"/>
+                        <TextView style="@style/IchChoice" android:text="@string/gallery"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_create" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/explore_puppet"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_create"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_workshop" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_workshop_background"/>
+                        <TextView style="@style/IchChoice" android:text="@string/craft_workshop"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_paper" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_paper_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/paper_cutting"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_dye" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_dye_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/explore_dye"/>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/explore_type" style="@style/ich_explore_choice">
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_type_photo"/>
+                        <TextView style="@style/IchChoice" android:text="@string/craft_type_title"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/instructions" style="@style/ich_explore_action"
+                        android:text="@string/folio_instructions" android:layout_marginEnd="19dp" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/instruction_list" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingStart="28dp" android:paddingEnd="28dp" android:visibility="gone">
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_bind_step"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_bind_hint"/>
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_dip"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_dip_hint"/>
+                    <TextView style="@style/ich_explore_step" android:text="@string/ich_explore_untie_step"/>
+                    <TextView style="@style/ich_explore_copy" android:text="@string/ich_explore_untie_hint"/>
+                    <TextView android:id="@+id/dye_now" style="@style/ich_explore_action" android:layout_marginTop="34dp"
+                        android:text="@string/ich_explore_dye_now"/>
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</FrameLayout>

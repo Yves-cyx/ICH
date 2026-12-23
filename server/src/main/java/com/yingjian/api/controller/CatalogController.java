@@ -22,7 +22,9 @@ public class CatalogController {
     @ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true,
             headers = @Header(name = "X-Total-Count", description = "启用分页时返回筛选后的总条数",
                     schema = @Schema(type = "integer", format = "int64")))
-    Envelope<List<Heritage>> list(@RequestParam(required = false) String keyword,
+    Envelope<List<Heritage>> list(@Parameter(schema = @Schema(maxLength = 80))
+                                  @RequestParam(required = false) String keyword,
+                                  @Parameter(schema = @Schema(allowableValues = {"表演", "工艺", "音乐"}))
                                   @RequestParam(required = false) String category,
                                   @Parameter(schema = @Schema(type = "integer", minimum = "1"))
                                   @RequestParam(required = false) String page,
@@ -37,5 +39,8 @@ public class CatalogController {
     }
 
     @GetMapping("/{id}")
-    Envelope<Heritage> detail(@PathVariable long id) { return Envelope.ok(catalog.detail(id)); }
+    @Operation(operationId = "getHeritage", summary = "查询非遗条目详情")
+    Envelope<Heritage> detail(@Parameter(schema = @Schema(minimum = "1")) @PathVariable long id) {
+        return Envelope.ok(catalog.detail(id));
+    }
 }

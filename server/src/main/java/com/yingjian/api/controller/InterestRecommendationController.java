@@ -2,6 +2,9 @@ package com.yingjian.api.controller;
 
 import com.yingjian.api.model.Models.Envelope;
 import com.yingjian.api.service.CatalogService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.yingjian.api.service.DeepSeekClient;
 import com.yingjian.api.service.DeepSeekClient.Message;
 import jakarta.validation.Valid;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/ai/interest-recommendation")
+@SecurityRequirement(name = "bearerAuth")
 public class InterestRecommendationController {
     private final CatalogService catalog;
     private final DeepSeekClient deepSeek;
@@ -26,6 +30,8 @@ public class InterestRecommendationController {
     }
 
     @PostMapping
+    @Operation(operationId = "personalizeInterestRecommendation", summary = "根据兴趣和收藏生成观展建议",
+            description = "建议最多 180 字符。服务不可用时返回成功，data 为 null，客户端继续使用本地推荐。")
     Envelope<String> personalize(@Valid @RequestBody Input input) {
         if (!deepSeek.configured()) return Envelope.ok(null);
 
@@ -53,6 +59,7 @@ public class InterestRecommendationController {
         }
     }
 
+    @Schema(name = "InterestRecommendationInput")
     public record Input(@NotNull Axis primary, Axis secondary,
                         @NotNull @Size(max = 20) List<@NotNull @Positive Long> favoriteIds,
                         @NotEmpty @Size(max = 3) List<@NotNull Venue> venues) {}

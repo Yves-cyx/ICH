@@ -1,6 +1,7 @@
 package com.yingjian.feiyi.ui;
 
 import android.app.Application;
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
@@ -8,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 import com.yingjian.feiyi.data.Models.*;
 import com.yingjian.feiyi.data.Repository;
+import com.yingjian.feiyi.data.CatalogRequests;
 import com.yingjian.feiyi.feature.craft.CraftWorks;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -36,6 +38,9 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<Boolean> worksLoading = new MutableLiveData<>(false);
     final MutableLiveData<String> favoritesNote = new MutableLiveData<>();
     final MutableLiveData<Boolean> favoritesLoading = new MutableLiveData<>(false);
+    final MutableLiveData<CatalogRequests.Query> finishedSearch = new MutableLiveData<>();
+    private final CatalogRequests searches = new CatalogRequests(24);
+    private Runnable scheduledSearch;
     final MutableLiveData<List<Heritage>> catalog = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<List<Heritage>> favoriteItems = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Set<Long>> favoriteIds = new MutableLiveData<>(Collections.emptySet());
@@ -46,9 +51,13 @@ public final class FeiyiViewModel extends AndroidViewModel {
     final MutableLiveData<List<CraftWork>> craftWorks = new MutableLiveData<>(Collections.emptyList());
     final MutableLiveData<Work> savedWork = new MutableLiveData<>();
     Work draft = new Work();
+    final LanternPlay play = new LanternPlay();
 
     private final Repository repository;
+    private final LegacyFavorites legacyFavorites;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService catalogWorker = Executors.newSingleThreadExecutor();
+    private boolean refreshingCatalog;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> togglingFavorites = new HashSet<>();
     private String session;
@@ -61,10 +70,22 @@ public final class FeiyiViewModel extends AndroidViewModel {
     public FeiyiViewModel(@NonNull Application app) {
         super(app);
         repository = new Repository(app);
+        var old = app.getSharedPreferences("catalog_favorites", Context.MODE_PRIVATE);
+        legacyFavorites = new LegacyFavorites(key -> old.getBoolean(key, false),
+                key -> old.edit().remove(key).apply());
         session = repository.session();
         favoriteAccount = session.isEmpty() ? "guest" : repository.localFavoriteAccount(session);
         signedIn.setValue(!session.isEmpty());
         preferences.setValue(repository.cachedPreferences());
+        // Read the public catalog before any account sync can block the I/O worker.
+        catalogWorker.execute(() -> {
+            try {
+                List<Heritage> local = repository.cachedCatalog();
+                main.post(() -> catalog.setValue(local));
+            } catch (Exception e) {
+                main.post(() -> catalogNote.setValue(explain(e)));
+            }
+        });
         if (!session.isEmpty()) {
             loadFavorites(false);
             loadPreferences();
@@ -95,38 +116,82 @@ public final class FeiyiViewModel extends AndroidViewModel {
         favoriteAccount = "guest";
         repository.signOut();
         profile.setValue(null);
-        Preferences reset = Preferences.defaults();
-        repository.cachePreferences(reset);
-        preferences.setValue(reset);
+        applyPreferences(Preferences.defaults());
         works.setValue(Collections.emptyList());
         craftWorks.setValue(Collections.emptyList());
         worksNote.setValue(null);
         worksLoading.setValue(false);
         clearFavorites();
         draft = new Work();
+        play.reset();
         signedIn.setValue(false);
     }
 
-    void loadCatalog() {
-        int requestGeneration = generation;
-        catalogNote.setValue(null);
-        execute(() -> {
-            var cached = repository.cachedCatalog();
-            if (!cached.isEmpty()) main.post(() -> {
-                if (generation == requestGeneration) catalog.setValue(cached);
+    boolean refreshingCatalog() { return refreshingCatalog; }
+
+    // The bundled/Room catalog answers on every keystroke. Only a settled filter
+    // is sent to the server. A partial result is never written to the public cache.
+    List<Heritage> matchingCatalog(String query, String category) {
+        CatalogRequests.Query next = searches.select(CatalogSearch.normalize(query), category);
+        if (next != null) {
+            if (scheduledSearch != null) main.removeCallbacks(scheduledSearch);
+            scheduledSearch = () -> catalogWorker.execute(() -> {
+                try {
+                    var matches = searches.load(next, repository::searchCatalog);
+                    main.post(() -> {
+                        if (searches.publish(next, matches)) finishedSearch.setValue(next);
+                    });
+                } catch (IOException | RuntimeException failure) {
+                    // Keep local results. Network status belongs to full catalog refresh.
+                }
             });
-            return repository.refreshCatalog();
-        }, entries -> {
-            catalog.setValue(entries);
-            if (entries.isEmpty()) catalogNote.setValue("目录暂时没有内容");
-        }, error -> catalogNote.setValue(catalog.getValue().isEmpty()
-                ? explain(error) : "离线浏览 · 正在显示上次加载的目录"));
+            main.postDelayed(scheduledSearch, 300);
+        }
+        return searches.itemsOr(catalog.getValue());
+    }
+
+    void loadCatalog() {
+        // Public requests must never lock the login form, work controls or local browsing.
+        if (refreshingCatalog) return;
+        refreshingCatalog = true;
+        catalogNote.setValue(null);
+        catalogWorker.execute(() -> {
+            try {
+                List<Heritage> entries = repository.refreshCatalog();
+                main.post(() -> {
+                    refreshingCatalog = false;
+                    searches.select("", "");
+                    catalog.setValue(entries);
+                    catalogNote.setValue(entries.isEmpty() ? "目录暂时没有内容" : null);
+                    if (openDetail > 0) {
+                        for (Heritage entry : entries) {
+                            if (entry.id == openDetail) {
+                                detailNote.setValue(null);
+                                detail.setValue(entry);
+                                break;
+                            }
+                        }
+                    }
+                });
+            } catch (Exception failure) {
+                main.post(() -> {
+                    refreshingCatalog = false;
+                    catalogNote.setValue(catalog.getValue().isEmpty()
+                            ? explain(failure) : "离线浏览 · 使用本机图鉴");
+                });
+            }
+        });
     }
 
     void openHeritage(long id) {
         openDetail = id;
-        detail.setValue(null);
         detailNote.setValue(null);
+        // The catalog already contains the full Room rows. Opening one should
+        // not wait behind a pending network refresh on the single I/O worker.
+        List<Heritage> all = catalog.getValue();
+        List<Heritage> shown = searches.itemsOr(all);
+        if (publishInMemory(shown, id) || (shown != all && publishInMemory(all, id))) return;
+        detail.setValue(null);
         int requestGeneration = generation;
         execute(() -> {
             Heritage cached = repository.cachedDetail(id);
@@ -136,9 +201,25 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
+    private boolean publishInMemory(List<Heritage> entries, long id) {
+        for (Heritage entry : entries) {
+            if (entry.id == id && entry.description != null && !entry.description.isEmpty()) {
+                detail.setValue(entry);
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean isFavorite(long id) {
         Set<Long> ids = favoriteIds.getValue();
         return ids != null && ids.contains(id);
+    }
+
+    boolean isLegacyFavorite(long id) { return legacyFavorites.contains(favoriteAccount, id); }
+
+    List<Heritage> localFavorites() {
+        return legacyFavorites.localItems(favoriteAccount, catalog.getValue());
     }
 
     String profileScope() { return favoriteAccount; }
@@ -162,6 +243,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         execute(() -> repository.listFavorites(token, null, null).items, items -> {
             Set<Long> ids = new LinkedHashSet<>(items.size());
             for (Heritage item : items) ids.add(item.id);
+            legacyFavorites.acknowledge(favoriteAccount, items);
             favoriteItems.setValue(Collections.unmodifiableList(new ArrayList<>(items)));
             favoriteIds.setValue(Collections.unmodifiableSet(ids));
             favoritesLoaded = true;
@@ -177,9 +259,20 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
-    void toggleFavorite(Heritage entry) {
+    void resolveLegacyFavorite(Heritage entry, String scope, boolean upload) {
+        // A login change or cloud refresh may have happened while the dialog was open.
+        if (!scope.equals(favoriteAccount) || !isLegacyFavorite(entry.id) || togglingFavorites.contains(entry.id)) return;
+        if (upload) {
+            setCloudFavorite(entry, true);
+        } else {
+            legacyFavorites.discard(scope, entry.id);
+            applyFavoriteChange(entry, false);
+            message.setValue("已取消本机收藏");
+        }
+    }
+
+    void setCloudFavorite(Heritage entry, boolean add) {
         if (session.isEmpty() || entry == null || !togglingFavorites.add(entry.id)) return;
-        boolean add = !isFavorite(entry.id);
         long id = entry.id;
         String token = session;
         execute(() -> {
@@ -188,6 +281,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
             return add;
         }, saved -> {
             togglingFavorites.remove(id);
+            legacyFavorites.discard(favoriteAccount, id);
             applyFavoriteChange(entry, saved);
             message.setValue(saved ? "已收藏" : "已取消收藏");
         }, error -> {
@@ -252,10 +346,16 @@ public final class FeiyiViewModel extends AndroidViewModel {
         });
     }
 
+    // Only cache responses after finish() has verified the active account generation.
+    private void applyPreferences(Preferences value) {
+        repository.cachePreferences(value);
+        preferences.setValue(value);
+    }
+
     void loadPreferences() {
         if (session.isEmpty()) return;
         String token = session;
-        execute(() -> repository.preferences(token), preferences::setValue, error -> {
+        execute(() -> repository.preferences(token), this::applyPreferences, error -> {
             if (isUnauthorized(error)) expireSession();
         });
     }
@@ -270,8 +370,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
 
         Preferences full = new Preferences(new Appearance(themeMode, accentColor), new Assistant(assistantEnabled, responseStyle));
         if (session.isEmpty()) {
-            repository.cachePreferences(full);
-            preferences.setValue(full);
+            applyPreferences(full);
             message.setValue("偏好已保存到本机");
             return;
         }
@@ -280,7 +379,7 @@ public final class FeiyiViewModel extends AndroidViewModel {
         Preferences patch = new Preferences(appearancePatch, assistantPatch);
         String token = session;
         execute(() -> repository.updatePreferences(token, patch), updated -> {
-            preferences.setValue(updated);
+            applyPreferences(updated);
             message.setValue("偏好已保存");
         }, this::handlePrivateError);
     }
@@ -435,8 +534,15 @@ public final class FeiyiViewModel extends AndroidViewModel {
     }
 
     @Override protected void onCleared() {
-        worker.execute(repository::close);
-        worker.shutdown();
+        generation++;
+        if (scheduledSearch != null) main.removeCallbacks(scheduledSearch);
+        searches.select("", "");
+        // Drain both queues before closing their shared Room instance.
+        catalogWorker.execute(() -> {
+            worker.execute(repository::close);
+            worker.shutdown();
+        });
+        catalogWorker.shutdown();
         super.onCleared();
     }
 

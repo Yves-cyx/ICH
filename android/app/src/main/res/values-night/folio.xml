@@ -1,0 +1,7 @@
+<resources>
+    <color name="folio_paper">#182427</color>
+    <color name="folio_ink">#FFF3DE</color>
+    <color name="folio_red">#BD4020</color>
+    <color name="folio_profile">#FFF4E3</color>
+    <color name="folio_rule">#44EADCCB</color>
+</resources>

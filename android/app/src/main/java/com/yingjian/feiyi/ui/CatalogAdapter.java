@@ -44,6 +44,8 @@ final class CatalogAdapter extends ListAdapter<CatalogAdapter.Slot, CatalogAdapt
         covers.bind(card.views.cover, card.views.art, item);
         var root = card.views.getRoot();
         root.setOnClickListener(item == null ? null : view -> open.accept(item));
+        card.views.open.setVisibility(item == null ? android.view.View.INVISIBLE : android.view.View.VISIBLE);
+        root.setAlpha(item == null ? .6f : 1f);
         root.setClickable(item != null);
         root.setFocusable(item != null);
         if (item == null) {
@@ -70,6 +72,10 @@ final class CatalogAdapter extends ListAdapter<CatalogAdapter.Slot, CatalogAdapt
 
     static final class Card extends RecyclerView.ViewHolder {
         final ItemHeritageBinding views;
-        Card(ItemHeritageBinding views) { super(views.getRoot()); this.views = views; }
+        Card(ItemHeritageBinding views) {
+            super(views.getRoot());
+            this.views = views;
+            views.photoFrame.setClipToOutline(true);
+        }
     }
 }

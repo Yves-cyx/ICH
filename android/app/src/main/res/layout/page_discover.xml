@@ -1,115 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/catalog_paper"
-    android:focusableInTouchMode="true"
-    android:orientation="vertical">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:focusableInTouchMode="true" android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="12dp"
-        android:fontFamily="serif"
-        android:text="@string/app_name"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="17sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="12dp"
-        android:fontFamily="serif"
-        android:text="@string/catalog_heading"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="32sp"
-        android:textStyle="bold" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:background="@drawable/bg_catalog_search"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:orientation="horizontal"
-        android:paddingStart="14dp">
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_catalog_search" />
-
-        <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/search_query"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@null"
-            android:hint="@string/catalog_search_hint"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:maxLength="80"
-            android:minHeight="48dp"
-            android:paddingHorizontal="10dp"
-            android:saveEnabled="false"
-            android:singleLine="true"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:textSize="14sp" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/clear_search"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/catalog_clear_search"
-            android:scaleType="center"
-            android:src="@drawable/ic_catalog_clear"
-            android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="49dp" android:paddingStart="22dp" android:paddingEnd="10dp"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:id="@+id/heading" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:gravity="center_vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:fontFamily="@font/ich_song" android:letterSpacing="0.1"
+                android:textSize="27sp" android:includeFontPadding="false" android:maxLines="1"
+                android:text="@string/catalog_heading" android:textColor="@color/edition_ink" />
+            <TextView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginStart="7dp"
+                android:background="@drawable/edition_seal" android:fontFamily="@font/ich_song"
+                android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFAF0"
+                android:contentDescription="@string/edition_stamp_desc" android:text="@string/edition_brand"
+                android:textSize="8sp" android:maxLines="2" app:autoSizeTextType="uniform"
+                app:autoSizeMinTextSize="6sp" app:autoSizeMaxTextSize="8sp" app:autoSizeStepGranularity="1px"
+                android:lineSpacingExtra="-2dp" android:letterSpacing="0.06" />
+        </LinearLayout>
+        <androidx.appcompat.widget.AppCompatEditText android:id="@+id/search_query"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:hint="@string/catalog_search_hint" android:background="@null"
+            android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen" android:importantForAutofill="no"
+            android:inputType="text" android:maxLength="80" android:padding="0dp"
+            android:saveEnabled="false" android:singleLine="true" android:visibility="gone"
+            android:fontFamily="@font/ich_song" android:textSize="15sp"
+            android:textColor="@color/edition_ink" android:textColorHint="@color/edition_quiet" />
+        <ImageButton android:id="@+id/clear_search" style="@style/EditionIcon"
+            android:visibility="gone" android:src="@drawable/ic_catalog_clear"
+            android:contentDescription="@string/catalog_clear_search" />
+        <ImageButton android:id="@+id/search" style="@style/EditionIcon"
+            android:src="@drawable/edition_search" android:contentDescription="@string/edition_search" />
+        <ImageButton android:id="@+id/options" style="@style/EditionIcon"
+            android:src="@drawable/edition_options" android:contentDescription="@string/edition_options" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/count"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="4dp"
-        android:textAppearance="@style/Feiyi.Copy" />
-
-    <TextView
-        android:id="@+id/message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="18dp"
-        android:layout_marginBottom="6dp"
-        android:accessibilityLiveRegion="polite"
-        android:textAppearance="@style/Feiyi.Copy"
-        android:visibility="gone" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/retry"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:text="@string/reload"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/items"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingHorizontal="8dp"
-        android:paddingBottom="10dp"
-        android:saveEnabled="false" />
+    <com.yingjian.feiyi.ui.CategoryRail android:id="@+id/categories" android:layout_width="match_parent" android:layout_height="53dp"
+        android:layout_marginStart="7dp" android:layout_marginEnd="22dp"
+        android:gravity="center_vertical" android:orientation="horizontal" android:baselineAligned="false">
+        <TextView android:id="@+id/all" style="@style/EditionCategory" android:text="@string/edition_all" />
+        <TextView android:id="@+id/craft" style="@style/EditionCategory" android:text="@string/edition_craft" />
+        <TextView android:id="@+id/stage" style="@style/EditionCategory" android:text="@string/edition_stage" />
+        <TextView android:id="@+id/music" style="@style/EditionCategory" android:text="@string/edition_music" />
+        <TextView android:id="@+id/count" android:layout_width="0dp" android:layout_weight="2"
+            android:layout_height="wrap_content" android:gravity="end" android:paddingBottom="4dp"
+            android:accessibilityLiveRegion="polite" android:includeFontPadding="false"
+            android:textSize="13sp" android:textColor="@color/edition_quiet" android:fontFamily="serif" />
+    </com.yingjian.feiyi.ui.CategoryRail>
+    <LinearLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:visibility="gone" android:orientation="vertical" android:gravity="center">
+        <TextView android:id="@+id/message" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/edition_quiet" android:fontFamily="@font/ich_song" android:textSize="16sp" />
+        <com.google.android.material.button.MaterialButton style="@style/Widget.Material3.Button.TextButton"
+            android:id="@+id/retry" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/reload" app:cornerRadius="26dp" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/items"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:saveEnabled="false" android:paddingStart="18dp" android:paddingEnd="18dp"
+        android:clipToPadding="false" android:overScrollMode="ifContentScrolls" />
 </LinearLayout>

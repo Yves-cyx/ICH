@@ -89,6 +89,11 @@
             android:layout_marginTop="14dp"
             android:text="@string/my_pref_assistant_enabled" />
 
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" android:lineSpacingExtra="2dp"
+            android:text="@string/guide_preference_note" android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="12sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

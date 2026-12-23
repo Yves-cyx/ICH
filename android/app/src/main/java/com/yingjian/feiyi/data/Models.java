@@ -37,7 +37,14 @@ public final class Models {
         public final String role;
         public final String content;
 
+        public final transient boolean local;
+
         public ChatTurn(String role, String content) {
+            this(role, content, false);
+        }
+
+        public ChatTurn(String role, String content, boolean local) {
+            this.local = local;
             this.role = role;
             this.content = content;
         }
@@ -102,6 +109,35 @@ public final class Models {
         HeritagePage(List<Heritage> items, Long totalCount) {
             this.items = items;
             this.totalCount = totalCount;
+        }
+    }
+
+    // Request bodies only include fields that can be changed by the user.
+    static final class ProfileInput {
+        final String nickname;
+        final String bio;
+
+        ProfileInput(Profile profile) {
+            nickname = profile.nickname;
+            bio = profile.bio;
+        }
+    }
+
+    static final class WorkInput {
+        final String name;
+        final String shape;
+        final String palette;
+        final float x;
+        final float y;
+        final float angle;
+
+        WorkInput(Work work) {
+            name = work.name;
+            shape = work.shape;
+            palette = work.palette;
+            x = work.x;
+            y = work.y;
+            angle = work.angle;
         }
     }
 

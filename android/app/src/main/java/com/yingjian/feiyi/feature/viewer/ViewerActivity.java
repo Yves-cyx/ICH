@@ -80,6 +80,7 @@ public final class ViewerActivity extends Activity {
     private Exhibit exhibit=Exhibit.PORCELAIN;
     private LacquerMode lacquerMode=LacquerMode.OVERVIEW;
     private PuppetMode puppetMode=PuppetMode.MODEL;
+    private int puppetAngle;
     private PuppetPart puppetPart;
     private ScanView viewer;
     private PuppetStageView puppetStage;
@@ -134,13 +135,26 @@ public final class ViewerActivity extends Activity {
         heading.addView(headline);
         GallerySelector selector=new GallerySelector(this,this::swipeExhibit);
         selector.setPadding(0,dp(6),0,dp(10));
+        selector.setBaselineAligned(false);
         for(Exhibit item : Exhibit.values()) {
             int index=item.ordinal();
             TextView option=control(item.label,13);
+            option.setMaxLines(1);
             option.setOnClickListener(view -> selectExhibit(item));
             exhibitOptions[index]=option;
             addOption(selector,option,index,exhibitOptions.length);
         }
+        // Keep the five names in one line at the same size, even in a narrow split window.
+        float preferred=exhibitOptions[0].getTextSize();
+        selector.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB) -> {
+            if(r-l==oldR-oldL) return;
+            float size=preferred;
+            for(TextView option:exhibitOptions) {
+                int room=option.getWidth()-option.getCompoundPaddingLeft()-option.getCompoundPaddingRight()-dp(4);
+                if(room>0) size=Math.min(size,(float)room/option.length());
+            }
+            for(TextView option:exhibitOptions) option.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,size);
+        });
         heading.addView(selector);
         headingTitle=text("",29,CREAM);
         headingTitle.setTypeface(Typeface.create("serif",Typeface.BOLD));
@@ -151,6 +165,11 @@ public final class ViewerActivity extends Activity {
 
         FrameLayout stage=new FrameLayout(this);
         viewer=new ScanView(this,this::onModelReady,this::onLoadFailed,() -> setSpin(false));
+        viewer.onCameraDragged(camera -> {
+            if(exhibit!=Exhibit.PUPPET || puppetMode!=PuppetMode.MODEL) return;
+            int facing=PuppetFacing.at(camera.yaw,puppetAngle);
+            if(facing!=puppetAngle) showPuppetAngle(facing,false);
+        });
         stage.addView(viewer,new FrameLayout.LayoutParams(-1,-1));
         puppetStage=new PuppetStageView(this);
         puppetStage.setVisibility(View.GONE);
@@ -617,6 +636,7 @@ public final class ViewerActivity extends Activity {
     }
 
     private void showPuppetAngle(int angle,boolean animate) {
+        puppetAngle=angle;
         styleOptions(puppetViews,angle);
         ScanView.Camera[] angles={ScanView.PUPPET_FRONT,ScanView.PUPPET_SIDE,ScanView.PUPPET_BACK};
         String[] titles={"正面 · 馆藏实拍纹理","侧面 · 薄片叠合示意","背面 · 结构示意"};

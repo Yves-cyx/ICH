@@ -25,7 +25,8 @@ public class PersonalityController {
 
     @GetMapping("/api/me/heritage-personality")
     @SecurityRequirement(name = "bearerAuth")
-    @Operation(operationId = "getMyPersonality", summary = "读取当前账号最近一次兴趣画像结果")
+    @Operation(operationId = "getMyPersonality", summary = "读取当前账号最近一次兴趣画像结果",
+            description = "尚未测评时返回成功，data 为 null。")
     Envelope<PersonalityResult> latest(@AuthenticationPrincipal Jwt jwt) {
         return Envelope.ok(personalities.latest(Long.parseLong(jwt.getSubject())));
     }

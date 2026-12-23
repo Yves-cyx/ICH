@@ -1,6 +1,8 @@
 package com.yingjian.feiyi.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import com.yingjian.feiyi.feature.viewer.PuppetRenderer;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -20,15 +22,27 @@ public final class ShadowArtView extends View {
     private Work figure = new Work();
     private boolean lit = true;
     private boolean editable;
+    private LanternPlay performance;
+    private PuppetRenderer projection;
+    private ValueAnimator action;
+    private float grabX, grabY, startX, startY;
+    private int pointer = -1;
 
     public ShadowArtView(Context context, AttributeSet attrs) { super(context, attrs); }
 
     void setArtwork(String artwork) {
+        stopAction();
+        projection = null;
+        performance = null;
+        editable = false;
         this.artwork = artwork == null ? "shadow" : artwork;
         invalidate();
     }
 
     void showWork(Work work, boolean lit, boolean editable) {
+        stopAction();
+        if (projection == null) projection = new PuppetRenderer(this);
+        performance = null;
         artwork = "shadow";
         figure = work;
         this.lit = lit;
@@ -36,9 +50,67 @@ public final class ShadowArtView extends View {
         invalidate();
     }
 
+    void perform(LanternPlay play) {
+        showWork(play.actor, play.lit, true);
+        performance = play;
+    }
+
+    void animatePose(LanternPlay.Action next) {
+        if (performance == null) return;
+        stopAction();
+        performance.begin(next);
+        action = ValueAnimator.ofFloat(0, 1);
+        action.setDuration(next == LanternPlay.Action.STEP ? 1240 : 1030);
+        action.setInterpolator(new android.view.animation.LinearInterpolator());
+        action.addUpdateListener(a -> {
+            performance.frame((float) a.getAnimatedValue());
+            invalidate();
+        });
+        action.start();
+    }
+
+    void stopAction() {
+        if (action != null) {
+            action.cancel();
+            action = null;
+        }
+        if (performance != null) performance.stop();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        stopAction();
+        super.onDetachedFromWindow();
+    }
+
+    private void project(Canvas c) {
+        int width = getWidth(), height = getHeight();
+        boolean pair = performance != null && performance.pair;
+        projection.curtain(c, width, height, performance == null ? 1 : performance.backdrop, lit);
+        float size = Math.min(width * (pair ? .69f : 1.11f), height * .728f);
+        if (pair) {
+            String partner = "lady".equals(figure.shape) ? "scholar" : "lady";
+            projection.figure(c, partner, "indigo", width * .75f, height * .56f, size * .94f,
+                    true, 0, 0, true, lit ? 245 : 188);
+        }
+        float facingAngle = figure.angle;
+        float rad = (float) Math.toRadians(facingAngle);
+        float aspect = "warrior".equals(figure.shape) ? .72f : "lady".equals(figure.shape) ? .62f : .52f;
+        float halfW = size * (aspect * Math.abs((float)Math.cos(rad)) + Math.abs((float)Math.sin(rad))) * .47f;
+        float halfH = size * (Math.abs((float)Math.cos(rad)) + aspect * Math.abs((float)Math.sin(rad))) * .47f;
+        float centerX = clamp(figure.x * width, halfW, width-halfW);
+        float centerY = clamp(figure.y * height, halfH, height-halfH);
+        projection.figure(c, figure.shape, figure.palette, centerX, centerY, size,
+                performance != null && performance.flipped, facingAngle,
+                performance != null ? performance.lift : 0f, true, lit ? 255 : 210);
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (getWidth() == 0 || getHeight() == 0) return;
+        if (projection != null && projection.ready()) {
+            project(canvas);
+            return;
+        }
         canvas.save();
         canvas.scale(getWidth() / 320f, getHeight() / 240f);
         switch (artwork) {
@@ -198,21 +270,47 @@ public final class ShadowArtView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if (!editable) return super.onTouchEvent(event);
+        if (!editable || getWidth() == 0 || getHeight() == 0) return super.onTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-            case MotionEvent.ACTION_MOVE:
+                stopAction();
+                pointer = event.getPointerId(0);
+                startX = figure.x;
+                startY = figure.y;
+                grabX = event.getX();
+                grabY = event.getY();
                 getParent().requestDisallowInterceptTouchEvent(true);
-                figure.x = clamp((event.getX() / getWidth() * 320 - 32) / 256, .08f, .92f);
-                figure.y = clamp((event.getY() / getHeight() * 240 - 25) / 174, .22f, .78f);
                 invalidate();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                int index = event.findPointerIndex(pointer);
+                if (index == -1) return true;
+                float x = startX + (event.getX(index)-grabX)/getWidth();
+                float y = startY + (event.getY(index)-grabY)/getHeight();
+                if (performance != null) performance.move(x, y);
+                else {
+                    figure.x = clamp(x, .08f, .92f);
+                    figure.y = clamp(y, .22f, .78f);
+                }
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_POINTER_UP:
+                if (event.getPointerId(event.getActionIndex()) == pointer) {
+                    int next = event.getActionIndex() == 0 ? 1 : 0;
+                    pointer = event.getPointerId(next);
+                    grabX = event.getX(next);
+                    grabY = event.getY(next);
+                    startX = figure.x;
+                    startY = figure.y;
+                }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                pointer = -1;
                 getParent().requestDisallowInterceptTouchEvent(false);
                 if (event.getActionMasked() == MotionEvent.ACTION_UP) performClick();
                 return true;
-            default: return false;
+            default: return true;
         }
     }
 

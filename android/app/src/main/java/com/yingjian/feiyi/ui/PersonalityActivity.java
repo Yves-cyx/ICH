@@ -309,7 +309,8 @@ public final class PersonalityActivity extends AppCompatActivity {
             content.addView(additional, new LinearLayout.LayoutParams(-1, -2));
         }
         boolean canPersonalize = com.yingjian.feiyi.BuildConfig.DIRECT_AI_TEST
-                ? DirectDeepSeek.configured() : !scope.equals("guest");
+                ? DirectDeepSeek.configured() : !scope.equals("guest")
+                && getSharedPreferences("member_preferences", MODE_PRIVATE).getBoolean("assistantEnabled", false);
         if (canPersonalize) personalizeRecommendations(result, venues, heading, intro);
     }
 

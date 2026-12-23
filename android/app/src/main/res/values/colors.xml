@@ -20,6 +20,6 @@
     <color name="catalog_paper">#F8F6F1</color>
     <color name="catalog_card">#FFFDF9</color>
     <color name="catalog_search_surface">#EEE9E2</color>
-    <dimen name="catalog_detail_cover">328dp</dimen>
+    <dimen name="catalog_detail_cover">264dp</dimen>
     <bool name="use_dark_system_bar_icons">true</bool>
 </resources>
