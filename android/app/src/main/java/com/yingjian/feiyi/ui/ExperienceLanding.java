@@ -25,6 +25,7 @@ public final class ExperienceLanding extends FrameLayout {
     private final int paper;
     private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable illustration;
+    private final Drawable landscapeShade = SceneBackdrop.statusShade();
     private final android.graphics.ColorMatrixColorFilter dusk = new android.graphics.ColorMatrixColorFilter(
             new float[] {
                     .92f, 0, .05f, 0, 36, 0, .95f, .12f, 0, 18, 0, 0, 1.04f, 0, 17,
@@ -81,7 +82,7 @@ public final class ExperienceLanding extends FrameLayout {
         int min = dp(landscape ? 205 : 415) + inset;
         int h = Math.max(min, MeasureSpec.getSize(height));
         wide = w > h * 1.06f;
-        int stageW = wide ? Math.round(w * .53f) : w;
+        int stageW = wide ? Math.round(Math.max(w * .45f, Math.min(w * .53f, h * 1.04f))) : w;
         int stageH = wide ? h : Math.round(h * .61f);
         leftPanel.set(0, 0, stageW, stageH);
         rightPanel.set(wide ? stageW : 0, wide ? 0 : stageH, w, h);
@@ -127,9 +128,11 @@ public final class ExperienceLanding extends FrameLayout {
     }
 
     private void shadeEdges(int h) {
+        int titleWash = night ? 0xec182427 : 0xe6f6e9da;
         top = new LinearGradient(0, 0, 0, Math.max(1, leftPanel.bottom),
-                new int[]{0x850e0904, 0x460f0802, 0x00000000, 0x00000000, night ? 0xee182427 : 0x28f6e9da, paper},
-                new float[]{0, .135f, .34f, .54f, .80f, 1}, Shader.TileMode.CLAMP);
+                new int[]{0x850e0904, 0x460f0802, 0x00000000, 0x00000000,
+                        wide ? titleWash : night ? 0xee182427 : 0x28f6e9da, paper},
+                new float[]{0, .135f, .34f, wide ? .47f : .54f, wide ? .72f : .80f, 1}, Shader.TileMode.CLAMP);
         bottom = new LinearGradient(0, rightPanel.top, 0, h,
                 new int[]{paper, night ? 0x07182427 : 0x00f6e9da, night ? 0x07182427 : 0x00f6e9da,
                         night ? paper : 0x72f6e9da, night ? paper : 0xfff3ebdf},
@@ -140,6 +143,10 @@ public final class ExperienceLanding extends FrameLayout {
         canvas.drawColor(paper);
         panel(canvas, leftPanel, 0f, .53f, top);
         panel(canvas, rightPanel, .54f, .90f, bottom);
+        if (wide && !night) {
+            landscapeShade.setBounds(rightPanel.left, 0, getWidth(), Math.round(inset * 1.45f));
+            landscapeShade.draw(canvas);
+        }
     }
 
     private void panel(Canvas canvas, Rect panel, float from, float to, LinearGradient overlay) {
@@ -147,6 +154,12 @@ public final class ExperienceLanding extends FrameLayout {
         canvas.clipRect(panel);
         int w = panel.width(), h = Math.round(panel.height() / (to - from));
         int y = panel.top - Math.round(h * from);
+        if (panel == leftPanel && wide) {
+            // Crop at the feather tips and hem instead of compressing the face in landscape.
+            int natural = Math.round(w * illustration.getIntrinsicHeight() / (float) illustration.getIntrinsicWidth());
+            y -= Math.round(Math.max(0, natural - h) * (to - from) * .32f);
+            h = Math.max(h, natural);
+        }
         illustration.setBounds(panel.left, y, panel.left + w, y + h);
         if (night) illustration.setColorFilter(panel == rightPanel ? dusk : null);
         illustration.draw(canvas);

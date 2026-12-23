@@ -4,6 +4,26 @@
     <color name="folio_red">#A83312</color>
     <color name="folio_profile">#102E30</color>
     <color name="folio_rule">#2664442D</color>
+    <!-- Apply only to the host's dialogs. Other activities keep their own theme and controls. -->
+    <style name="FolioDialogs" parent="">
+        <item name="materialAlertDialogTheme">@style/FolioDialogTheme</item>
+    </style>
+    <style name="FolioDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/FolioDialogSurface</item>
+        <item name="colorSurfaceContainerHigh">@color/edition_paper</item>
+        <item name="colorOnSurface">@color/edition_ink</item>
+        <item name="colorOnSurfaceVariant">@color/ich_muted</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/FolioDialogTitle</item>
+    </style>
+    <style name="FolioDialogSurface" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@color/edition_paper</item>
+    </style>
+    <style name="FolioDialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:letterSpacing">0.065</item>
+        <item name="android:textColor">@color/edition_ink</item>
+    </style>
     <string name="folio_all">全部</string>
     <string name="folio_experience">非遗体验</string>
     <string name="folio_performance">手势皮影戏</string>

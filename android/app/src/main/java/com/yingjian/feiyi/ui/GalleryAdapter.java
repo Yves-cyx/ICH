@@ -196,7 +196,7 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             boolean banner = frame.type() == Treatment.THEATRE;
             photo.setBackgroundColor(vase ? 0xffd4ddd9 : puppet ? 0xffe7dac5
                     : banner ? Color.BLACK : getContext().getColor(R.color.edition_neutral));
-            image.configure(vase, puppet, cutout, banner, CatalogEdition.focus(next.id));
+            image.configure(vase, puppet, cutout, banner, next.id);
             if (vase || puppet) {
                 image.setTag(null);
                 image.setImageResource(vase ? R.drawable.explore_vase : R.drawable.explore_puppet);
@@ -305,13 +305,21 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
 
     private static final class Cover extends AppCompatImageView {
         private boolean vase, puppet, cutout, banner;
-        private float focus;
+        private float focus, focusX;
+        private boolean entireObject;
+        private final Paint edges = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF frame = new RectF();
 
         Cover(Context context) { super(context); setScaleType(ImageView.ScaleType.CENTER_CROP); }
 
-        void configure(boolean ceramic, boolean shadow, boolean isolated, boolean strip, float focusY) {
-            vase = ceramic; puppet = shadow; cutout = isolated; banner = strip; focus = focusY;
+        void configure(boolean ceramic, boolean shadow, boolean isolated, boolean strip, long id) {
+            vase = ceramic; puppet = shadow; cutout = isolated; banner = strip;
+            focus = CatalogEdition.focus(id);
+            focusX = id == 4 ? .78f : id == 37 ? .64f : .5f;
+            // These particular studio photographs have plain edges. Keep the vase neck,
+            // the outline of the New Year print and the instrument's headstock intact.
+            entireObject = !strip && (id == 13 || id == 19 || id == 49);
+            edges.setShader(null);
             invalidate();
         }
 
@@ -331,8 +339,8 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
                 y = h * .055f;
             } else {
                 float left = banner ? w * .30f : 0;
-                scale = Math.max((w - left) / iw, h / ih);
-                x = left + (w - left - iw * scale) * .5f;
+                scale = entireObject ? Math.min(w / iw, h / ih) : Math.max((w - left) / iw, h / ih);
+                x = left + (w - left - iw * scale) * (entireObject && w > 1.6f * h ? .63f : focusX);
                 y = (h - ih * scale) * focus;
             }
             area.set(x, y, x + iw * scale, y + ih * scale);
@@ -344,6 +352,16 @@ final class GalleryAdapter extends RecyclerView.Adapter<GalleryAdapter.Holder> {
             Drawable source = getDrawable();
             int state = canvas.save();
             canvas.translate(frame.left, frame.top);
+            if (entireObject && source instanceof android.graphics.drawable.BitmapDrawable image) {
+                var bitmap = image.getBitmap();
+                if (edges.getShader() == null)
+                    edges.setShader(new android.graphics.BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+                float zoom = frame.width() / bitmap.getWidth();
+                canvas.scale(zoom, zoom);
+                canvas.drawPaint(edges);
+                canvas.restoreToCount(state);
+                return;
+            }
             float scale = frame.width() / source.getIntrinsicWidth();
             canvas.scale(scale, scale);
             source.draw(canvas);

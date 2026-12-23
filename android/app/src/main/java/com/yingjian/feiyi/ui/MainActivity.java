@@ -138,6 +138,7 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle savedState) {
         appliedAccent = AppAppearance.apply(this);
         super.onCreate(savedState);
+        getTheme().applyStyle(R.style.FolioDialogs, true);
         shell = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(shell.getRoot());
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

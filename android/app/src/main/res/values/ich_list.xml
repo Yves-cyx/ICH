@@ -11,7 +11,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_marginStart">20dp</item>
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">@font/ich_song</item>
         <item name="android:letterSpacing">0.055</item>
         <item name="android:textColor">@color/ich_ink</item>
         <item name="android:textSize">17sp</item>

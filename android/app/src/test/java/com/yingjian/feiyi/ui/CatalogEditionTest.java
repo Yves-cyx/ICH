@@ -64,6 +64,16 @@ public class CatalogEditionTest {
         assertEquals(Long.valueOf(1L), ids(CatalogEdition.compose(all, "项目1", "", false, true).get(0)).get(0));
     }
 
+    @Test public void wideImagesKeepFacesAndTheBottomOfTheStageInFrame() {
+        assertTrue(CatalogEdition.focus(33) < .3f); // 粤剧
+        assertTrue(CatalogEdition.focus(46) < .2f); // 南音
+        assertTrue(CatalogEdition.focus(53) < .2f); // 花儿
+        assertTrue(CatalogEdition.focus(56) > .7f); // 舟山锣鼓
+        assertEquals(.5f, CatalogEdition.focus(Long.MAX_VALUE), 0);
+        for (int id = 1; id <= 59; id++)
+            assertTrue(CatalogEdition.focus(id) >= 0 && CatalogEdition.focus(id) <= 1);
+    }
+
     private List<Long> ids(CatalogEdition.Sheet sheet) {
         return sheet.entries().stream().map(item -> item.id).collect(Collectors.toList());
     }

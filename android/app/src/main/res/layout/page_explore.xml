@@ -11,7 +11,8 @@
                     android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/folio_experience"
                     app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1" />
                 <TextView android:id="@+id/directory" style="@style/IchEntry" android:text="@string/folio_all"
-                    app:drawableEndCompat="@drawable/folio_menu" android:textSize="16sp" android:textColor="@color/ich_header_action" />
+                    app:drawableEndCompat="@drawable/folio_menu" android:textSize="16sp" android:textColor="#FFFCF3"
+                    android:shadowColor="#B0120C05" android:shadowDy="1" android:shadowRadius="4" />
             </LinearLayout>
             <FrameLayout android:id="@+id/hero" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:focusable="true" android:contentDescription="@string/folio_hero" android:stateListAnimator="@animator/folio_press">
@@ -43,7 +44,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="75dp"
             android:gravity="center_vertical" android:paddingStart="21dp" android:paddingEnd="21dp">
             <TextView android:id="@+id/sheet_title" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:textSize="25sp" android:textColor="@color/ich_ink" android:fontFamily="serif"
+                android:layout_weight="1" android:textSize="25sp" android:textColor="@color/ich_ink" android:fontFamily="@font/ich_song"
                 android:text="@string/ich_explore_directory"/>
             <ImageButton android:id="@+id/close" android:layout_width="48dp" android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ich_explore_close"
@@ -71,7 +72,7 @@
                         <TextView style="@style/IchChoice" android:text="@string/explore_create"/>
                     </LinearLayout>
                     <LinearLayout android:id="@+id/explore_workshop" style="@style/ich_explore_choice">
-                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_dye_weave"/>
+                        <com.google.android.material.imageview.ShapeableImageView style="@style/IchThumb" android:src="@drawable/craft_workshop_background"/>
                         <TextView style="@style/IchChoice" android:text="@string/craft_workshop"/>
                     </LinearLayout>
                     <LinearLayout android:id="@+id/explore_paper" style="@style/ich_explore_choice">

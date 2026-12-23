@@ -108,8 +108,16 @@ final class CatalogEdition {
     }
 
     static float focus(long id) {
-        if (id == 37) return .26f;
-        if (id == 11 || id == 59) return .45f;
-        return .5f;
+        // Fraction of vertical overflow to crop from the top of each photograph.
+        if (id < 1 || id > Integer.MAX_VALUE) return .5f;
+        return switch ((int) id) {
+            case 7 -> .68f;
+            case 11, 59 -> .45f;
+            case 14, 19, 39, 46, 53 -> .08f;
+            case 33, 36, 37, 44, 54 -> .22f;
+            case 21, 29, 55 -> .38f;
+            case 45, 48, 56 -> .85f;
+            default -> .5f;
+        };
     }
 }

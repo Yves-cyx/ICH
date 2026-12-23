@@ -33,7 +33,8 @@
         <item name="android:drawableTint">@color/ich_ink</item>
         <item name="android:drawablePadding">7dp</item>
         <item name="android:textColor">@color/ich_ink</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:letterSpacing">0.02</item>
+        <item name="android:fontFamily">@font/ich_song</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.055</item>
     </style>
 </resources>

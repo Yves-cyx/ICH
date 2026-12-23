@@ -25,8 +25,8 @@ public final class ProfileFolio extends FrameLayout {
     private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mask = new Path();
     private final Drawable desk;
-    private final GradientDrawable statusShade = new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xca1a1710, 0x991a1710, 0x001a1710});
+    private final GradientDrawable statusShade = SceneBackdrop.statusShade();
+    private final GradientDrawable landscapeShade = SceneBackdrop.statusShade();
     private Drawable fabric;
     private ValueAnimator reveal;
     private float fraction;
@@ -124,7 +124,7 @@ public final class ProfileFolio extends FrameLayout {
     // Retain the reading order on a short landscape screen, with the desk at left.
     private int wide(int width, float type) {
         int h = Math.max(usable, inset + dp(199 * Math.max(1, .84f * type)));
-        int left = artWidth = Math.round(width * .506f);
+        int left = artWidth = Math.round(Math.max(width * .45f, Math.min(width * .506f, h * 1.13f)));
         int inner = h - inset;
         int edge = dp(13);
         int side = width - left - 2*edge;
@@ -179,10 +179,8 @@ public final class ProfileFolio extends FrameLayout {
         shade.setShader(gradient);
         canvas.drawRect(0, 0, w, artHeight, shade);
         if (w < getWidth() && !night) {
-            shade.setShader(null);
-            shade.setColor(0x70362c1d);
-            canvas.drawRect(w, 0, getWidth(), inset, shade);
-            shade.setColor(0xff000000);
+            landscapeShade.setBounds(w, 0, getWidth(), Math.round(inset * 1.45f));
+            landscapeShade.draw(canvas);
         }
     }
 }

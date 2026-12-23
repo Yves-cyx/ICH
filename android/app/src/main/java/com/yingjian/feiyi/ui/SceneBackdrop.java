@@ -19,6 +19,12 @@ import com.yingjian.feiyi.R;
 /** A single image behind the content, inset areas and navigation. */
 public final class SceneBackdrop extends View {
     enum Page { COURT, WATER, TABLE, PLAIN, FOLIO }
+
+    static android.graphics.drawable.GradientDrawable statusShade() {
+        return new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xca1a1710, 0x991a1710, 0x001a1710});
+    }
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Rect source = new Rect(), frame = new Rect();
     private final Path reveal = new Path();
