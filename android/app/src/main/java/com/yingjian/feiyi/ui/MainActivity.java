@@ -1336,8 +1336,10 @@ public final class MainActivity extends AppCompatActivity {
         shell.content.removeAllViews();
         shell.content.addView(view);
         if (animate) {
-            view.setAlpha(0f);
-            view.animate().alpha(1f).setDuration(160).start();
+            // The previous tab is already detached. Keep the new content visible from frame one.
+            // A shared cover, when present, takes over during pre-draw.
+            view.setAlpha(.90f);
+            view.animate().alpha(1f).setDuration(145).start();
         }
     }
 

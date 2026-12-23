@@ -217,7 +217,14 @@ public final class JourneyRunner extends Instrumentation {
                 throw new AssertionError("Lost catalog position or visibility for " + title);
         }
         tapId(R.id.tab_profile);
-        tapId(R.id.tab_discover);
+        AtomicReference<Float> firstOpacity = new AtomicReference<>();
+        runOnMainSync(() -> {
+            screen.findViewById(R.id.tab_discover).performClick();
+            ViewGroup content = screen.findViewById(R.id.content);
+            firstOpacity.set(content.getChildAt(0).getAlpha());
+        });
+        if (firstOpacity.get() <= 0) throw new AssertionError("Empty frame when returning to the catalog");
+        pause(460);
         if (currentSpread(2).getTop() != -24) throw new AssertionError("Lost position across tabs");
         capture("folio-return");
         tapId(R.id.tab_stage);
