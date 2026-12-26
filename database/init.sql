@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS member_preferences (
   member_id BIGINT PRIMARY KEY,
   theme_mode VARCHAR(16) NOT NULL DEFAULT 'system',
   accent_color VARCHAR(16) NOT NULL DEFAULT 'cinnabar',
-  assistant_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  assistant_enabled TINYINT(1) NOT NULL DEFAULT 1,
   response_style VARCHAR(16) NOT NULL DEFAULT 'brief',
   updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   FOREIGN KEY (member_id) REFERENCES member(id) ON DELETE CASCADE

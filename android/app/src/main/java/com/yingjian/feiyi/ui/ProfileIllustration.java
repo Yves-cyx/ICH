@@ -118,9 +118,11 @@ public final class ProfileIllustration extends View {
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
         if (getId()==R.id.study_scene) {
             int transparent = paper & 0xffffff;
+            // The name overlaps the bottom 59dp, even when the illustration is shortened.
+            float nameStart = Math.max(.62f, 1f - 59f * density / h);
             shade = new LinearGradient(0,0,0,h,
-                    new int[]{0xac100c08,0x10100c08,transparent,0x30000000|transparent,0xdb000000|transparent,paper},
-                    new float[]{0,.25f,.57f,.69f,.88f,1},Shader.TileMode.CLAMP);
+                    new int[]{0xb5100c08,0x8a100c08,transparent,0xc9000000|transparent,paper},
+                    new float[]{0,.18f,nameStart * .68f,nameStart,1},Shader.TileMode.CLAMP);
             light.setShader(new RadialGradient(0,0,1,0x51291907,0x00291907,Shader.TileMode.CLAMP));
         }
     }

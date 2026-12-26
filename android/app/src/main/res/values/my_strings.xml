@@ -23,7 +23,10 @@
     <string name="my_guest_favorite_prompt">这是访客的本机收藏，不会上传到账号。</string>
     <string name="my_loading_favorites">正在读取云端收藏…</string>
     <string name="my_settings">设置</string>
-    <string name="my_preferences">外观与助手偏好</string>
+    <string name="my_preferences">外观设置</string>
+    <string name="my_open_album">查看作品画册</string>
+    <string name="my_return_profile">返回个人主页</string>
+    <string name="my_pref_save_failed">未能保存，更改已撤销。请检查网络后重试。</string>
     <string name="my_pref_theme_mode">外观模式</string>
     <string name="my_pref_theme_system">跟随系统</string>
     <string name="my_pref_theme_light">浅色</string>

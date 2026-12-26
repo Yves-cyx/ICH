@@ -137,7 +137,7 @@ public final class Repository implements AutoCloseable {
                         preferenceCache.getString("themeMode", "system"),
                         preferenceCache.getString("accentColor", "cinnabar")),
                 new Assistant(
-                        preferenceCache.getBoolean("assistantEnabled", false),
+                        preferenceCache.getBoolean("assistantEnabled", Preferences.DEFAULT_ASSISTANT_ENABLED),
                         preferenceCache.getString("responseStyle", "brief")));
     }
 

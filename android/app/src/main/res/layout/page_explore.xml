@@ -9,7 +9,9 @@
                 android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="20dp" android:paddingEnd="20dp">
                 <TextView style="@style/IchHeader" android:layout_width="0dp" android:layout_weight="1"
                     android:layout_height="wrap_content" android:textSize="23sp" android:text="@string/folio_experience"
-                    app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1" />
+                    app:drawableStartCompat="@drawable/ich_flower" android:maxLines="1"
+                    android:layout_marginEnd="8dp" app:autoSizeTextType="uniform"
+                    app:autoSizeMinTextSize="14sp" app:autoSizeMaxTextSize="23sp" app:autoSizeStepGranularity="1sp" />
                 <TextView android:id="@+id/directory" style="@style/IchEntry" android:text="@string/folio_all"
                     app:drawableEndCompat="@drawable/folio_menu" android:textSize="16sp" android:textColor="#FFFCF3"
                     android:shadowColor="#B0120C05" android:shadowDy="1" android:shadowRadius="4" />

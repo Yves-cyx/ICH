@@ -1,7 +1,6 @@
 package com.yingjian.feiyi.ui;
 
 import android.content.res.ColorStateList;
-import android.speech.RecognizerIntent;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
@@ -30,6 +29,7 @@ import com.google.android.material.color.MaterialColors;
 import com.yingjian.feiyi.BuildConfig;
 import com.yingjian.feiyi.R;
 import com.yingjian.feiyi.data.Models.ChatTurn;
+import com.yingjian.feiyi.data.Models.Preferences;
 import com.yingjian.feiyi.databinding.ActivityAssistantBinding;
 import com.yingjian.feiyi.databinding.ItemAssistantMessageBinding;
 
@@ -42,30 +42,7 @@ public final class AssistantActivity extends AppCompatActivity {
     private GuideFigure speaking;
     private boolean streaming;
     private final GuideVoice voice = new GuideVoice(this);
-    private final androidx.activity.result.ActivityResultLauncher<Intent> speech = registerForActivityResult(
-            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
-                var choices = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                if (choices == null || choices.isEmpty() || !page.question.isEnabled()) return;
-                var draft = page.question.getText();
-                if (draft == null) return;
-                int a = Math.max(0,page.question.getSelectionStart());
-                int b = Math.max(0,page.question.getSelectionEnd());
-                draft.replace(Math.min(a,b), Math.max(a,b), choices.get(0));
-                page.question.requestFocus();
-            });
-
-    private void dictate() {
-        voice.stop();
-        try {
-            speech.launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"zh-CN")
-                    .putExtra(RecognizerIntent.EXTRA_PROMPT,"说出问题，确认文字后再发送"));
-        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-            android.widget.Toast.makeText(this,"系统语音输入不可用，请用键盘输入",android.widget.Toast.LENGTH_SHORT).show();
-        }
-    }
+    private GuideDictation dictation;
     private int dot;
     private final Runnable waiting = new Runnable() {
         @Override public void run() {
@@ -106,7 +83,11 @@ public final class AssistantActivity extends AppCompatActivity {
             dialog.show();
             return true;
         });
-        page.dictate.setOnClickListener(v -> dictate());
+        dictation = new GuideDictation(this, page.question);
+        page.dictate.setOnClickListener(v -> {
+            voice.stop();
+            dictation.start();
+        });
         narration = page.toolbar.getMenu().add("朗读回答").setOnMenuItemClickListener(item -> {
             var turns = model.state.getValue().turns();
             for (int i=turns.size()-1;i>=0;i--) {
@@ -209,6 +190,7 @@ public final class AssistantActivity extends AppCompatActivity {
 
     @Override protected void onStop() {
         page.status.removeCallbacks(waiting);
+        dictation.cancel();
         voice.stop();
 
         super.onStop();
@@ -295,7 +277,7 @@ public final class AssistantActivity extends AppCompatActivity {
         if (status == null && !BuildConfig.DIRECT_AI_TEST) {
             boolean guest = "guest".equals(Passport.owner(this));
             boolean enabled = getSharedPreferences("member_preferences", MODE_PRIVATE)
-                    .getBoolean("assistantEnabled", false);
+                    .getBoolean("assistantEnabled", Preferences.DEFAULT_ASSISTANT_ENABLED);
             if (guest) status = getString(R.string.guide_local);
             else if (!enabled) status = getString(R.string.guide_local_member);
             else if (!state.turns().isEmpty() && state.turns().get(state.turns().size() - 1).local)
@@ -374,6 +356,10 @@ public final class AssistantActivity extends AppCompatActivity {
             bubble.views.author.setText(user ? R.string.assistant_author_user
                     : turn.local ? R.string.guide_sources : R.string.assistant_author_bot);
             var label = bubble.views.message;
+            label.setTextColor(MaterialColors.getColor(root, user
+                    ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                    : com.google.android.material.R.attr.colorOnSurface));
+            label.setLinkTextColor(MaterialColors.getColor(root, com.google.android.material.R.attr.colorPrimary));
             label.setMovementMethod(null);
             label.setTextIsSelectable(false);
             android.text.SpannableString message = new android.text.SpannableString(user ? turn.content : GuideText.format(turn.content));

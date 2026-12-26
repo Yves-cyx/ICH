@@ -155,6 +155,7 @@ public final class WoodTypeActivity extends AppCompatActivity {
         MaterialButton write = new MaterialButton(this);
         write.setCornerRadius(dp(10));
         write.setBackgroundTintList(ColorStateList.valueOf(0xff953825));
+        write.setTextColor(0xfffff3db);
         write.setText(R.string.type_handwriting);
         write.setOnClickListener(view -> showWritingPad());
         addDrawerAction(write, 0);

@@ -346,7 +346,6 @@ public final class TieDyeActivity extends AppCompatActivity {
         }
         boolean canAdvance = !busy && !knots.isEmpty();
         binding.advance.setEnabled(canAdvance);
-        binding.advance.setAlpha(canAdvance ? 1f : .43f);
         redraw();
     }
 

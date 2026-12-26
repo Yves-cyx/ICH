@@ -306,7 +306,8 @@ public final class MainActivity extends AppCompatActivity {
                 top = 0;
             }
             v.setPadding(bars.left, top, bars.right, bars.bottom);
-            boolean light = scenePage == Page.PLAIN || (sceneReading && compact);
+            // The study photo begins below the status bar, unlike the full-bleed album.
+            boolean light = scenePage == Page.PLAIN || study != null || (sceneReading && compact);
             WindowCompat.getInsetsController(getWindow(), shell.getRoot()).setAppearanceLightStatusBars(
                     light && getResources().getBoolean(R.bool.use_dark_system_bar_icons));
             return WindowInsetsCompat.CONSUMED;
@@ -1301,27 +1302,62 @@ public final class MainActivity extends AppCompatActivity {
 
     private void showSettings() {
         boolean signedIn = Boolean.TRUE.equals(model.signedIn.getValue());
-        CharSequence[] items = signedIn
-                ? new CharSequence[]{getText(R.string.my_preferences), getText(R.string.my_change_password),
-                        getText(R.string.logout), getText(R.string.my_about)}
-                : new CharSequence[]{getText(R.string.my_preferences), getText(R.string.login), getText(R.string.my_about)};
-        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_settings)
-                .setNeutralButton(folio == null ? "查看画册（含作品预览）" : "返回个人主页",
+        DialogSettingsBinding form = DialogSettingsBinding.inflate(getLayoutInflater());
+        var dialog = new MaterialAlertDialogBuilder(this).setTitle(R.string.my_settings)
+                .setNeutralButton(folio == null ? R.string.my_open_album : R.string.my_return_profile,
                         (d, which) -> openMyPage(folio == null ? MyPage.ALBUM : MyPage.HOME))
-                .setItems(items, (dialog, index) -> {
-                    if (index == 0) {
-                        showPreferencesDialog();
-                    } else if (signedIn && index == 1) {
-                        showChangePasswordDialog();
-                    } else if (index == items.length - 1) {
-                        new MaterialAlertDialogBuilder(this).setTitle(R.string.my_about)
-                                .setMessage(R.string.my_about_summary)
-                                .setNeutralButton(R.string.edition_credits, (d, action) -> showCredits())
-                                .setPositiveButton(android.R.string.ok, null).show();
-                    } else if (signedIn) {
-                        model.logout();
-                    } else requestSignIn();
-                }).show();
+                .setView(form.getRoot()).show();
+        form.appearance.setOnClickListener(view -> {
+            dialog.dismiss();
+            showPreferencesDialog();
+        });
+        // Only one PATCH can be pending. A failed save restores the last confirmed values.
+        model.preferenceStatus.observe(dialog, state -> {
+            boolean saving = state == FeiyiViewModel.PreferenceStatus.SAVING;
+            boolean ready = !saving && state != FeiyiViewModel.PreferenceStatus.LOADING;
+            form.appearance.setEnabled(ready);
+            form.assistantEnabled.setEnabled(ready);
+            form.styleBrief.setEnabled(ready);
+            form.styleDetailed.setEnabled(ready);
+            visible(form.saveError, state == FeiyiViewModel.PreferenceStatus.SAVE_FAILED);
+            if (!saving) {
+                Preferences current = model.preferences.getValue();
+                form.assistantEnabled.setChecked(current.assistantEnabled());
+                form.responseStyle.check("detailed".equals(current.responseStyle()) ? R.id.style_detailed : R.id.style_brief);
+            }
+        });
+        form.assistantEnabled.setOnCheckedChangeListener((button, checked) -> {
+            Preferences current = model.preferences.getValue();
+            if (checked != current.assistantEnabled())
+                model.savePreferences(current.themeMode(), current.accentColor(), checked, current.responseStyle());
+        });
+        form.responseStyle.setOnCheckedChangeListener((group, id) -> {
+            Preferences current = model.preferences.getValue();
+            String style = id == R.id.style_detailed ? "detailed" : "brief";
+            if (!style.equals(current.responseStyle()))
+                model.savePreferences(current.themeMode(), current.accentColor(), current.assistantEnabled(), style);
+        });
+        visible(form.password, signedIn);
+        form.password.setOnClickListener(view -> {
+            dialog.dismiss();
+            showChangePasswordDialog();
+        });
+        form.account.setText(signedIn ? R.string.logout : R.string.login);
+        form.account.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (signedIn) model.logout();
+            else requestSignIn();
+        });
+        form.about.setOnClickListener(view -> {
+            dialog.dismiss();
+            new MaterialAlertDialogBuilder(this).setTitle(R.string.my_about)
+                    .setMessage(R.string.my_about_summary)
+                    .setNeutralButton(R.string.edition_credits, (d, action) -> showCredits())
+                    .setPositiveButton(android.R.string.ok, null).show();
+        });
+        model.signedIn.observe(dialog, active -> {
+            if (signedIn != Boolean.TRUE.equals(active)) dialog.dismiss();
+        });
     }
 
     private void showCredits() {
@@ -1341,8 +1377,6 @@ public final class MainActivity extends AppCompatActivity {
                 : "dark".equals(current.themeMode()) ? R.id.theme_dark : R.id.theme_system);
         form.accentColor.check("indigo".equals(current.accentColor()) ? R.id.accent_indigo
                 : "amber".equals(current.accentColor()) ? R.id.accent_amber : R.id.accent_cinnabar);
-        form.assistantEnabled.setChecked(current.assistantEnabled());
-        form.responseStyle.check("detailed".equals(current.responseStyle()) ? R.id.style_detailed : R.id.style_brief);
         new MaterialAlertDialogBuilder(this).setTitle(R.string.my_preferences)
                 .setView(form.getRoot()).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save, (dialog, which) -> {
@@ -1350,9 +1384,8 @@ public final class MainActivity extends AppCompatActivity {
                     String theme = themeId == R.id.theme_light ? "light" : themeId == R.id.theme_dark ? "dark" : "system";
                     int accentId = form.accentColor.getCheckedRadioButtonId();
                     String accent = accentId == R.id.accent_indigo ? "indigo" : accentId == R.id.accent_amber ? "amber" : "cinnabar";
-                    boolean enabled = form.assistantEnabled.isChecked();
-                    String style = form.responseStyle.getCheckedRadioButtonId() == R.id.style_detailed ? "detailed" : "brief";
-                    model.savePreferences(theme, accent, enabled, style);
+                    Preferences latest = model.preferences.getValue();
+                    model.savePreferences(theme, accent, latest.assistantEnabled(), latest.responseStyle());
                 }).show();
     }
 

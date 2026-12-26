@@ -240,19 +240,22 @@ call("GET", "/api/me/preferences", status=401)
 default_prefs = call("GET", "/api/me/preferences", token=fresh_token)["data"]
 assert default_prefs == {
     "appearance": {"themeMode": "system", "accentColor": "cinnabar"},
-    "assistant": {"enabled": False, "responseStyle": "brief"},
+    "assistant": {"enabled": True, "responseStyle": "brief"},
 }, default_prefs
 for bad in ({}, {"appearance": {}}, {"unknown": 1}, {"appearance": {"extra": "x"}},
             {"appearance": {"themeMode": "neon"}}, {"assistant": {"enabled": "true"}}):
     call("PATCH", "/api/me/preferences", bad, fresh_token, 400)
-patched = call("PATCH", "/api/me/preferences",
-               {"appearance": {"themeMode": "dark"}, "assistant": {"enabled": True}}, fresh_token)["data"]
+disabled = call("PATCH", "/api/me/preferences", {"assistant": {"enabled": False}}, fresh_token)["data"]
+assert disabled["appearance"] == default_prefs["appearance"] and disabled["assistant"]["enabled"] is False
+patched = call("PATCH", "/api/me/preferences", {"appearance": {"themeMode": "dark"}}, fresh_token)["data"]
 assert patched == {
     "appearance": {"themeMode": "dark", "accentColor": "cinnabar"},
-    "assistant": {"enabled": True, "responseStyle": "brief"},
+    "assistant": {"enabled": False, "responseStyle": "brief"},
 }, patched
 assert call("GET", "/api/me/preferences", token=fresh_token)["data"] == patched
 assert call("GET", "/api/me/preferences", token=other)["data"] == default_prefs
+restored = call("PATCH", "/api/me/preferences", {"assistant": {"enabled": True}}, fresh_token)["data"]
+assert restored["assistant"] == default_prefs["assistant"] and restored["appearance"] == patched["appearance"]
 
 # 6 题非遗兴趣画像：公开题库、未测为 null、版本冲突 409、缺题/重复/非法 400、提交算分与跨账号隔离。
 quiz = call("GET", "/api/heritage-personality/questions")["data"]

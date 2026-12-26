@@ -1235,7 +1235,7 @@
                       "accentColor": "cinnabar"
                     },
                     "assistant": {
-                      "enabled": false,
+                      "enabled": true,
                       "responseStyle": "brief"
                     }
                   }

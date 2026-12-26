@@ -30,14 +30,14 @@ public class PreferencesService {
     public Preferences get(long memberId) {
         MemberPreferencesRow row = preferences.selectById(memberId);
         if (row == null) {
-            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(false, "brief"));
+            return new Preferences(new Appearance("system", "cinnabar"), new Assistant(true, "brief"));
         }
         return new Preferences(
                 new Appearance(
                         row.themeMode == null ? "system" : row.themeMode,
                         row.accentColor == null ? "cinnabar" : row.accentColor),
                 new Assistant(
-                        Boolean.TRUE.equals(row.assistantEnabled),
+                        !Boolean.FALSE.equals(row.assistantEnabled),
                         row.responseStyle == null ? "brief" : row.responseStyle));
     }
 

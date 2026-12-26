@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="8dp">
+
+        <TextView
+            android:id="@+id/appearance"
+            style="@style/SettingsRow"
+            android:text="@string/my_preferences" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/assistant_enabled"
+            style="@style/SettingsRow"
+            android:text="@string/my_pref_assistant_enabled" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/guide_preference_note"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/my_pref_response_style"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurface" />
+
+            <RadioGroup
+                android:id="@+id/response_style"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/style_brief"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/my_pref_style_brief" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/style_detailed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/my_pref_style_detailed" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/save_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/my_pref_save_failed"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/password"
+            style="@style/SettingsRow"
+            android:text="@string/my_change_password" />
+
+        <TextView
+            android:id="@+id/account"
+            style="@style/SettingsRow" />
+
+        <TextView
+            android:id="@+id/about"
+            style="@style/SettingsRow"
+            android:text="@string/my_about" />
+    </LinearLayout>
+</ScrollView>
